@@ -223,3 +223,32 @@ describe('memorize repository', () => {
     expect(await listMemVerses(db, now)).toHaveLength(1);
   });
 });
+
+describe('memorize empty-text guard', () => {
+  it('rejects blank / invisible / diacritics-only ref or text on add and update', async () => {
+    const sqlite = new Database(':memory:');
+    const db = drizzle(sqlite, { schema }) as unknown as SyncDatabase;
+    migrate(drizzle(sqlite, { schema }), { migrationsFolder: DRIZZLE_DIR });
+    const { clock } = createTestClock(new Date('2026-11-26T09:00:00.000Z').getTime());
+    const blanks = ['', '   ', '\u200B\u200F', 'ً ّ', ' \n\uFEFF '];
+
+    for (const blank of blanks) {
+      await expect(addCustomMemVerse(db, clock, { ref: 'يوحنا ٣: ١٦', text: blank })).rejects.toThrow();
+      await expect(addCustomMemVerse(db, clock, { ref: blank, text: 'نص' })).rejects.toThrow();
+      await expect(
+        addLibraryMemVerse(db, clock, { id: 'v1', ref: blank, text: 'نص' }),
+      ).rejects.toThrow();
+    }
+    expect(await listMemVerses(db)).toHaveLength(0);
+
+    const item = await addCustomMemVerse(db, clock, { ref: ' مز ٢٣ ', text: ' الرب راعي ', category: ' \u200B ' });
+    expect(item.ref).toBe('مز ٢٣');
+    expect(item.text).toBe('الرب راعي');
+    expect(item.category).toBeNull();
+    await expect(
+      updateCustomMemVerse(db, clock, item.id, { ref: 'مز ٢٣', text: '\u200B' }),
+    ).rejects.toThrow();
+    expect((await getMemVerseById(db, item.id))?.text).toBe('الرب راعي');
+    sqlite.close();
+  });
+});

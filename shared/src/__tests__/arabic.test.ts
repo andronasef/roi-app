@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   NAME_TOKEN,
+  cleanText,
   formatArabicDate,
+  hasMeaningfulText,
   matches,
   normalizeArabic,
   personalize,
@@ -117,5 +119,22 @@ describe('personalize', () => {
 
   it('inserts $& literally without replacement pattern expansion', () => {
     expect(personalize({ text: 'يا {الاسم}، سلام' }, { name: '$&' })).toBe('يا $&، سلام');
+  });
+});
+
+describe('hasMeaningfulText / cleanText', () => {
+  it('treats blank, invisible-only and diacritics-only text as empty', () => {
+    for (const s of ['', '   ', '\n\t', '​‏', '⁠﻿', 'ً ٌ ٍ َ ُ ِ ّ ْ ٰ', ' ​ ًّ ']) {
+      expect(hasMeaningfulText(s)).toBe(false);
+      expect(cleanText(s)).toBe('');
+    }
+    expect(hasMeaningfulText(null)).toBe(false);
+    expect(hasMeaningfulText(undefined)).toBe(false);
+  });
+
+  it('keeps real text and trims it', () => {
+    expect(hasMeaningfulText('آية')).toBe(true);
+    expect(hasMeaningfulText('رَبٌّ')).toBe(true);
+    expect(cleanText('  ​الرب راعي \n')).toBe('​الرب راعي');
   });
 });

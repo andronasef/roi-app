@@ -163,3 +163,16 @@ describe('gratitude models', () => {
     ]);
   });
 });
+
+describe('gratitude empty-text guard', () => {
+  it('treats invisible-only text as blank and stores the trimmed line', () => {
+    const db = openTestDb();
+    const clock = createClock();
+    upsertGratitudeLine(db, clock, '2026-11-24', '  شكراً  ');
+    expect(getGratitudeLineByDate(db, '2026-11-24')?.body).toBe('شكراً');
+    upsertGratitudeLine(db, clock, '2026-11-24', '\u200B ً');
+    expect(getGratitudeLineByDate(db, '2026-11-24')).toBeNull();
+    upsertGratitudeLine(db, clock, '2026-11-23', '\u200F');
+    expect(listLiveGratitude(db)).toHaveLength(0);
+  });
+});

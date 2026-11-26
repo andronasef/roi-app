@@ -1,4 +1,4 @@
-import { formatArabicDate, localDateKey } from '@roi/shared';
+import { formatArabicDate, hasMeaningfulText, localDateKey } from '@roi/shared';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { CalendarPlus, Maximize2, Plus, Settings } from 'lucide-react-native';
 import {
@@ -164,7 +164,7 @@ export function GratitudeScreen() {
       return;
     }
     const existing = getGratitudeLineByDate(db, editDate);
-    if (editText.trim() === '' && existing && !confirmedClear) {
+    if (!hasMeaningfulText(editText) && existing && !confirmedClear) {
       setConfirmClearOpen(true);
       return;
     }
@@ -272,7 +272,7 @@ export function GratitudeScreen() {
               className="min-h-[120px] text-start text-base text-foreground"
             />
 
-            {todayText.trim().length > 0 ? (
+            {hasMeaningfulText(todayText) ? (
               <Pressable
                 onPress={handleAppendLine}
                 accessibilityRole="button"

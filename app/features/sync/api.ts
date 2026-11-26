@@ -2,6 +2,7 @@ import {
   blessingItemSchema,
   contentDeltaResponseSchema,
   createSnapshotEnvelopeSchema,
+  hasMeaningfulText,
   nameOfGodItemSchema,
   submitSuggestionInputSchema,
   verseItemSchema,
@@ -301,6 +302,16 @@ export function createSyncApiClient(
         throw new SuggestionSubmitError(
           'validation',
           parsedInput.error.issues[0]?.message ?? 'Invalid suggestion input',
+        );
+      }
+
+      if (
+        !hasMeaningfulText(parsedInput.data.text) ||
+        !hasMeaningfulText(parsedInput.data.title)
+      ) {
+        throw new SuggestionSubmitError(
+          'validation',
+          'العنوان والنص مطلوبين عشان الاقتراح يتبعت',
         );
       }
 

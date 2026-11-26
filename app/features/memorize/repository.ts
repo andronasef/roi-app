@@ -1,4 +1,10 @@
-import { localDateKey, matches, uuidv7 } from '@roi/shared';
+import {
+  cleanText,
+  hasMeaningfulText,
+  localDateKey,
+  matches,
+  uuidv7,
+} from '@roi/shared';
 import { and, asc, desc, eq, isNull } from 'drizzle-orm';
 import type { Grade } from 'ts-fsrs';
 import { z } from 'zod';
@@ -15,6 +21,7 @@ import {
   computeForgivingStreak,
   customVerseInputSchema,
   DEFAULT_MEMORIZE_SETTINGS,
+  EMPTY_TEXT_ERROR,
   FSRS_MODEL_NAME,
   getMemorizeScheduler,
   isVerseMemorized,
@@ -122,6 +129,9 @@ export async function addLibraryMemVerse(
   clock: Clock,
   verse: LibraryVerseSnapshot,
 ): Promise<MemVerseItem> {
+  if (!hasMeaningfulText(verse.ref) || !hasMeaningfulText(verse.text)) {
+    throw new Error(EMPTY_TEXT_ERROR);
+  }
   const nowMs = clock.now();
   const now = new Date(nowMs);
 
@@ -184,10 +194,7 @@ export async function addCustomMemVerse(
   const id = uuidv7(nowMs, clock.rand);
   const card = scheduler.newCard({ cardId: id, now });
 
-  const normalizedCategory =
-    parsed.category && parsed.category.trim().length > 0
-      ? parsed.category.trim()
-      : null;
+  const normalizedCategory = cleanText(parsed.category) || null;
 
   db.insert(memVerses)
     .values({
@@ -224,10 +231,7 @@ export async function updateCustomMemVerse(
 ): Promise<MemVerseItem | null> {
   const parsed = customVerseInputSchema.parse(input);
   const nowMs = clock.now();
-  const normalizedCategory =
-    parsed.category && parsed.category.trim().length > 0
-      ? parsed.category.trim()
-      : null;
+  const normalizedCategory = cleanText(parsed.category) || null;
 
   db.update(memVerses)
     .set({

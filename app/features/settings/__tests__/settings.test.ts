@@ -96,6 +96,8 @@ describe('settings support helpers', () => {
       expect(emptyFemale.error).toContain('اكتبي اسمك');
     }
 
+    expect(validateSettingsProfile('\u200B ً', 'male').valid).toBe(false);
+
     expect(validateSettingsProfile('  مريم  ', 'female')).toEqual({
       valid: true,
       profile: { name: 'مريم', gender: 'female' },

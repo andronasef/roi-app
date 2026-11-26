@@ -1,3 +1,4 @@
+import { cleanText } from '@roi/shared';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
 import { SETTINGS_KEYS } from '../../constants/app';
@@ -23,7 +24,8 @@ export function upsertGratitudeLine(
   body: string,
 ): void {
   const id = gratitudeId(localDate);
-  if (body.trim() === '') {
+  const text = cleanText(body);
+  if (text === '') {
     softDelete(db, clock, gratitudeLines, id);
     return;
   }
@@ -33,14 +35,14 @@ export function upsertGratitudeLine(
     .values({
       id,
       localDate,
-      body,
+      body: text,
       createdAt: now,
       updatedAt: now,
       deletedAt: null,
     })
     .onConflictDoUpdate({
       target: gratitudeLines.id,
-      set: { body, updatedAt: now, deletedAt: null },
+      set: { body: text, updatedAt: now, deletedAt: null },
     })
     .run();
 

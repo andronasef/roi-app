@@ -221,3 +221,23 @@ describe('personal items CRUD, tombstones, and suggestion payload', () => {
     }
   });
 });
+
+describe('personal items empty-text guard', () => {
+  it('rejects blank title/text on create, update and suggestion building', () => {
+    const { sqlite, db } = openMigratedMemoryDb();
+    try {
+      const clock = createDeterministicClock();
+      for (const blank of ['', '   ', '\u200B\u200F', 'ً ّ', ' \n\uFEFF ']) {
+        expect(() => createPersonalItem(db, clock, { kind: 'verse', title: 'مز ١', text: blank })).toThrow();
+        expect(() => createPersonalItem(db, clock, { kind: 'verse', title: blank, text: 'نص' })).toThrow();
+        expect(() => toSuggestionInput({ kind: 'verse', title: 'مز ١', text: blank, verseRef: null })).toThrow();
+      }
+      const item = createPersonalItem(db, clock, { kind: 'blessing', title: ' بركة ', text: ' نص ', verseRef: ' \u200B ' });
+      expect(item).toMatchObject({ title: 'بركة', text: 'نص', verseRef: null });
+      expect(() => updatePersonalItem(db, clock, { id: item.id, title: 'بركة', text: 'ً' })).toThrow();
+      expect(listPersonalItems(db)).toHaveLength(1);
+    } finally {
+      sqlite.close();
+    }
+  });
+});

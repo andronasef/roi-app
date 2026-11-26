@@ -110,6 +110,7 @@ describe("profile repository & gender-aware personalization", () => {
         "dailyVerse",
         "weeklyVerse",
         "leyaana",
+        "memorize",
         "intercession",
         "gratitude",
       ]);
@@ -240,5 +241,20 @@ describe("profile repository & gender-aware personalization", () => {
         { name: "   ", gender: "female" },
       ),
     ).toBe("الرب راعي فلا يعوزه شيء");
+  });
+});
+
+describe("profile empty-name guard", () => {
+  it("refuses to save a blank / invisible-only name", () => {
+    const { sqlite, db } = openMigratedMemoryDb();
+    try {
+      const clock = createDeterministicClock();
+      for (const name of ["", "   ", "\u200B\u200F", "ً"]) {
+        expect(() => saveUserProfile(db, clock, { name, gender: "male" })).toThrow();
+      }
+      expect(readUserProfile(db)).toEqual({ name: "", gender: "male" });
+    } finally {
+      sqlite.close();
+    }
   });
 });

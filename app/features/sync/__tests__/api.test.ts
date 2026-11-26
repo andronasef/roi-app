@@ -157,6 +157,18 @@ describe('sync constants and API client', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('refuses diacritics-only or invisible-only suggestion text before any request', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = createSyncApiClient('https://api.roi.example', fetchMock);
+
+    for (const text of ['ً ّ', '\u200B\u200F']) {
+      await expect(
+        client.submitSuggestion({ kind: 'verse', title: 'مزمور ٢٣', text }, 'google-id-token-123'),
+      ).rejects.toMatchObject({ name: 'SuggestionSubmitError', code: 'validation' });
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('sends Bearer idToken on submitSuggestion and parses receipt', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(

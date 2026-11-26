@@ -1,6 +1,8 @@
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import {
+  cleanText,
   contentKindSchema,
+  hasMeaningfulText,
   submitSuggestionInputSchema,
   uuidv7,
   type ContentKind,
@@ -34,9 +36,9 @@ export interface UpdatePersonalItemInput {
  */
 const personalItemInputSchema = z.object({
   kind: contentKindSchema,
-  title: z.string().min(1).max(200),
-  text: z.string().min(1).max(5000),
-  verseRef: z.string().min(1).max(200).optional(),
+  title: z.string().max(200).refine(hasMeaningfulText, 'title is empty'),
+  text: z.string().max(5000).refine(hasMeaningfulText, 'text is empty'),
+  verseRef: z.string().max(200).refine(hasMeaningfulText, 'verseRef is empty').optional(),
 });
 
 function normalizePersonalInput(
@@ -45,15 +47,12 @@ function normalizePersonalInput(
   text: string,
   verseRef?: string | null,
 ) {
-  const trimmedVerseRef =
-    kind === 'blessing' && typeof verseRef === 'string' && verseRef.trim().length > 0
-      ? verseRef.trim()
-      : null;
+  const trimmedVerseRef = kind === 'blessing' ? cleanText(verseRef) || null : null;
 
   return {
     kind,
-    title: title.trim(),
-    text: text.trim(),
+    title: cleanText(title),
+    text: cleanText(text),
     ...(trimmedVerseRef ? { verseRef: trimmedVerseRef } : {}),
   };
 }
@@ -202,7 +201,13 @@ export function listPersonalItems(
 export function toSuggestionInput(
   item: Pick<PersonalItemRow, 'kind' | 'title' | 'text' | 'verseRef'>,
 ): SubmitSuggestionInput {
-  return submitSuggestionInputSchema.parse(
-    normalizePersonalInput(item.kind, item.title, item.text, item.verseRef),
+  const normalized = normalizePersonalInput(
+    item.kind,
+    item.title,
+    item.text,
+    item.verseRef,
   );
+  // Blank / diacritics-only title or text must never leave the device.
+  personalItemInputSchema.parse(normalized);
+  return submitSuggestionInputSchema.parse(normalized);
 }

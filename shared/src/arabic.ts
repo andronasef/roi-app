@@ -2,6 +2,19 @@
 const BIDI_CONTROLS = /[\u200E\u200F\u202A-\u202E\u2066-\u2069\u061C]/g;
 const ARABIC_MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF\u0640]/g;
 
+// Invisible chars + Arabic tashkeel: text made only of these shows as blank to the user.
+const INVISIBLE_OR_TASHKEEL = /[\u200B-\u200F\u2060\uFEFF\u064B-\u065F\u0670]/g;
+
+/** True when `s` has at least one visible, non-diacritic character after trimming. */
+export function hasMeaningfulText(s: string | null | undefined): s is string {
+  return typeof s === 'string' && s.replace(INVISIBLE_OR_TASHKEEL, '').trim().length > 0;
+}
+
+/** Trimmed text, or '' when it is empty / whitespace / invisible-only / diacritics-only. */
+export function cleanText(s: string | null | undefined): string {
+  return hasMeaningfulText(s) ? s.trim() : '';
+}
+
 export const NAME_TOKEN = '{الاسم}';
 
 export const EGYPTIAN_MONTHS = [

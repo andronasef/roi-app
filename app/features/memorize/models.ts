@@ -1,4 +1,4 @@
-import { normalizeArabic } from '@roi/shared';
+import { hasMeaningfulText, normalizeArabic } from '@roi/shared';
 import {
   DefaultScheduler,
   Rating,
@@ -22,6 +22,9 @@ export type MemorizeSettings = z.infer<typeof memorizeSettingsSchema>;
 export const DEFAULT_MEMORIZE_SETTINGS: MemorizeSettings =
   memorizeSettingsSchema.parse({});
 
+/** Shown when a required verse field is blank / invisible-only / diacritics-only. */
+export const EMPTY_TEXT_ERROR = 'اكتب نص الآية والمرجع الأول';
+
 export const memRecordingSchema = z.object({
   id: z.string().min(1),
   uri: z.string().min(1),
@@ -32,8 +35,8 @@ export const memRecordingSchema = z.object({
 export type MemRecording = z.infer<typeof memRecordingSchema>;
 
 export const customVerseInputSchema = z.object({
-  text: z.string().trim().min(1).max(2000),
-  ref: z.string().trim().min(1).max(200),
+  text: z.string().trim().max(2000).refine(hasMeaningfulText, EMPTY_TEXT_ERROR),
+  ref: z.string().trim().max(200).refine(hasMeaningfulText, EMPTY_TEXT_ERROR),
   category: z.string().trim().max(100).nullable().optional(),
 });
 

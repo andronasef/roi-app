@@ -1,5 +1,6 @@
 import {
   NAME_TOKEN,
+  cleanText,
   matches,
   personalize,
   type PersonalizeProfile,
@@ -28,7 +29,7 @@ export function validateOnboardingIdentity(
   name: string,
   gender: Gender | null | undefined,
 ): OnboardingIdentityValidationResult {
-  const trimmedName = name.trim();
+  const trimmedName = cleanText(name);
   const safeGender: Gender = gender === 'female' ? 'female' : 'male';
   if (trimmedName.length === 0 || (gender !== 'male' && gender !== 'female')) {
     return {

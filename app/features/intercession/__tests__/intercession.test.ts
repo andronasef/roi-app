@@ -336,3 +336,20 @@ describe('intercession repository', () => {
     }
   });
 });
+
+describe('intercession empty-text guard', () => {
+  it('rejects blank prayer bodies and stores optional fields trimmed or null', () => {
+    const { sqlite, db } = openTestDb();
+    const { clock } = createTestClock();
+    for (const blank of ['', '   ', '\u200B\u200F', 'ً ّ', ' \n\uFEFF ']) {
+      expect(() => createPrayer(db, clock, { body: blank })).toThrow();
+    }
+    const created = createPrayer(db, clock, { body: ' صلاة ', personName: ' \u200B ' });
+    expect(created.body).toBe('صلاة');
+    expect(created.personName).toBeNull();
+    expect(() => updatePrayer(db, clock, { id: created.id, body: '\u200B ً' })).toThrow();
+    expect(updatePrayer(db, clock, { id: created.id, body: 'تاني', personName: ' مينا ' })?.personName).toBe('مينا');
+    expect(listPrayersWithStats(db)).toHaveLength(1);
+    sqlite.close();
+  });
+});

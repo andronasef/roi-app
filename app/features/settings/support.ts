@@ -1,4 +1,4 @@
-import { toArabicDigits } from '@roi/shared';
+import { cleanText, toArabicDigits } from '@roi/shared';
 import * as Linking from 'expo-linking';
 
 import { SUPPORT_URLS } from '../../constants/app';
@@ -38,7 +38,7 @@ export function validateSettingsProfile(
   name: string,
   gender: Gender,
 ): SettingsProfileValidationResult {
-  const trimmed = name.trim();
+  const trimmed = cleanText(name);
   const safeGender: Gender = gender === 'female' ? 'female' : 'male';
   if (trimmed.length === 0) {
     return {

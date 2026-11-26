@@ -2,6 +2,8 @@ export {
   NAME_TOKEN,
   EGYPTIAN_MONTHS,
   normalizeArabic,
+  hasMeaningfulText,
+  cleanText,
   matches,
   toArabicDigits,
   formatArabicDate,

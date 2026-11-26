@@ -1,4 +1,9 @@
-import { formatArabicDate, localDateKey } from '@roi/shared';
+import {
+  cleanText,
+  formatArabicDate,
+  hasMeaningfulText,
+  localDateKey,
+} from '@roi/shared';
 import { Calendar, Check, Edit3, Pin, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
@@ -72,12 +77,12 @@ export function PrayerFormDialog({
   }, [open, editingPrayer, todayKey]);
 
   const handleConfirm = () => {
-    const trimmedBody = body.trim();
+    const trimmedBody = cleanText(body);
     if (!trimmedBody) {
       setError('اكتب نص الصلاة الأول عشان نقدر نحفظها');
       return;
     }
-    const trimmedPerson = personName.trim();
+    const trimmedPerson = cleanText(personName);
     onSave({
       body: trimmedBody,
       personName: trimmedPerson.length > 0 ? trimmedPerson : null,
@@ -166,9 +171,11 @@ export function PrayerFormDialog({
             </Pressable>
             <Pressable
               onPress={handleConfirm}
+              disabled={!hasMeaningfulText(body)}
               accessibilityRole="button"
               accessibilityLabel="احفظ الصلاة"
-              className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2"
+              accessibilityState={{ disabled: !hasMeaningfulText(body) }}
+              className={`min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2 ${hasMeaningfulText(body) ? '' : 'opacity-40'}`}
             >
               <Text className="text-sm font-bold text-primary-foreground">
                 احفظ الصلاة
@@ -216,7 +223,7 @@ export function PrayNoteDialog({
   }, [open]);
 
   const handleConfirm = () => {
-    const trimmed = note.trim();
+    const trimmed = cleanText(note);
     onConfirm(trimmed.length > 0 ? trimmed : null);
     onOpenChange(false);
   };
@@ -357,7 +364,7 @@ export function MarkAnsweredDialog({
   }, [open]);
 
   const handleConfirm = () => {
-    const trimmed = outcome.trim();
+    const trimmed = cleanText(outcome);
     onConfirm(trimmed.length > 0 ? trimmed : null);
     onOpenChange(false);
   };

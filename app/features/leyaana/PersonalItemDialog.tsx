@@ -1,5 +1,7 @@
 import {
   NAME_TOKEN,
+  cleanText,
+  hasMeaningfulText,
   personalize,
   submitSuggestionInputSchema,
   type ContentKind,
@@ -328,10 +330,12 @@ export function PersonalItemDialog({
   const titleLabel =
     kind === 'verse' ? ar.personalItemRefLabel : ar.personalItemTitleLabel;
 
+  const canSave = hasMeaningfulText(title) && hasMeaningfulText(text);
+
   const handleSave = () => {
-    const trimmedTitle = title.trim();
-    const trimmedText = text.trim();
-    const trimmedVerseRef = verseRef.trim();
+    const trimmedTitle = cleanText(title);
+    const trimmedText = cleanText(text);
+    const trimmedVerseRef = cleanText(verseRef);
 
     if (!trimmedTitle || !trimmedText) {
       setError(uiCopy('leyaanaPersonalFormEmptyError', gender));
@@ -447,10 +451,12 @@ export function PersonalItemDialog({
             </Text>
             <Pressable
               onPress={handleSave}
+              disabled={!canSave}
               accessibilityRole="button"
               accessibilityLabel={ar.saveItem}
+              accessibilityState={{ disabled: !canSave }}
               hitSlop={8}
-              className="min-h-[36px] flex-row items-center gap-1 rounded-xl bg-primary px-3"
+              className={`min-h-[36px] flex-row items-center gap-1 rounded-xl bg-primary px-3 ${canSave ? '' : 'opacity-40'}`}
             >
               <Text className="text-sm font-bold text-primary-foreground">
                 {ar.homeSave}

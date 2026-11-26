@@ -1,4 +1,4 @@
-import { localDateKey, uuidv7 } from '@roi/shared';
+import { cleanText, hasMeaningfulText, localDateKey, uuidv7 } from '@roi/shared';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -27,7 +27,7 @@ export const prayerSortSchema = z.enum([
 ]);
 
 export const createPrayerInputSchema = z.object({
-  body: z.string().trim().min(1).max(2000),
+  body: z.string().trim().max(2000).refine(hasMeaningfulText, 'body is empty'),
   personName: z.string().trim().max(200).nullable().optional(),
   sinceLocalDate: z
     .string()
@@ -38,7 +38,7 @@ export const createPrayerInputSchema = z.object({
 
 export const updatePrayerInputSchema = z.object({
   id: z.string().min(1),
-  body: z.string().trim().min(1).max(2000),
+  body: z.string().trim().max(2000).refine(hasMeaningfulText, 'body is empty'),
   personName: z.string().trim().max(200).nullable().optional(),
   sinceLocalDate: z
     .string()
@@ -63,11 +63,7 @@ export interface UpdatePrayerInput {
 }
 
 function normalizeOptionalString(value: string | null | undefined): string | null {
-  if (typeof value !== 'string') {
-    return null;
-  }
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
+  return cleanText(value) || null;
 }
 
 /**
