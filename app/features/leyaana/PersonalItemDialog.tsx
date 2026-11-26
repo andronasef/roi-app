@@ -15,7 +15,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react-native';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -51,10 +51,8 @@ import { useProfile } from '../profile/context';
 import type { Gender } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
 import { Scripture } from '../scripture/scripture';
-import {
-  createSyncApiClient,
-  SuggestionSubmitError,
-} from '../sync/api';
+import { guardTokenEdit } from './nameToken';
+import { createSyncApiClient, SuggestionSubmitError } from '../sync/api';
 import {
   getSuggestExplainerSeen,
   setSuggestExplainerSeen,
@@ -80,8 +78,7 @@ export interface SuggestFeedback {
   itemId: string;
 }
 
-const SUGGEST_SUCCESS_MESSAGE =
-  'تم إرسال اقتراحك للمراجعة — شكراً لمشاركتك';
+const SUGGEST_SUCCESS_MESSAGE = 'تم إرسال اقتراحك للمراجعة — شكراً لمشاركتك';
 const DAILY_LIMIT_MESSAGE =
   'وصلت للحد اليومي للاقتراحات النهاردة — جرّب تاني بكرة';
 const SUGGEST_NOT_ALLOWED_MESSAGE =
@@ -89,10 +86,7 @@ const SUGGEST_NOT_ALLOWED_MESSAGE =
 const RATE_LIMIT_MESSAGE =
   'بعتّ اقتراحات كتير في وقت قصير — استنى دقيقة وجرّب تاني';
 
-function mapSuggestionErrorMessage(
-  err: unknown,
-  gender: Gender,
-): string {
+function mapSuggestionErrorMessage(err: unknown, gender: Gender): string {
   if (err instanceof SuggestionSubmitError) {
     if (err.code === 'daily_limit') {
       return DAILY_LIMIT_MESSAGE;
@@ -434,10 +428,7 @@ export function PersonalItemDialog({
       onRequestClose={() => onOpenChange(false)}
     >
       <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
-        <KeyboardAvoidingView
-          className="flex-1"
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
           <View className="flex-row items-center justify-between border-b border-border px-4 py-2">
             <Pressable
               onPress={() => onOpenChange(false)}
@@ -483,14 +474,21 @@ export function PersonalItemDialog({
                     }}
                     accessibilityRole="button"
                     accessibilityLabel={option.label}
-                    accessibilityState={{ selected: isSelected, disabled: isEditing }}
+                    accessibilityState={{
+                      selected: isSelected,
+                      disabled: isEditing,
+                    }}
                     className={`min-h-[44px] items-center justify-center rounded-xl border px-3 py-2 ${
-                      isSelected ? 'border-primary bg-primary' : 'border-border bg-card'
+                      isSelected
+                        ? 'border-primary bg-primary'
+                        : 'border-border bg-card'
                     } ${isEditing && !isSelected ? 'opacity-50' : ''}`}
                   >
                     <Text
                       className={`text-sm font-bold ${
-                        isSelected ? 'text-primary-foreground' : 'text-foreground'
+                        isSelected
+                          ? 'text-primary-foreground'
+                          : 'text-foreground'
                       }`}
                     >
                       {option.label}
@@ -503,7 +501,7 @@ export function PersonalItemDialog({
             {kind === 'verse' ? (
               <View className="gap-3">
                 <Pressable
-                  onPress={() => setSearchOpen((v) => !v)}
+                  onPress={() => setSearchOpen(true)}
                   accessibilityRole="button"
                   className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card px-4"
                 >
@@ -512,65 +510,6 @@ export function PersonalItemDialog({
                     ابحث في الكتاب المقدس
                   </Text>
                 </Pressable>
-
-                {searchOpen ? (
-                  <View className="gap-3 rounded-2xl border border-border bg-card p-4">
-                    <View className="flex-row items-center gap-2">
-                      <TextInput
-                        value={query}
-                        onChangeText={setQuery}
-                        onSubmitEditing={() => void runSearch()}
-                        returnKeyType="search"
-                        placeholder="كلمة أو شاهد، مثلًا: حياة"
-                        placeholderClassName="text-muted-foreground"
-                        accessibilityLabel="بحث في الكتاب المقدس"
-                        maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                        className={`min-h-[44px] flex-1 ${inputClass}`}
-                      />
-                      <Pressable
-                        onPress={() => void runSearch()}
-                        accessibilityRole="button"
-                        accessibilityLabel="ابحث"
-                        className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-primary"
-                      >
-                        {searching ? (
-                          <ActivityIndicator size="small" />
-                        ) : (
-                          <Icon as={Search} size={18} className="text-primary-foreground" />
-                        )}
-                      </Pressable>
-                    </View>
-                    <Text className="text-start text-xs text-muted-foreground">
-                      الكلمة اللي بتكتبها بس بتتبعت لموقع biblesupersearch للبحث.
-                    </Text>
-                    {searchError ? (
-                      <Text className="text-start text-sm text-destructive">
-                        {searchError}
-                      </Text>
-                    ) : null}
-                    {results && results.length === 0 ? (
-                      <Text className="text-start text-sm text-muted-foreground">
-                        مفيش نتايج.
-                      </Text>
-                    ) : null}
-                    {results?.map((r) => (
-                      <Pressable
-                        key={r.ref}
-                        onPress={() => pickResult(r)}
-                        accessibilityRole="button"
-                        accessibilityLabel={r.ref}
-                        className="gap-1 rounded-xl border border-border bg-background p-3"
-                      >
-                        <Text className="text-start text-sm font-bold text-accent">
-                          {r.ref}
-                        </Text>
-                        <Text className="text-start text-sm text-foreground">
-                          {r.text}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                ) : null}
               </View>
             ) : null}
 
@@ -597,9 +536,11 @@ export function PersonalItemDialog({
                 {ar.personalItemTextLabel}
               </Text>
               <TextInput
-                value={text}
                 onChangeText={(value) => {
-                  setText(value);
+                  const g = guardTokenEdit(text, value, NAME_TOKEN);
+                  setText(g.text);
+                  if (g.text !== value)
+                    setSelection({ start: g.caret, end: g.caret });
                   if (error) setError(null);
                 }}
                 selection={selection}
@@ -611,24 +552,18 @@ export function PersonalItemDialog({
                 textAlignVertical="top"
                 maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                 className={`min-h-[220px] ${inputClass}`}
-              />
-              {kind === 'verse' ? (
-                <View className="flex-row flex-wrap items-center gap-2">
-                  <Pressable
-                    onPress={insertNameToken}
-                    accessibilityRole="button"
-                    accessibilityLabel="أدخل اسمك في النص"
-                    className="min-h-[44px] items-center justify-center rounded-full border border-accent bg-card px-4"
-                  >
-                    <Text className="text-sm font-bold text-accent">
-                      {NAME_TOKEN}
-                    </Text>
-                  </Pressable>
-                  <Text className="flex-1 text-start text-xs text-muted-foreground">
-                    اضغط عشان تدخل اسمك في مكان المؤشر، وهيظهر باسمك في الآية.
-                  </Text>
-                </View>
-              ) : null}
+              >
+                {text.split(NAME_TOKEN).map((part, i, all) => (
+                  <Fragment key={i}>
+                    {part}
+                    {i < all.length - 1 ? (
+                      <Text className="font-bold text-accent">
+                        {NAME_TOKEN}
+                      </Text>
+                    ) : null}
+                  </Fragment>
+                ))}
+              </TextInput>
             </View>
 
             {kind === 'blessing' ? (
@@ -649,11 +584,126 @@ export function PersonalItemDialog({
             ) : null}
 
             {error ? (
-              <Text className="text-start text-sm text-destructive">{error}</Text>
+              <Text className="text-start text-sm text-destructive">
+                {error}
+              </Text>
             ) : null}
           </ScrollView>
+          {kind === 'verse' ? (
+            <View className="flex-row items-center gap-3 border-t border-border bg-card px-4 py-2">
+              <Pressable
+                onPress={insertNameToken}
+                accessibilityRole="button"
+                accessibilityLabel="أدخل اسمك في النص"
+                className="min-h-[44px] items-center justify-center rounded-full border border-accent bg-background px-4"
+              >
+                <Text className="text-sm font-bold text-accent">
+                  {NAME_TOKEN}
+                </Text>
+              </Pressable>
+              <Text className="flex-1 text-start text-xs text-muted-foreground">
+                اضغط عشان تدخل اسمك في مكان المؤشر، وهيظهر باسمك في الآية.
+              </Text>
+            </View>
+          ) : null}
         </KeyboardAvoidingView>
       </SafeAreaView>
+
+      <Modal
+        visible={searchOpen}
+        animationType="slide"
+        presentationStyle="fullScreen"
+        onRequestClose={() => setSearchOpen(false)}
+      >
+        <SafeAreaView
+          className="flex-1 bg-background"
+          edges={['top', 'bottom']}
+        >
+          <KeyboardAvoidingView className="flex-1" behavior="padding">
+            <View className="flex-row items-center justify-between border-b border-border px-4 py-2">
+              <Pressable
+                onPress={() => setSearchOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="إغلاق البحث"
+                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
+              >
+                <Icon as={X} size={22} className="text-foreground" />
+              </Pressable>
+              <Text
+                accessibilityRole="header"
+                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                className="flex-1 text-center text-lg font-bold text-foreground"
+              >
+                ابحث في الكتاب المقدس
+              </Text>
+              <View className="min-w-[44px]" />
+            </View>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              contentContainerClassName="gap-3 px-6 py-4"
+            >
+              <View className="flex-row items-center gap-2">
+                <TextInput
+                  value={query}
+                  onChangeText={setQuery}
+                  onSubmitEditing={() => void runSearch()}
+                  returnKeyType="search"
+                  placeholder="كلمة أو شاهد، مثلًا: حياة"
+                  placeholderClassName="text-muted-foreground"
+                  accessibilityLabel="بحث في الكتاب المقدس"
+                  maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                  className={`min-h-[44px] flex-1 ${inputClass}`}
+                />
+                <Pressable
+                  onPress={() => void runSearch()}
+                  accessibilityRole="button"
+                  accessibilityLabel="ابحث"
+                  className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-primary"
+                >
+                  {searching ? (
+                    <ActivityIndicator size="small" />
+                  ) : (
+                    <Icon
+                      as={Search}
+                      size={18}
+                      className="text-primary-foreground"
+                    />
+                  )}
+                </Pressable>
+              </View>
+              <Text className="text-start text-xs text-muted-foreground">
+                الكلمة اللي بتكتبها بس بتتبعت لموقع biblesupersearch للبحث.
+              </Text>
+              {searchError ? (
+                <Text className="text-start text-sm text-destructive">
+                  {searchError}
+                </Text>
+              ) : null}
+              {results && results.length === 0 ? (
+                <Text className="text-start text-sm text-muted-foreground">
+                  مفيش نتايج.
+                </Text>
+              ) : null}
+              {results?.map((r) => (
+                <Pressable
+                  key={r.ref}
+                  onPress={() => pickResult(r)}
+                  accessibilityRole="button"
+                  accessibilityLabel={r.ref}
+                  className="gap-1 rounded-xl border border-border bg-background p-3"
+                >
+                  <Text className="text-start text-sm font-bold text-accent">
+                    {r.ref}
+                  </Text>
+                  <Text className="text-start text-sm text-foreground">
+                    {r.text}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </Modal>
     </Modal>
   );
 }
