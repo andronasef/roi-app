@@ -1,6 +1,12 @@
 import { formatArabicDate, hasMeaningfulText, localDateKey } from '@roi/shared';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { CalendarPlus, Maximize2, Plus, Settings } from 'lucide-react-native';
+import {
+  CalendarPlus,
+  Maximize2,
+  NotebookPen,
+  Plus,
+  Settings,
+} from 'lucide-react-native';
 import {
   useCallback,
   useEffect,
@@ -25,6 +31,9 @@ import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import { db, deviceClock } from '../db/client';
+import { ToolEmptyState } from '../help/ToolEmptyState';
+import { ToolHelpButton } from '../help/ToolHelpButton';
+import { ToolTour } from '../help/ToolTour';
 import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
 import { ArabicDatePickerModal } from './ArabicPickers';
@@ -71,6 +80,11 @@ export function GratitudeScreen() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestRef = useRef({ text: todayText, dirty: false, key: todayKey });
   const appliedPrefillRef = useRef<string | null>(null);
+  const tourRefs = {
+    'gratitude-input': useRef<View>(null),
+    'gratitude-timeline': useRef<View>(null),
+    'gratitude-reminder': useRef<View>(null),
+  };
 
   // Past-day edit dialog state.
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -186,7 +200,10 @@ export function GratitudeScreen() {
               </Text>
               <Icon as={CalendarPlus} size={18} className="text-foreground" />
             </Pressable>
+            <ToolHelpButton tool="gratitude" className="" />
             <Pressable
+              ref={tourRefs['gratitude-reminder']}
+              collapsable={false}
               onPress={() => router.push(ROUTES.settingsGratitude)}
               accessibilityRole="button"
               accessibilityLabel="إعدادات دفتر الشكر"
@@ -203,7 +220,11 @@ export function GratitudeScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {/* Today card */}
-          <View className="gap-4 rounded-2xl border border-border bg-card p-6">
+          <View
+            ref={tourRefs['gratitude-input']}
+            collapsable={false}
+            className="gap-4 rounded-2xl border border-border bg-card p-6"
+          >
             <View className="flex-row items-center justify-between">
               <View className="gap-1">
                 <Text className="text-start text-sm font-bold text-accent">
@@ -257,19 +278,13 @@ export function GratitudeScreen() {
           </View>
 
           {/* Past entries */}
+          <View ref={tourRefs['gratitude-timeline']} collapsable={false}>
           {groups.length === 0 ? (
-            <View className="items-center gap-2 rounded-2xl border border-border bg-card p-6 py-8">
-              <Text
-                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                className="text-center text-xl font-bold text-foreground"
-              >
-                مفيش سطور شكر قديمة لسه
-              </Text>
-              <Text className="text-center text-base text-muted-foreground">
-                كل يوم تكتب فيه سطر شكر هيتحفظ هنا متجمع بالشهر، وتقدر تضيف ليوم
-                فات من فوق
-              </Text>
-            </View>
+            <ToolEmptyState
+              tool="gratitude"
+              icon={NotebookPen}
+              onPress={() => inputRef.current?.focus()}
+            />
           ) : (
             groups.map((group) => (
               <View key={group.monthKey} className="gap-2">
@@ -299,8 +314,11 @@ export function GratitudeScreen() {
               </View>
             ))
           )}
+          </View>
         </ScrollView>
       </SafeAreaView>
+
+      <ToolTour tool="gratitude" targetRefs={tourRefs} />
 
       {expanded ? (
         <ExpandableGratitudeEditor

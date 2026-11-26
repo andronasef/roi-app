@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import {
   ArrowUpDown,
   CheckCircle2,
+  HeartHandshake,
   MoreVertical,
   Pin,
   Plus,
@@ -21,6 +22,9 @@ import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import { db, deviceClock } from '../db/client';
+import { ToolEmptyState } from '../help/ToolEmptyState';
+import { ToolHelpButton } from '../help/ToolHelpButton';
+import { ToolTour } from '../help/ToolTour';
 import { ReminderPromptCard } from '../notifications/ReminderPromptCard';
 import {
   syncIntercessionReminderSchedule,
@@ -123,6 +127,11 @@ export function IntercessionScreen() {
   );
   const [reminderPermissionDenied, setReminderPermissionDenied] =
     useState(false);
+  const tourRefs = {
+    'intercession-add': useRef<View>(null),
+    'intercession-pray': useRef<View>(null),
+    'intercession-answered': useRef<View>(null),
+  };
 
   const reload = useCallback(() => {
     setPrayers(listPrayersWithStats(db));
@@ -301,6 +310,8 @@ export function IntercessionScreen() {
           </Pressable>
 
           <Pressable
+            ref={tourRefs['intercession-answered']}
+            collapsable={false}
             onPress={() => router.push(ROUTES.intercessionAnswered)}
             accessibilityRole="button"
             accessibilityLabel="الصلوات المستجابة"
@@ -313,6 +324,8 @@ export function IntercessionScreen() {
               </Text>
             ) : null}
           </Pressable>
+
+          <ToolHelpButton tool="intercession" className="" />
 
           <Pressable
             onPress={() => router.push(ROUTES.settingsIntercession)}
@@ -349,18 +362,26 @@ export function IntercessionScreen() {
               />
             ) : null}
 
-            {/* Primary CTA */}
-            <Pressable
-              onPress={handleOpenCreate}
-              accessibilityRole="button"
-              accessibilityLabel="أضف صلاة"
-              className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
-            >
-              <Text className="text-sm font-bold text-primary-foreground">
-                أضف صلاة
-              </Text>
-              <Icon as={Plus} size={18} className="text-primary-foreground" />
-            </Pressable>
+            {/* Primary CTA (the teaching empty state carries it when there are no prayers) */}
+            {activePrayers.length > 0 ? (
+              <View ref={tourRefs['intercession-add']} collapsable={false}>
+                <Pressable
+                  onPress={handleOpenCreate}
+                  accessibilityRole="button"
+                  accessibilityLabel="أضف صلاة"
+                  className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
+                >
+                  <Text className="text-sm font-bold text-primary-foreground">
+                    أضف صلاة
+                  </Text>
+                  <Icon
+                    as={Plus}
+                    size={18}
+                    className="text-primary-foreground"
+                  />
+                </Pressable>
+              </View>
+            ) : null}
 
             {/* Daily Progress Header */}
             {counted.length > 0 ? (
@@ -383,16 +404,12 @@ export function IntercessionScreen() {
 
             {/* Active Prayers List or Empty States */}
             {activePrayers.length === 0 ? (
-              <View className="items-center gap-2 rounded-2xl border border-border bg-card p-6 py-8">
-                <Text
-                  maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                  className="text-center text-xl font-bold text-foreground"
-                >
-                  مفيش صلوات متسجلة لسه
-                </Text>
-                <Text className="text-center text-base text-muted-foreground">
-                  {uiCopy('intercessionEmptyBody', profile.gender)}
-                </Text>
+              <View ref={tourRefs['intercession-add']} collapsable={false}>
+                <ToolEmptyState
+                  tool="intercession"
+                  icon={HeartHandshake}
+                  onPress={handleOpenCreate}
+                />
               </View>
             ) : displayedPrayers.length === 0 ? (
               <View className="items-center gap-2 rounded-2xl border border-border bg-card p-6 py-8">
@@ -407,7 +424,7 @@ export function IntercessionScreen() {
                 </Text>
               </View>
             ) : (
-              displayedPrayers.map((prayer) => {
+              displayedPrayers.map((prayer, index) => {
                 const isPinned = prayer.pinnedAt !== null;
                 const isPrayedToday = prayer.lastPrayedLocalDate === todayKey;
                 const personLabel =
@@ -477,6 +494,8 @@ export function IntercessionScreen() {
                         {toArabicDigits(prayer.prayedCount)} مرة
                       </Text>
                       <Pressable
+                        ref={index === 0 ? tourRefs['intercession-pray'] : undefined}
+                        collapsable={false}
                         onPress={() => setPrayNoteTarget(prayer)}
                         accessibilityRole="button"
                         accessibilityLabel="صليت"
@@ -561,6 +580,8 @@ export function IntercessionScreen() {
           </View>,
         ]}
       />
+
+      <ToolTour tool="intercession" targetRefs={tourRefs} />
 
       <PrayerFormDialog
         open={formOpen}
