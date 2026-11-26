@@ -5,6 +5,13 @@ import { uuidv7 } from '@roi/shared';
 import { SETTINGS_KEYS } from '../../constants/app';
 import type { Clock, SyncDatabase } from '../db/events';
 import { settings } from '../db/schema';
+import {
+  clampRect,
+  MAX_COLS,
+  firstFreeSpot,
+  settle,
+  type Rect,
+} from '../home/grid';
 
 export type Gender = 'male' | 'female';
 
@@ -21,6 +28,8 @@ export const DEFAULT_USER_PROFILE: UserProfile = {
 };
 
 export const HOME_TOOL_IDS = [
+  'dailyVerse',
+  'weeklyVerse',
   'leyaana',
   'memorize',
   'intercession',
@@ -31,7 +40,25 @@ export type HomeToolId = (typeof HOME_TOOL_IDS)[number];
 
 /** Phase 5 enables ليا أنا, تشفع, and دفتر الشكر; حفظ الآيات stays hidden until Phase 6 (D-13). */
 export const IMPLEMENTED_HOME_TOOLS: ReadonlySet<HomeToolId> =
-  new Set<HomeToolId>(['leyaana', 'intercession', 'gratitude']);
+  new Set<HomeToolId>([
+    'dailyVerse',
+    'weeklyVerse',
+    'leyaana',
+    'intercession',
+    'gratitude',
+  ]);
+
+export const HOME_TILE_SIZES = ['S', 'M', 'L'] as const;
+export type HomeTileSize = (typeof HOME_TILE_SIZES)[number];
+
+export const DEFAULT_TILE_SIZE: Record<HomeToolId, HomeTileSize> = {
+  dailyVerse: 'L',
+  weeklyVerse: 'M',
+  leyaana: 'M',
+  memorize: 'M',
+  intercession: 'M',
+  gratitude: 'M',
+};
 
 export const LAST_VISIBLE_TOOL_ERROR =
   'لازم تفضل أداة واحدة ظاهرة على الأقل في الشاشة الرئيسية';
@@ -40,18 +67,93 @@ export const homeTileSchema = z.object({
   id: z.enum(HOME_TOOL_IDS),
   visible: z.boolean(),
   order: z.number().int().nonnegative(),
+  size: z.enum(HOME_TILE_SIZES).default('M'),
+  // 4-column grid placement (cells). Missing on configs saved before the grid editor.
+  x: z.number().int().nonnegative().optional(),
+  y: z.number().int().nonnegative().optional(),
+  w: z.number().int().positive().optional(),
+  h: z.number().int().positive().optional(),
 });
 
 export const homeTilesSchema = z.array(homeTileSchema).min(1);
 
 export type HomeTileConfig = z.infer<typeof homeTileSchema>;
 
-export const DEFAULT_HOME_TILES: readonly HomeTileConfig[] = [
-  { id: 'leyaana', visible: true, order: 0 },
-  { id: 'memorize', visible: true, order: 1 },
-  { id: 'intercession', visible: true, order: 2 },
-  { id: 'gratitude', visible: true, order: 3 },
-];
+const VERSE_TOOLS: ReadonlySet<HomeToolId> = new Set([
+  'dailyVerse',
+  'weeklyVerse',
+]);
+
+/** Smallest grid size a tile may shrink to. */
+export const minTileSize = (id: HomeToolId) =>
+  VERSE_TOOLS.has(id) ? { w: 2, h: 2 } : { w: 1, h: 1 };
+
+/** Grid size matching the legacy S/M/L flow sizes, used to migrate old configs. */
+function legacyRect(id: HomeToolId, size: HomeTileSize) {
+  if (VERSE_TOOLS.has(id)) {
+    return { S: { w: 2, h: 2 }, M: { w: 4, h: 2 }, L: { w: 4, h: 3 } }[size];
+  }
+  return { S: { w: 2, h: 2 }, M: { w: 4, h: 1 }, L: { w: 4, h: 2 } }[size];
+}
+
+type GridTile = HomeTileConfig & Rect;
+
+export const hasGrid = (t: HomeTileConfig): t is GridTile =>
+  t.x !== undefined &&
+  t.y !== undefined &&
+  t.w !== undefined &&
+  t.h !== undefined;
+
+/**
+ * Give every tile a valid grid rect: migrate legacy configs (pack in `order`),
+ * clamp stored rects, and push overlapping visible tiles down.
+ */
+function withGrid(tiles: readonly HomeTileConfig[]): HomeTileConfig[] {
+  const sorted = [...tiles].sort((a, b) => a.order - b.order);
+  if (!sorted.every(hasGrid)) {
+    const placed: Rect[] = [];
+    return sorted.map((t) => {
+      const { w, h } = legacyRect(t.id, t.size);
+      const spot = firstFreeSpot(placed, w, h);
+      const rect = { ...spot, w, h };
+      if (t.visible) placed.push(rect);
+      return { ...t, ...rect };
+    });
+  }
+  const clamped = sorted.map((t) => ({
+    ...t,
+    ...clampRect(t as GridTile, minTileSize(t.id), MAX_COLS),
+    id: t.id,
+  })) as (GridTile & { id: HomeToolId })[];
+  const settled = new Map(
+    settle(clamped.filter((t) => t.visible)).map((t) => [t.id, t]),
+  );
+  return clamped.map((t) => settled.get(t.id) ?? t);
+}
+
+/** Re-derive `order` from grid reading order (visible first, top-down, start-first). */
+export function orderByGrid(
+  tiles: readonly HomeTileConfig[],
+): HomeTileConfig[] {
+  return [...tiles]
+    .sort(
+      (a, b) =>
+        Number(b.visible) - Number(a.visible) ||
+        (a.y ?? 0) - (b.y ?? 0) ||
+        (a.x ?? 0) - (b.x ?? 0) ||
+        a.order - b.order,
+    )
+    .map((t, order) => ({ ...t, order }));
+}
+
+export const DEFAULT_HOME_TILES: readonly HomeTileConfig[] = withGrid(
+  HOME_TOOL_IDS.map((id, order) => ({
+    id,
+    visible: true,
+    order,
+    size: DEFAULT_TILE_SIZE[id],
+  })),
+);
 
 export type ToggleHomeTileResult =
   | { ok: true; tiles: HomeTileConfig[] }
@@ -129,7 +231,10 @@ function normalizeHomeTiles(
     const existing = byId.get(id);
     return existing
       ? { ...existing }
-      : { id, visible: true, order: index };
+      : {
+          ...DEFAULT_HOME_TILES.find((t) => t.id === id)!,
+          order: index,
+        };
   });
 
   complete.sort((a, b) => {
@@ -157,7 +262,7 @@ function normalizeHomeTiles(
     }
   }
 
-  return reindexed;
+  return withGrid(reindexed);
 }
 
 /** Read the syncable user profile from SQLite settings with safe canonical defaults. */

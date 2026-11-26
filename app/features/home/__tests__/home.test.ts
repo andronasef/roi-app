@@ -1,25 +1,25 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import Database from 'better-sqlite3';
-import { drizzle } from 'drizzle-orm/better-sqlite3';
-import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
-import { describe, expect, it, vi } from 'vitest';
+import fs from "node:fs";
+import path from "node:path";
+import Database from "better-sqlite3";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { describe, expect, it, vi } from "vitest";
 
 const mmkvStore = new Map<string, string | number | boolean>();
 
-vi.mock('react-native-mmkv', () => ({
+vi.mock("react-native-mmkv", () => ({
   createMMKV: () => ({
     getString: (key: string) => {
       const value = mmkvStore.get(key);
-      return typeof value === 'string' ? value : undefined;
+      return typeof value === "string" ? value : undefined;
     },
     getNumber: (key: string) => {
       const value = mmkvStore.get(key);
-      return typeof value === 'number' ? value : undefined;
+      return typeof value === "number" ? value : undefined;
     },
     getBoolean: (key: string) => {
       const value = mmkvStore.get(key);
-      return typeof value === 'boolean' ? value : undefined;
+      return typeof value === "boolean" ? value : undefined;
     },
     set: (key: string, value: string | number | boolean) => {
       mmkvStore.set(key, value);
@@ -27,7 +27,7 @@ vi.mock('react-native-mmkv', () => ({
   }),
 }));
 
-vi.mock('react-native', () => ({
+vi.mock("react-native", () => ({
   AppState: { addEventListener: () => ({ remove: () => {} }) },
   Pressable: () => null,
   ScrollView: () => null,
@@ -35,15 +35,15 @@ vi.mock('react-native', () => ({
   View: () => null,
 }));
 
-vi.mock('react-native-reanimated', () => ({
+vi.mock("react-native-reanimated", () => ({
   default: { View: () => null },
-  ReduceMotion: { System: 'system' },
+  ReduceMotion: { System: "system" },
   useAnimatedStyle: () => ({}),
   useSharedValue: (value: number) => ({ value }),
   withTiming: (value: number) => value,
 }));
 
-vi.mock('expo-network', () => ({
+vi.mock("expo-network", () => ({
   useNetworkState: () => ({ isConnected: false, isInternetReachable: false }),
   getNetworkStateAsync: async () => ({
     isConnected: false,
@@ -51,17 +51,17 @@ vi.mock('expo-network', () => ({
   }),
 }));
 
-vi.mock('expo-router', () => ({
+vi.mock("expo-router", () => ({
   Link: () => null,
   useFocusEffect: () => {},
   useSegments: () => [],
 }));
 
-vi.mock('react-native-safe-area-context', () => ({
+vi.mock("react-native-safe-area-context", () => ({
   SafeAreaView: () => null,
 }));
 
-vi.mock('lucide-react-native', () => ({
+vi.mock("lucide-react-native", () => ({
   ArrowDown: () => null,
   ArrowUp: () => null,
   BookOpen: () => null,
@@ -72,24 +72,24 @@ vi.mock('lucide-react-native', () => ({
   WifiOff: () => null,
 }));
 
-vi.mock('../../../components/ui/text', () => ({
+vi.mock("../../../components/ui/text", () => ({
   Text: () => null,
 }));
 
-vi.mock('../../../components/ui/icon', () => ({
+vi.mock("../../../components/ui/icon", () => ({
   Icon: () => null,
 }));
 
-vi.mock('../../../services/telemetry', () => ({
+vi.mock("../../../services/telemetry", () => ({
   track: vi.fn(),
 }));
 
-vi.mock('../../db/client', () => ({
+vi.mock("../../db/client", () => ({
   db: {},
   deviceClock: { now: () => 0, rand: (n: number) => new Uint8Array(n) },
 }));
 
-vi.mock('../../sync/staging', () => ({
+vi.mock("../../sync/staging", () => ({
   createExpoStagingStore: () => ({}),
 }));
 
@@ -99,10 +99,10 @@ import {
   getOnboardingCompleted,
   setHomeIntroDismissed,
   setOnboardingCompleted,
-} from '../../../services/storage';
-import ar from '../../../locales/ar.json';
-import type { Clock } from '../../db/events';
-import * as schema from '../../db/schema';
+} from "../../../services/storage";
+import ar from "../../../locales/ar.json";
+import type { Clock } from "../../db/events";
+import * as schema from "../../db/schema";
 import {
   IMPLEMENTED_HOME_TOOLS,
   LAST_VISIBLE_TOOL_ERROR,
@@ -113,14 +113,14 @@ import {
   toggleHomeTileVisibility,
   type HomeTileConfig,
   type HomeToolId,
-} from '../../profile/repository';
+} from "../../profile/repository";
 import {
   ContentRefreshContext,
   useContentVersion,
-} from '../../sync/ContentGate';
+} from "../../sync/ContentGate";
 
-const MIGRATIONS_FOLDER = path.resolve(__dirname, '../../../drizzle');
-const HOME_SCREEN_PATH = path.resolve(__dirname, '../HomeScreen.tsx');
+const MIGRATIONS_FOLDER = path.resolve(__dirname, "../../../drizzle");
+const HOME_SCREEN_PATH = path.resolve(__dirname, "../HomeScreen.tsx");
 
 function createDeterministicClock(startMs = 1_763_769_600_000): Clock {
   let currentMs = startMs;
@@ -143,80 +143,84 @@ function createDeterministicClock(startMs = 1_763_769_600_000): Clock {
 }
 
 function openMigratedMemoryDb() {
-  const sqlite = new Database(':memory:');
+  const sqlite = new Database(":memory:");
   const db = drizzle(sqlite, { schema });
   migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
   return { sqlite, db };
 }
 
-describe('HomeScreen tools, MMKV flags & ContentRefreshContext', () => {
-  it('returns only visible implemented tools sorted by order while preserving all 4 tool entries in SQLite settings', () => {
+describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
+  it("returns only visible implemented tools sorted by order while preserving all 4 tool entries in SQLite settings", () => {
     const { sqlite, db } = openMigratedMemoryDb();
     try {
       const clock = createDeterministicClock();
 
       const customTiles: HomeTileConfig[] = [
-        { id: 'gratitude', visible: true, order: 0 },
-        { id: 'memorize', visible: false, order: 1 },
-        { id: 'leyaana', visible: true, order: 2 },
-        { id: 'intercession', visible: true, order: 3 },
+        { id: "gratitude", visible: true, order: 0 },
+        { id: "memorize", visible: false, order: 1 },
+        { id: "leyaana", visible: true, order: 2 },
+        { id: "intercession", visible: true, order: 3 },
       ];
       const saved = saveHomeTiles(db, clock, customTiles);
-      expect(saved).toHaveLength(4);
-      expect(readHomeTiles(db).map((t) => t.id)).toEqual([
-        'gratitude',
-        'memorize',
-        'leyaana',
-        'intercession',
+      expect(saved).toHaveLength(6);
+      const toolIds = (tiles: readonly HomeTileConfig[]) =>
+        tiles.map((t) => t.id).filter((id) => !id.endsWith("Verse"));
+      expect(toolIds(readHomeTiles(db))).toEqual([
+        "gratitude",
+        "memorize",
+        "leyaana",
+        "intercession",
       ]);
 
       // In Phase 5 (D-13), leyaana, intercession, and gratitude are rendered while memorize stays hidden
-      expect(getVisibleHomeTools(readHomeTiles(db))).toEqual([
-        { id: 'gratitude', visible: true, order: 0 },
-        { id: 'leyaana', visible: true, order: 2 },
-        { id: 'intercession', visible: true, order: 3 },
+      expect(toolIds(getVisibleHomeTools(readHomeTiles(db)))).toEqual([
+        "gratitude",
+        "leyaana",
+        "intercession",
       ]);
 
       // When future tools are implemented, visibility and order sort apply deterministically
       const futureImplemented = new Set<HomeToolId>([
-        'leyaana',
-        'memorize',
-        'gratitude',
+        "leyaana",
+        "memorize",
+        "gratitude",
       ]);
       expect(
         getVisibleHomeTools(readHomeTiles(db), futureImplemented).map(
           (t) => t.id,
         ),
-      ).toEqual(['gratitude', 'leyaana']);
+      ).toEqual(["gratitude", "leyaana"]);
     } finally {
       sqlite.close();
     }
   });
 
-  it('blocks hiding the last visible implemented tool with exact Arabic notice and persists deterministic reorders', () => {
+  it("blocks hiding the last visible implemented tool with exact Arabic notice and persists deterministic reorders", () => {
     const { sqlite, db } = openMigratedMemoryDb();
     try {
       const clock = createDeterministicClock();
 
-      const singleTool = new Set<'leyaana'>(['leyaana']);
-      const result = toggleHomeTileVisibility(db, clock, 'leyaana', singleTool);
+      const singleTool = new Set<"leyaana">(["leyaana"]);
+      const result = toggleHomeTileVisibility(db, clock, "leyaana", singleTool);
       expect(result).toEqual({
         ok: false,
-        reason: 'last_visible',
-        message: 'لازم تفضل أداة واحدة ظاهرة على الأقل في الشاشة الرئيسية',
+        reason: "last_visible",
+        message: "لازم تفضل أداة واحدة ظاهرة على الأقل في الشاشة الرئيسية",
         tiles: readHomeTiles(db),
       });
       expect(LAST_VISIBLE_TOOL_ERROR).toBe(
-        'لازم تفضل أداة واحدة ظاهرة على الأقل في الشاشة الرئيسية',
+        "لازم تفضل أداة واحدة ظاهرة على الأقل في الشاشة الرئيسية",
       );
-      expect(IMPLEMENTED_HOME_TOOLS.has('leyaana')).toBe(true);
+      expect(IMPLEMENTED_HOME_TOOLS.has("leyaana")).toBe(true);
 
-      const reordered = moveHomeTile(db, clock, 'intercession', 'up');
+      const reordered = moveHomeTile(db, clock, "intercession", "up");
       expect(reordered.map((t) => [t.id, t.order])).toEqual([
-        ['leyaana', 0],
-        ['intercession', 1],
-        ['memorize', 2],
-        ['gratitude', 3],
+        ["dailyVerse", 0],
+        ["weeklyVerse", 1],
+        ["leyaana", 2],
+        ["intercession", 3],
+        ["memorize", 4],
+        ["gratitude", 5],
       ]);
       expect(readHomeTiles(db)).toEqual(reordered);
     } finally {
@@ -224,10 +228,10 @@ describe('HomeScreen tools, MMKV flags & ContentRefreshContext', () => {
     }
   });
 
-  it('persists device-local onboarding_completed and home_intro_dismissed flags in MMKV', () => {
+  it("persists device-local onboarding_completed and home_intro_dismissed flags in MMKV", () => {
     mmkvStore.clear();
-    expect(STORAGE_KEYS.ONBOARDING_COMPLETED).toBe('pref.onboarding_completed');
-    expect(STORAGE_KEYS.HOME_INTRO_DISMISSED).toBe('pref.home_intro_dismissed');
+    expect(STORAGE_KEYS.ONBOARDING_COMPLETED).toBe("pref.onboarding_completed");
+    expect(STORAGE_KEYS.HOME_INTRO_DISMISSED).toBe("pref.home_intro_dismissed");
 
     expect(getOnboardingCompleted()).toBe(false);
     expect(getHomeIntroDismissed()).toBe(false);
@@ -239,21 +243,23 @@ describe('HomeScreen tools, MMKV flags & ContentRefreshContext', () => {
     expect(getHomeIntroDismissed()).toBe(true);
   });
 
-  it('exports ContentRefreshContext/useContentVersion and wires intro card, edit mode, and Arabic strings', () => {
+  it("exports ContentRefreshContext/useContentVersion and wires intro card, edit mode, and Arabic strings", () => {
     expect(ContentRefreshContext).toBeDefined();
-    expect(typeof useContentVersion).toBe('function');
+    expect(typeof useContentVersion).toBe("function");
 
-    const homeSource = fs.readFileSync(HOME_SCREEN_PATH, 'utf8');
-    expect(homeSource).toContain('useContentVersion');
-    expect(homeSource).toContain('getHomeIntroDismissed');
-    expect(homeSource).toContain('setHomeIntroDismissed');
-    expect(homeSource).toContain('ar.homeEditTools');
-    expect(homeSource).toContain('ar.homeSaveOrder');
-    expect(homeSource).toContain('LAST_VISIBLE_TOOL_ERROR');
+    const homeSource = fs.readFileSync(HOME_SCREEN_PATH, "utf8");
+    expect(homeSource).toContain("useContentVersion");
+    expect(homeSource).toContain("getHomeIntroDismissed");
+    expect(homeSource).toContain("setHomeIntroDismissed");
+    expect(homeSource).toContain("ar.homeEditAction");
+    expect(homeSource).toContain("ar.homeSaveOrder");
+    expect(
+      fs.readFileSync(HOME_SCREEN_PATH.replace("HomeScreen", "HomeEditor"), "utf8"),
+    ).toContain("LAST_VISIBLE_TOOL_ERROR");
 
-    expect((ar as Record<string, string>).homeEditTools).toBe('تعديل الأدوات');
-    expect((ar as Record<string, string>).homeSaveOrder).toBe('حفظ الترتيب');
-    expect((ar as Record<string, string>).copiedToast).toBe('اتنسخت');
-    expect((ar as Record<string, string>).homeTitle).toBe('أدواتك');
+    expect((ar as Record<string, string>).homeEditAction).toBe("تعديل");
+    expect((ar as Record<string, string>).homeSaveOrder).toBe("حفظ الترتيب");
+    expect((ar as Record<string, string>).copiedToast).toBe("اتنسخت");
+    expect((ar as Record<string, string>).homeTitle).toBe("أدواتك");
   });
 });

@@ -1,17 +1,7 @@
-import { personalize } from '@roi/shared';
 import { Link, useFocusEffect } from 'expo-router';
-import {
-  ArrowDown,
-  ArrowUp,
-  BookOpen,
-  HeartHandshake,
-  NotebookPen,
-  Settings,
-  Sparkles,
-  type LucideIcon,
-} from 'lucide-react-native';
+import { Settings } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Switch, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '../../components/ui/icon';
@@ -31,52 +21,28 @@ import {
 import { useProfile } from '../profile/context';
 import {
   IMPLEMENTED_HOME_TOOLS,
-  LAST_VISIBLE_TOOL_ERROR,
   getVisibleHomeTools,
+  hasGrid,
   readOrCreateVerseSeed,
-  type HomeToolId,
+  type HomeTileConfig,
 } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
-import { Scripture } from '../scripture/scripture';
 import { useContentVersion } from '../sync/ContentGate';
+import { gridMetrics, GRID_GAP, rectStyle, rows } from './grid';
+import { fitTiles, HomeEditor } from './HomeEditor';
+import { HomeTileBody, TILE_CARD } from './HomeTile';
+import { HOME_REGISTRY } from './registry';
 
-interface HomeToolDisplayMeta {
-  title: string;
-  subtitle: string;
-  icon: LucideIcon;
-  route: (typeof ROUTES)[keyof typeof ROUTES];
+function loadVerses() {
+  return {
+    dailyVerse: loadVerse('daily'),
+    weeklyVerse: loadVerse('weekly'),
+  };
 }
 
-const HOME_TOOL_META: Record<HomeToolId, HomeToolDisplayMeta> = {
-  leyaana: {
-    title: ar.leyaanaTitle,
-    subtitle: ar.leyaanaSubtitle,
-    icon: Sparkles,
-    route: ROUTES.leyaana,
-  },
-  memorize: {
-    title: 'حفظ الآيات',
-    subtitle: 'مراجعة يومية بالآيات المحفوظة',
-    icon: BookOpen,
-    route: ROUTES.home,
-  },
-  intercession: {
-    title: 'تشفع',
-    subtitle: 'متابعة صلواتك عن الناس',
-    icon: HeartHandshake,
-    route: ROUTES.intercession,
-  },
-  gratitude: {
-    title: 'دفتر الشكر',
-    subtitle: 'سطر شكر كل يوم',
-    icon: NotebookPen,
-    route: ROUTES.gratitude,
-  },
-};
-
-function loadWeeklyVerse(): VerseAssignmentRow | null {
+function loadVerse(period: 'daily' | 'weekly'): VerseAssignmentRow | null {
   const seed = readOrCreateVerseSeed(db, deviceClock);
-  return getOrAssignPeriodVerse(db, deviceClock, 'weekly', new Date(), seed);
+  return getOrAssignPeriodVerse(db, deviceClock, period, new Date(), seed);
 }
 
 /**
@@ -87,27 +53,31 @@ function loadWeeklyVerse(): VerseAssignmentRow | null {
  * - أدواتك grid (Phase 4 renders ليا أنا only) with inline تعديل الأدوات edit mode
  */
 export function HomeScreen() {
-  const { profile, tiles, toggleTile, reorderTile, refreshProfile } =
-    useProfile();
+  const { profile, tiles, setLayout, refreshProfile } = useProfile();
   const contentVersion = useContentVersion();
-  const [weeklyVerse, setWeeklyVerse] = useState<VerseAssignmentRow | null>(() =>
-    loadWeeklyVerse(),
-  );
+  const [verses, setVerses] = useState<{
+    dailyVerse: VerseAssignmentRow | null;
+    weeklyVerse: VerseAssignmentRow | null;
+  }>(() => loadVerses());
   const [introDismissed, setIntroDismissed] = useState<boolean>(() =>
     getHomeIntroDismissed(),
   );
-  const [isEditing, setIsEditing] = useState(false);
+  // Edit mode works on a draft; «حفظ» persists it, «إلغاء» drops it.
+  const [draft, setDraft] = useState<HomeTileConfig[] | null>(null);
+  const isEditing = draft !== null;
+  const [width, setWidth] = useState(0);
   const [editError, setEditError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       refreshProfile();
-      setWeeklyVerse(loadWeeklyVerse());
+      setVerses(loadVerses());
     }, [refreshProfile]),
   );
 
   useEffect(() => {
-    setWeeklyVerse(loadWeeklyVerse());
+    setVerses(loadVerses());
   }, [contentVersion]);
 
   const handleDismissIntro = useCallback(() => {
@@ -115,43 +85,35 @@ export function HomeScreen() {
     setIntroDismissed(true);
   }, []);
 
-  const handleToggleEditMode = useCallback(() => {
-    setIsEditing((prev) => !prev);
+  const startEditing = () => {
+    setDraft(tiles.filter((tile) => IMPLEMENTED_HOME_TOOLS.has(tile.id)));
     setEditError(null);
-  }, []);
-
-  const handleToggleVisibility = useCallback(
-    (toolId: HomeToolId) => {
-      const result = toggleTile(toolId);
-      if (!result.ok) {
-        setEditError(result.message || LAST_VISIBLE_TOOL_ERROR);
-      } else {
-        setEditError(null);
-      }
-    },
-    [toggleTile],
-  );
-
-  const handleMoveTile = useCallback(
-    (toolId: HomeToolId, direction: 'up' | 'down') => {
-      setEditError(null);
-      reorderTile(toolId, direction, IMPLEMENTED_HOME_TOOLS);
-    },
-    [reorderTile],
-  );
+  };
+  const stopEditing = (save: boolean) => {
+    if (save && draft) {
+      // Keep tools that aren't editable yet exactly as they were.
+      const edited = new Map(draft.map((t) => [t.id, t]));
+      setLayout(tiles.map((t) => edited.get(t.id) ?? t));
+    }
+    setDraft(null);
+    setDragging(false);
+    setEditError(null);
+  };
 
   const greetingText = profile.name.trim()
     ? `${uiCopy('homeGreetingPrefix', profile.gender)}${profile.name.trim()}`
     : uiCopy('homeGreetingNeutral', profile.gender);
 
-  const visibleTools = getVisibleHomeTools(tiles);
-  const editableImplementedTools = [...tiles]
-    .filter((tile) => IMPLEMENTED_HOME_TOOLS.has(tile.id))
-    .sort((a, b) => a.order - b.order);
+  const { cols, step } = gridMetrics(width);
+  const visibleTools = fitTiles(
+    getVisibleHomeTools(tiles).filter(hasGrid),
+    cols,
+  ).filter(hasGrid);
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
       <ScrollView
+        scrollEnabled={!dragging}
         className="flex-1 bg-background"
         contentContainerClassName="gap-6 px-6 py-6"
       >
@@ -169,15 +131,53 @@ export function HomeScreen() {
             </Text>
           </View>
 
-          <Link href={ROUTES.settings} asChild>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="افتح الإعدادات"
-              className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card"
-            >
-              <Icon as={Settings} size={22} className="text-foreground" />
-            </Pressable>
-          </Link>
+          {isEditing ? (
+            <>
+              <Pressable
+                onPress={() => stopEditing(false)}
+                accessibilityRole="button"
+                accessibilityLabel={ar.cancel}
+                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-3"
+              >
+                <Text className="text-sm font-bold text-foreground">
+                  {ar.cancel}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => stopEditing(true)}
+                accessibilityRole="button"
+                accessibilityLabel={ar.homeSaveOrder}
+                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-primary px-4"
+              >
+                <Text className="text-sm font-bold text-primary-foreground">
+                  {ar.homeSave}
+                </Text>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <Pressable
+                onPress={startEditing}
+                accessibilityRole="button"
+                accessibilityLabel={ar.homeEditAction}
+                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-3"
+              >
+                <Text className="text-sm font-bold text-foreground">
+                  {ar.homeEditAction}
+                </Text>
+              </Pressable>
+
+              <Link href={ROUTES.settings} asChild>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="افتح الإعدادات"
+                  className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card"
+                >
+                  <Icon as={Settings} size={22} className="text-foreground" />
+                </Pressable>
+              </Link>
+            </>
+          )}
         </View>
 
         {!introDismissed ? (
@@ -205,182 +205,55 @@ export function HomeScreen() {
           </View>
         ) : null}
 
-        <Link href={ROUTES.leyaana} asChild>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="آية الأسبوع — افتح ليا أنا"
-            className="min-h-[44px] gap-2 rounded-2xl border border-border bg-card p-4"
-          >
-            <Text className="text-start text-sm font-bold text-accent">
-              {ar.weeklyVerseBadge}
-            </Text>
-            {weeklyVerse ? (
-              <>
-                <Scripture numberOfLines={2} className="text-start">
-                  {personalize(
-                    {
-                      text: weeklyVerse.text,
-                      textFemale: weeklyVerse.textFemale,
-                    },
-                    profile,
-                  )}
-                </Scripture>
-                <Text className="text-start text-sm text-muted-foreground">
-                  {weeklyVerse.ref}
-                </Text>
-              </>
-            ) : (
-              <Text className="text-start text-base text-muted-foreground">
-                افتح ليا أنا عشان تقرأ آيتك الأسبوعية
+        {draft ? (
+          <View className="gap-3">
+            {editError ? (
+              <Text className="text-start text-sm text-destructive">
+                {editError}
               </Text>
-            )}
-          </Pressable>
-        </Link>
-
-        <View className="gap-4">
-          <View className="flex-row items-center justify-between gap-2">
-            <Text
-              accessibilityRole="header"
-              maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-              className="text-start text-xl font-bold text-foreground"
-            >
-              {ar.homeTitle}
-            </Text>
-            <Pressable
-              onPress={handleToggleEditMode}
-              accessibilityRole="button"
-              accessibilityLabel={
-                isEditing ? ar.homeSaveOrder : ar.homeEditTools
-              }
-              className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-4 py-2"
-            >
-              <Text className="text-sm font-bold text-foreground">
-                {isEditing ? ar.homeSaveOrder : ar.homeEditTools}
-              </Text>
-            </Pressable>
+            ) : null}
+            <HomeEditor
+              tiles={draft}
+              onChange={setDraft}
+              verses={verses}
+              profile={profile}
+              onDragActive={setDragging}
+              onError={setEditError}
+            />
           </View>
-
-          {isEditing && editError ? (
-            <Text className="text-start text-sm text-destructive">
-              {editError}
-            </Text>
-          ) : null}
-
-          {isEditing ? (
-            <View className="gap-4">
-              {editableImplementedTools.map((tile, index) => {
-                const meta = HOME_TOOL_META[tile.id];
-                const isFirst = index === 0;
-                const isLast = index === editableImplementedTools.length - 1;
-                return (
-                  <View
-                    key={tile.id}
-                    className="flex-row items-center justify-between gap-2 rounded-2xl border border-border bg-card p-4"
-                  >
-                    <View className="flex-1 flex-row items-center gap-3">
-                      <View className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-muted">
-                        <Icon
-                          as={meta.icon}
-                          size={22}
-                          className="text-accent"
-                        />
-                      </View>
-                      <View className="flex-1 gap-1">
-                        <Text
-                          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                          className="text-start text-xl font-bold text-foreground"
-                        >
-                          {meta.title}
-                        </Text>
-                        <Text className="text-start text-sm text-muted-foreground">
-                          {meta.subtitle}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View className="flex-row items-center gap-1">
-                      <Pressable
-                        onPress={() => handleMoveTile(tile.id, 'up')}
-                        disabled={isFirst}
-                        accessibilityRole="button"
-                        accessibilityLabel="حرّك الأداة لفوق"
-                        accessibilityState={{ disabled: isFirst }}
-                        className={`min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-background ${
-                          isFirst ? 'opacity-40' : ''
-                        }`}
-                      >
-                        <Icon
-                          as={ArrowUp}
-                          size={18}
-                          className="text-foreground"
-                        />
-                      </Pressable>
-                      <Pressable
-                        onPress={() => handleMoveTile(tile.id, 'down')}
-                        disabled={isLast}
-                        accessibilityRole="button"
-                        accessibilityLabel="حرّك الأداة لتحت"
-                        accessibilityState={{ disabled: isLast }}
-                        className={`min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-background ${
-                          isLast ? 'opacity-40' : ''
-                        }`}
-                      >
-                        <Icon
-                          as={ArrowDown}
-                          size={18}
-                          className="text-foreground"
-                        />
-                      </Pressable>
-                      <View className="min-h-[44px] min-w-[44px] items-center justify-center">
-                        <Switch
-                          value={tile.visible}
-                          onValueChange={() => handleToggleVisibility(tile.id)}
-                          accessibilityRole="switch"
-                          accessibilityLabel="إظهار أو إخفاء الأداة"
-                          accessibilityState={{ checked: tile.visible }}
-                        />
-                      </View>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          ) : (
-            <View className="gap-4">
-              {visibleTools.map((tile) => {
-                const meta = HOME_TOOL_META[tile.id];
+        ) : (
+          <View
+            onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+            style={{
+              height: Math.max(0, rows(visibleTools) * step - GRID_GAP),
+            }}
+          >
+            {width > 0 &&
+              visibleTools.map((tile) => {
+                const meta = HOME_REGISTRY[tile.id];
                 return (
                   <Link key={tile.id} href={meta.route} asChild>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={meta.title}
-                      className="min-h-[44px] flex-row items-center gap-4 rounded-2xl border border-border bg-card p-6"
+                      style={rectStyle(tile, step)}
+                      className="overflow-hidden rounded-2xl border border-border bg-card"
                     >
-                      <View className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-muted">
-                        <Icon
-                          as={meta.icon}
-                          size={24}
-                          className="text-accent"
-                        />
-                      </View>
-                      <View className="flex-1 gap-1">
-                        <Text
-                          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                          className="text-start text-xl font-bold text-foreground"
-                        >
-                          {meta.title}
-                        </Text>
-                        <Text className="text-start text-sm text-muted-foreground">
-                          {meta.subtitle}
-                        </Text>
-                      </View>
+                      <HomeTileBody
+                        tile={tile}
+                        verse={
+                          tile.id === 'dailyVerse' || tile.id === 'weeklyVerse'
+                            ? verses[tile.id]
+                            : null
+                        }
+                        profile={profile}
+                      />
                     </Pressable>
                   </Link>
                 );
               })}
-            </View>
-          )}
-        </View>
+          </View>
+        )}
 
         {DEV_TOOLS_ENABLED ? (
           <View className="mt-2 flex-row flex-wrap justify-center gap-3">

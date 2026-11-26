@@ -14,6 +14,7 @@ import {
   readHomeTiles,
   readUserProfile,
   saveHomeTiles,
+  orderByGrid,
   saveUserProfile,
   toggleHomeTileVisibility,
   type HomeTileConfig,
@@ -28,6 +29,8 @@ export interface ProfileContextValue {
   updateProfile: (next: UserProfile) => UserProfile;
   updateTiles: (next: readonly HomeTileConfig[]) => HomeTileConfig[];
   toggleTile: (toolId: HomeToolId) => ToggleHomeTileResult;
+  /** Persist a whole grid layout (positions, sizes, visibility) from the Home editor. */
+  setLayout: (next: readonly HomeTileConfig[]) => HomeTileConfig[];
   reorderTile: (
     toolId: HomeToolId,
     direction: 'up' | 'down',
@@ -46,9 +49,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile>(() =>
     readUserProfile(db),
   );
-  const [tiles, setTiles] = useState<HomeTileConfig[]>(() =>
-    readHomeTiles(db),
-  );
+  const [tiles, setTiles] = useState<HomeTileConfig[]>(() => readHomeTiles(db));
 
   const updateProfile = useCallback((next: UserProfile) => {
     const saved = saveUserProfile(db, deviceClock, next);
@@ -88,6 +89,11 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const setLayout = useCallback(
+    (next: readonly HomeTileConfig[]) => updateTiles(orderByGrid(next)),
+    [updateTiles],
+  );
+
   const refreshProfile = useCallback(() => {
     setProfile(readUserProfile(db));
     setTiles(readHomeTiles(db));
@@ -100,6 +106,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       updateProfile,
       updateTiles,
       toggleTile,
+      setLayout,
       reorderTile,
       refreshProfile,
     }),
@@ -109,6 +116,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       updateProfile,
       updateTiles,
       toggleTile,
+      setLayout,
       reorderTile,
       refreshProfile,
     ],
