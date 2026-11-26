@@ -1,0 +1,109 @@
+diff --git a/android/src/main/res/base/anim/rns_ios_from_left_background_close.xml b/android/src/main/res/base/anim/rns_ios_from_left_background_close.xml
+index 5d75e0b6b9ca7b4692e30bf23f484aca4eb0a9ff..e25a960abb7a71a5a7ba926d6a19ca8d62338eae 100644
+--- a/android/src/main/res/base/anim/rns_ios_from_left_background_close.xml
++++ b/android/src/main/res/base/anim/rns_ios_from_left_background_close.xml
+@@ -1,5 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
++<!-- Ro'i patch: slower, eased iOS-style push (stock is 200ms, ignores animationDuration). -->
+ <translate xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:duration="@android:integer/config_shortAnimTime"
++    android:duration="380"
++    android:interpolator="@android:interpolator/fast_out_extra_slow_in"
+     android:fromXDelta="30%"
+     android:toXDelta="0%" />
+diff --git a/android/src/main/res/base/anim/rns_ios_from_left_background_open.xml b/android/src/main/res/base/anim/rns_ios_from_left_background_open.xml
+index 11a8d45d367701206d797dbe6754b3e25d357458..8be474b91f7e02cfdc1267e8a890219d4a8521bd 100644
+--- a/android/src/main/res/base/anim/rns_ios_from_left_background_open.xml
++++ b/android/src/main/res/base/anim/rns_ios_from_left_background_open.xml
+@@ -1,5 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
++<!-- Ro'i patch: slower, eased iOS-style push (stock is 200ms, ignores animationDuration). -->
+ <translate xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:duration="@android:integer/config_shortAnimTime"
++    android:duration="450"
++    android:interpolator="@android:interpolator/fast_out_extra_slow_in"
+     android:fromXDelta="0%"
+     android:toXDelta="30%" />
+diff --git a/android/src/main/res/base/anim/rns_ios_from_left_foreground_close.xml b/android/src/main/res/base/anim/rns_ios_from_left_foreground_close.xml
+index 2cb62377d066f59ac4ff25c96524497fcb130560..f2c52856dcb8d782fa9a7f8a1283314ee7295266 100644
+--- a/android/src/main/res/base/anim/rns_ios_from_left_foreground_close.xml
++++ b/android/src/main/res/base/anim/rns_ios_from_left_foreground_close.xml
+@@ -1,6 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
++<!-- Ro'i patch: slower, eased iOS-style push (stock is 200ms, ignores animationDuration). -->
+ <translate xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:duration="@android:integer/config_shortAnimTime"
+-    android:interpolator="@android:interpolator/accelerate_decelerate"
++    android:duration="380"
++    android:interpolator="@android:interpolator/fast_out_extra_slow_in"
+     android:fromXDelta="0%"
+     android:toXDelta="-100%" />
+diff --git a/android/src/main/res/base/anim/rns_ios_from_left_foreground_open.xml b/android/src/main/res/base/anim/rns_ios_from_left_foreground_open.xml
+index 394ac6655d177b8d0d367f9d9b624aeda5c1783a..6bb6fec2c705c243540a3250065c1015d0801de9 100644
+--- a/android/src/main/res/base/anim/rns_ios_from_left_foreground_open.xml
++++ b/android/src/main/res/base/anim/rns_ios_from_left_foreground_open.xml
+@@ -1,6 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
++<!-- Ro'i patch: slower, eased iOS-style push (stock is 200ms, ignores animationDuration). -->
+ <translate xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:duration="@android:integer/config_shortAnimTime"
+-    android:interpolator="@android:interpolator/accelerate_decelerate"
++    android:duration="450"
++    android:interpolator="@android:interpolator/fast_out_extra_slow_in"
+     android:fromXDelta="-100%"
+     android:toXDelta="0%" />
+diff --git a/android/src/main/res/base/anim/rns_ios_from_right_background_close.xml b/android/src/main/res/base/anim/rns_ios_from_right_background_close.xml
+index 66a611fc918a64c7de8dd620f02035ac85a0b2ad..ef8cfb23be4aaf6282ca79e5a7ad2c5dc68513c2 100644
+--- a/android/src/main/res/base/anim/rns_ios_from_right_background_close.xml
++++ b/android/src/main/res/base/anim/rns_ios_from_right_background_close.xml
+@@ -1,5 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
++<!-- Ro'i patch: slower, eased iOS-style push (stock is 200ms, ignores animationDuration). -->
+ <translate xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:duration="@android:integer/config_shortAnimTime"
++    android:duration="380"
++    android:interpolator="@android:interpolator/fast_out_extra_slow_in"
+     android:fromXDelta="-30%"
+     android:toXDelta="0%" />
+diff --git a/android/src/main/res/base/anim/rns_ios_from_right_background_open.xml b/android/src/main/res/base/anim/rns_ios_from_right_background_open.xml
+index 1d92c954705594e156aba5843444a37e18618562..11fc0c9974e2ffe02b18ec6cb612d53074a46af8 100644
+--- a/android/src/main/res/base/anim/rns_ios_from_right_background_open.xml
++++ b/android/src/main/res/base/anim/rns_ios_from_right_background_open.xml
+@@ -1,5 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
++<!-- Ro'i patch: slower, eased iOS-style push (stock is 200ms, ignores animationDuration). -->
+ <translate xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:duration="@android:integer/config_shortAnimTime"
++    android:duration="450"
++    android:interpolator="@android:interpolator/fast_out_extra_slow_in"
+     android:fromXDelta="0%"
+     android:toXDelta="-30%" />
+diff --git a/android/src/main/res/base/anim/rns_ios_from_right_foreground_close.xml b/android/src/main/res/base/anim/rns_ios_from_right_foreground_close.xml
+index 1073ae6283aa5b28be0023ddadf22b42cf8af925..e6802e10b45e3d32d972740da9eace104baec673 100644
+--- a/android/src/main/res/base/anim/rns_ios_from_right_foreground_close.xml
++++ b/android/src/main/res/base/anim/rns_ios_from_right_foreground_close.xml
+@@ -1,6 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
++<!-- Ro'i patch: slower, eased iOS-style push (stock is 200ms, ignores animationDuration). -->
+ <translate xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:duration="@android:integer/config_shortAnimTime"
+-    android:interpolator="@android:interpolator/accelerate_decelerate"
++    android:duration="380"
++    android:interpolator="@android:interpolator/fast_out_extra_slow_in"
+     android:fromXDelta="0%"
+-    android:toXDelta="100%"/>
++    android:toXDelta="100%" />
+diff --git a/android/src/main/res/base/anim/rns_ios_from_right_foreground_open.xml b/android/src/main/res/base/anim/rns_ios_from_right_foreground_open.xml
+index e6875848c43e2daef43ff002c4bfc5e35d000e18..6a2ed1c6d9acf984e4bd7827dce48cee2605b3cd 100644
+--- a/android/src/main/res/base/anim/rns_ios_from_right_foreground_open.xml
++++ b/android/src/main/res/base/anim/rns_ios_from_right_foreground_open.xml
+@@ -1,6 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
++<!-- Ro'i patch: slower, eased iOS-style push (stock is 200ms, ignores animationDuration). -->
+ <translate xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:duration="@android:integer/config_shortAnimTime"
+-    android:interpolator="@android:interpolator/accelerate_decelerate"
++    android:duration="450"
++    android:interpolator="@android:interpolator/fast_out_extra_slow_in"
+     android:fromXDelta="100%"
+     android:toXDelta="0%" />

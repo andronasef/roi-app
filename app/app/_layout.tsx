@@ -24,7 +24,8 @@ installGlobalErrorScrubber();
 // One push/pop transition for every screen, both ways, a bit slower than the default
 // (350ms) so it feels calm. Android picks the start side itself because it doesn't
 // mirror the slide for RTL; iOS uses `simple_push`, the push-style slide that honours
-// `animationDuration`.
+// `animationDuration`. Android ignores `animationDuration`: its timing and easing
+// (450ms open / 380ms close, emphasized curve) live in patches/react-native-screens*.
 const SCREEN_OPTIONS = {
   headerShown: false,
   animationDuration: 500,

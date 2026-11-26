@@ -21,5 +21,8 @@
   "devDependencies": {
     "typescript": "~6.0.3",
     "vitest": "5.1.1"
+  },
+  "patchedDependencies": {
+    "react-native-screens@4.26.2": "patches/react-native-screens@4.26.2.patch"
   }
 }
