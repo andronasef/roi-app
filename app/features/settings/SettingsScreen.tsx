@@ -4,9 +4,11 @@ import {
   ExternalLink,
   Heart,
   HelpCircle,
+  Lock,
   MessageCircle,
   Palette,
   Share2,
+  ShieldCheck,
   UserRound,
 } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
@@ -14,7 +16,7 @@ import { Share } from 'react-native';
 
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
-import { ROUTES, SUPPORT_URLS } from '../../constants/app';
+import { PRIVACY_POLICY_URL, ROUTES, SUPPORT_URLS } from '../../constants/app';
 import { PRESETS } from '../../constants/appearance';
 import { useAppearance } from '../../hooks/use-appearance';
 import { useThemePreference } from '../../hooks/use-theme-preference';
@@ -29,6 +31,7 @@ import { getDefaultIntercessionSort } from '../intercession/repository';
 import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
 import { useScriptureSize } from '../scripture/scripture';
+import { getLockSettings } from '../security/app-lock';
 import { FONT_UI, THEME_OPTIONS_UI } from './options';
 import { SettingsGroup, SettingsPage, SettingsRow } from './SettingsLayout';
 import {
@@ -77,6 +80,7 @@ export function SettingsScreen() {
 
   const [tools, setTools] = useState(readToolSummaries);
   const [googleConnected, setGoogleConnected] = useState(false);
+  const [lockEnabled, setLockEnabled] = useState(() => getLockSettings().enabled);
   const [supportNotice, setSupportNotice] = useState<string | null>(null);
   const [isRunningSupportAction, setIsRunningSupportAction] = useState(false);
   const supportActionLockRef = useRef(false);
@@ -86,6 +90,7 @@ export function SettingsScreen() {
     useCallback(() => {
       refreshProfile();
       setTools(readToolSummaries());
+      setLockEnabled(getLockSettings().enabled);
       let active = true;
       void getGoogleAccountStatus().then((status) => {
         if (active) {
@@ -159,6 +164,12 @@ export function SettingsScreen() {
       icon: MessageCircle,
       url: SUPPORT_URLS.whatsapp,
     },
+    {
+      id: 'privacy',
+      label: 'سياسة الخصوصية',
+      icon: ShieldCheck,
+      url: PRIVACY_POLICY_URL,
+    },
   ] as const;
 
   return (
@@ -180,6 +191,12 @@ export function SettingsScreen() {
             .filter(Boolean)
             .join(' • ')}
           href={ROUTES.settingsAppearance}
+        />
+        <SettingsRow
+          icon={Lock}
+          label="قفل التطبيق بالبصمة"
+          value={lockEnabled ? 'مفعّل' : 'مقفول'}
+          href={ROUTES.settingsSecurity}
         />
       </SettingsGroup>
 
