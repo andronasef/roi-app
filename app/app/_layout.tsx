@@ -5,7 +5,7 @@ import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack } from 'expo-router';
 import { colorScheme, vars } from 'nativewind';
 import { useEffect } from 'react';
-import { Text, View } from 'react-native';
+import { I18nManager, Platform, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import migrations from '@/drizzle/migrations';
@@ -20,6 +20,19 @@ import { getThemePreference } from '@/services/storage';
 import { installGlobalErrorScrubber, reportError } from '@/services/telemetry';
 
 installGlobalErrorScrubber();
+
+// One push/pop transition for every screen, both ways. Android's default is a fade
+// that some screens skip on open; the iOS-style slide matches iOS. Android doesn't
+// mirror the slide for RTL by itself, so the start side is picked here (iOS does).
+const SCREEN_OPTIONS = {
+  headerShown: false,
+  animation:
+    Platform.OS === 'android'
+      ? I18nManager.isRTL
+        ? 'ios_from_left'
+        : 'ios_from_right'
+      : 'default',
+} as const;
 
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
@@ -56,7 +69,7 @@ export default function RootLayout() {
         <ScriptureSizeProvider>
           <ContentGate>
             <ProfileProvider>
-              <Stack screenOptions={{ headerShown: false }} />
+              <Stack screenOptions={SCREEN_OPTIONS} />
             </ProfileProvider>
           </ContentGate>
           <PortalHost />
