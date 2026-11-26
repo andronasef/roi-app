@@ -241,13 +241,19 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         setGoogleDialogOpen(false);
         // SYNC-01 / T-07-09: preview an existing Drive backup before anything is pushed.
         try {
+          // Reset per connect (a different account may already have a backup); runDriveSync
+          // sets the flag again once the sync succeeds.
+          setDriveInitialSyncDone(false);
           const preview = await inspectRemoteDriveBackup();
           if (preview) {
             restore.openDrive(preview);
             return;
           }
-          setDriveInitialSyncDone(true);
-          await runDriveSync(db as unknown as SyncDatabase);
+          const result = await runDriveSync(db as unknown as SyncDatabase);
+          if (result.status === 'needs_restore_preview') {
+            restore.openDrive(result.preview);
+            return;
+          }
         } catch {
           // Offline: onboarding continues; Settings can retry the sync.
         }

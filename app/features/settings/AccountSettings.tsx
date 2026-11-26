@@ -171,13 +171,19 @@ export function AccountSettings() {
         setGoogleDialogOpen(false);
         // SYNC-01 / T-07-09: never push from a fresh sign-in before checking for a remote backup.
         try {
+          // Reset per connect (a different account may already have a backup); runDriveSync
+          // sets the flag again once the sync succeeds.
+          setDriveInitialSyncDone(false);
           const preview = await inspectRemoteDriveBackup();
           if (preview) {
             restore.openDrive(preview);
           } else {
-            setDriveInitialSyncDone(true);
-            await runDriveSync(db as unknown as SyncDatabase);
-            setLastSyncAt(getDriveLastSyncAt());
+            const result = await runDriveSync(db as unknown as SyncDatabase);
+            if (result.status === 'needs_restore_preview') {
+              restore.openDrive(result.preview);
+            } else {
+              setLastSyncAt(getDriveLastSyncAt());
+            }
           }
         } catch {
           setDriveNotice(uiCopy('driveSyncError', profile.gender));
