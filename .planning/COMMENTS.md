@@ -33,3 +33,9 @@ Feedback from Andrew after testing on device. Not yet prioritized or scheduled.
 ## Carried over from the old post-S7 notes
 - **First-time explainer for «اقترح للكل»:** on the first tap, explain what suggesting does (others can see this verse/name/blessing too), worded for the item type.
 - **iOS back button:** was unreliable in the Phase 4 simulator UAT; re-check on device.
+
+
+## Status check — 2026-11-26
+- Done in code (device check pending): ليا أنا open speed, duplicate plus, save icon colour, full-screen Bible search, keyboard avoidance, settings grouped pages + per-tool rows, consistent push/pop, «اقترح للكل» explainer.
+- Partial: `{الاسم}` is a protected styled token, not a true chip; no drag-and-drop insert (tap-at-cursor works). Intercession rework (people/prayers split + picker) built but not compared feature-by-feature with `/daily`. Dialogs: max width done, no min width; custom Modals not audited for pinned buttons.
+- Not verified: iOS back button reliability (device re-check).
