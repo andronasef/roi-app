@@ -16,6 +16,8 @@ export const SETTINGS_KEYS = {
   INTERCESSION_SORT: 'intercession_sort',
   GRATITUDE_REMINDER: 'gratitude_reminder',
   MEMORIZE_SETTINGS: 'memorize_settings',
+  INTERCESSION_REMINDER: 'intercession_reminder',
+  LEYAANA_REMINDER: 'leyaana_reminder',
 } as const;
 
 export const ROUTES = {
