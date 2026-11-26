@@ -6,6 +6,7 @@ import * as DialogPrimitive from '@rn-primitives/dialog';
 import { X } from 'lucide-react-native';
 import * as React from 'react';
 import {
+  KeyboardAvoidingView,
   Platform,
   ScrollView,
   Text,
@@ -15,6 +16,7 @@ import {
   type ViewProps,
 } from 'react-native';
 import { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullWindowOverlay as RNFullWindowOverlay } from 'react-native-screens';
 
 const Dialog = DialogPrimitive.Root;
@@ -61,11 +63,16 @@ function DialogOverlay({
           entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)}
           exiting={FadeOut.duration(150).reduceMotion(ReduceMotion.System)}
           as="Pressable">
-          <NativeOnlyAnimatedView
-            entering={FadeIn.delay(50).reduceMotion(ReduceMotion.System)}
-            exiting={FadeOut.duration(150).reduceMotion(ReduceMotion.System)}>
-            <>{children}</>
-          </NativeOnlyAnimatedView>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            pointerEvents="box-none"
+            className="w-full flex-1 items-center justify-center">
+            <NativeOnlyAnimatedView
+              entering={FadeIn.delay(50).reduceMotion(ReduceMotion.System)}
+              exiting={FadeOut.duration(150).reduceMotion(ReduceMotion.System)}>
+              <>{children}</>
+            </NativeOnlyAnimatedView>
+          </KeyboardAvoidingView>
         </NativeOnlyAnimatedView>
       </DialogPrimitive.Overlay>
     </FullWindowOverlay>
@@ -83,6 +90,7 @@ function DialogContent({
   // shrink-wrapped to its content), capped on tablets, and at most 85% of the screen
   // tall. A taller body scrolls while the DialogFooter stays pinned and visible.
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const items = React.Children.toArray(children);
   const isFooter = (c: React.ReactNode) =>
     React.isValidElement(c) && c.type === DialogFooter;
@@ -98,7 +106,13 @@ function DialogContent({
             className
           )}
           {...props}
-          style={[{ width: Math.min(width - 32, 520), maxHeight: height * 0.85 }, props.style]}>
+          style={[
+            {
+              width: Math.min(width - 32, 520),
+              maxHeight: Math.min(height * 0.85, height - insets.top - insets.bottom - 32),
+            },
+            props.style,
+          ]}>
           <ScrollView
             style={{ flexGrow: 0, flexShrink: 1 }}
             contentContainerClassName="gap-4"

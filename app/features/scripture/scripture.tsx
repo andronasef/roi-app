@@ -77,6 +77,12 @@ export function ScriptureSizeProvider({ children }: { children: ReactNode }) {
   const setFontCandidate = useCallback((nextFont: ScriptureFontCandidate) => {
     setScriptureFont(nextFont);
     setFontCandidateState(nextFont);
+    void Promise.all([
+      import('@/features/db/client'),
+      import('@/features/widgets/update'),
+    ])
+      .then(([client, widgets]) => widgets.pushAllWidgets(client.db))
+      .catch(() => {});
   }, []);
 
   const value = useMemo<ScriptureSizeContextValue>(() => {

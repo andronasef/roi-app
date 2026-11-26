@@ -11,7 +11,13 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  TextInput,
+  View,
+} from 'react-native';
 import { Rating, type Grade } from 'ts-fsrs';
 
 import { BackButton } from '@/components/BackButton';
@@ -865,12 +871,17 @@ export function PracticeFlowScreen() {
         <View className="min-h-[44px] min-w-[44px]" />
       </View>
 
-      <TabPager
-        tabs={PRACTICE_TABS}
-        activeIndex={activeTab}
-        onChange={setActiveTab}
-        pages={[flashcardPage, revealPage, typingPage, audioPage]}
-      />
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <TabPager
+          tabs={PRACTICE_TABS}
+          activeIndex={activeTab}
+          onChange={setActiveTab}
+          pages={[flashcardPage, revealPage, typingPage, audioPage]}
+        />
+      </KeyboardAvoidingView>
 
       <Dialog
         open={deleteTarget !== null}

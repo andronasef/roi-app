@@ -14,7 +14,14 @@ import {
   useState,
   type ComponentRef,
 } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from '@/components/SafeAreaView';
 
 import {
@@ -214,6 +221,10 @@ export function GratitudeScreen() {
           </View>
         </View>
 
+        <KeyboardAvoidingView
+          className="flex-1"
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
         <ScrollView
           className="flex-1 bg-background"
           contentContainerClassName="gap-4 px-6 py-4 pb-16"
@@ -316,6 +327,7 @@ export function GratitudeScreen() {
           )}
           </View>
         </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
 
       <ToolTour tool="gratitude" targetRefs={tourRefs} />

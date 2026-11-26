@@ -3,7 +3,14 @@ import { useAppearance } from '@/hooks/use-appearance';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Copy, Plus, Search, Star } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, TextInput, View } from 'react-native';
+import {
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from '@/components/SafeAreaView';
 
 import {
@@ -266,6 +273,10 @@ export default function LeyaanaBrowseRoute() {
         </Pressable>
       </View>
 
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
       <View className="px-6 pb-4">
         <View className="flex-row items-center gap-2 rounded-xl border border-input bg-card px-4">
           <Icon as={Search} size={18} className="text-muted-foreground" />
@@ -373,6 +384,7 @@ export default function LeyaanaBrowseRoute() {
           );
         }}
       />
+      </KeyboardAvoidingView>
 
       <Dialog
         open={selectedItem !== null}

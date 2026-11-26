@@ -12,7 +12,6 @@ import {
   Copy,
   Edit3,
   Plus,
-  Search,
   Send,
   Star,
   Trash2,
@@ -30,6 +29,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ZodError } from 'zod';
+
+import { BibleSearchButton } from '../../components/BibleSearchButton';
 
 import {
   Dialog,
@@ -60,7 +61,7 @@ import {
   setSuggestExplainerSeen,
 } from '../../services/storage';
 import { favoriteId } from './assignments';
-import { searchBible, type BibleSearchResult } from './bible-search';
+import type { BibleSearchResult } from './bible-search';
 import {
   createPersonalItem,
   toSuggestionInput,
@@ -306,18 +307,9 @@ export function PersonalItemDialog({
   const [verseRef, setVerseRef] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [searching, setSearching] = useState(false);
-  const [results, setResults] = useState<BibleSearchResult[] | null>(null);
-  const [searchError, setSearchError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
-      setSearchOpen(false);
-      setQuery('');
-      setResults(null);
-      setSearchError(null);
       setKind(editingItem?.kind ?? initialKind);
       setTitle(editingItem?.title ?? '');
       setText(editingItem?.text ?? '');
@@ -394,30 +386,10 @@ export function PersonalItemDialog({
     if (error) setError(null);
   };
 
-  const runSearch = async () => {
-    const q = query.trim();
-    if (!q || searching) return;
-    setSearching(true);
-    setSearchError(null);
-    try {
-      const net = await Network.getNetworkStateAsync();
-      if (!net.isConnected || net.isInternetReachable === false) {
-        setSearchError(uiCopy('leyaanaSuggestOfflineError', gender));
-        return;
-      }
-      setResults(await searchBible(q));
-    } catch {
-      setSearchError('مقدرناش نبحث دلوقتي، جرّب تاني بعد شوية.');
-    } finally {
-      setSearching(false);
-    }
-  };
-
   const pickResult = (r: BibleSearchResult) => {
     setTitle(r.ref);
     setText(r.text);
     setSelection({ start: r.text.length, end: r.text.length });
-    setSearchOpen(false);
     setError(null);
   };
 
@@ -508,16 +480,7 @@ export function PersonalItemDialog({
 
             {kind === 'verse' ? (
               <View className="gap-3">
-                <Pressable
-                  onPress={() => setSearchOpen(true)}
-                  accessibilityRole="button"
-                  className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card px-4"
-                >
-                  <Text className="text-sm font-bold text-foreground">
-                    ابحث في الكتاب المقدس
-                  </Text>
-                  <Icon as={Search} size={18} className="text-foreground" />
-                </Pressable>
+                <BibleSearchButton gender={gender} onSelect={pickResult} />
               </View>
             ) : null}
 
@@ -616,102 +579,6 @@ export function PersonalItemDialog({
           ) : null}
         </KeyboardAvoidingView>
       </SafeAreaView>
-
-      <Modal
-        visible={searchOpen}
-        animationType="slide"
-        presentationStyle="fullScreen"
-        onRequestClose={() => setSearchOpen(false)}
-      >
-        <SafeAreaView
-          className="flex-1 bg-background"
-          edges={['top', 'bottom']}
-        >
-          <KeyboardAvoidingView className="flex-1" behavior="padding">
-            <View className="flex-row items-center justify-between border-b border-border px-4 py-2">
-              <Pressable
-                onPress={() => setSearchOpen(false)}
-                accessibilityRole="button"
-                accessibilityLabel="إغلاق البحث"
-                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
-              >
-                <Icon as={X} size={22} className="text-foreground" />
-              </Pressable>
-              <Text
-                accessibilityRole="header"
-                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                className="flex-1 text-center text-lg font-bold text-foreground"
-              >
-                ابحث في الكتاب المقدس
-              </Text>
-              <View className="min-w-[44px]" />
-            </View>
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              contentContainerClassName="gap-3 px-6 py-4"
-            >
-              <View className="flex-row items-center gap-2">
-                <TextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  onSubmitEditing={() => void runSearch()}
-                  returnKeyType="search"
-                  placeholder="كلمة أو شاهد، مثلًا: حياة"
-                  placeholderClassName="text-muted-foreground"
-                  accessibilityLabel="بحث في الكتاب المقدس"
-                  maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                  className={`min-h-[44px] flex-1 ${inputClass}`}
-                />
-                <Pressable
-                  onPress={() => void runSearch()}
-                  accessibilityRole="button"
-                  accessibilityLabel="ابحث"
-                  className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-primary"
-                >
-                  {searching ? (
-                    <ActivityIndicator size="small" />
-                  ) : (
-                    <Icon
-                      as={Search}
-                      size={18}
-                      className="text-primary-foreground"
-                    />
-                  )}
-                </Pressable>
-              </View>
-              <Text className="text-start text-xs text-muted-foreground">
-                الكلمة اللي بتكتبها بس بتتبعت لموقع biblesupersearch للبحث.
-              </Text>
-              {searchError ? (
-                <Text className="text-start text-sm text-destructive">
-                  {searchError}
-                </Text>
-              ) : null}
-              {results && results.length === 0 ? (
-                <Text className="text-start text-sm text-muted-foreground">
-                  مفيش نتايج.
-                </Text>
-              ) : null}
-              {results?.map((r) => (
-                <Pressable
-                  key={r.ref}
-                  onPress={() => pickResult(r)}
-                  accessibilityRole="button"
-                  accessibilityLabel={r.ref}
-                  className="gap-1 rounded-xl border border-border bg-background p-3"
-                >
-                  <Text className="text-start text-sm font-bold text-accent">
-                    {r.ref}
-                  </Text>
-                  <Text className="text-start text-sm text-foreground">
-                    {r.text}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </KeyboardAvoidingView>
-        </SafeAreaView>
-      </Modal>
     </Modal>
   );
 }

@@ -10,7 +10,15 @@ import {
   Settings,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { SafeAreaView } from '@/components/SafeAreaView';
 import { BackButton } from '../../components/BackButton';
@@ -365,10 +373,15 @@ export function MemorizeScreen() {
         </View>
       </View>
 
-      <FlatList
-        data={filteredItems}
-        keyExtractor={(item) => item.id}
-        ListHeaderComponent={listHeader}
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <FlatList
+          data={filteredItems}
+          keyExtractor={(item) => item.id}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={listHeader}
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 48 }}
         ItemSeparatorComponent={() => <View className="h-4" />}
         ListEmptyComponent={
@@ -476,6 +489,7 @@ export function MemorizeScreen() {
           );
         }}
       />
+      </KeyboardAvoidingView>
 
       <ToolTour tool="memorize" targetRefs={tourRefs} />
 

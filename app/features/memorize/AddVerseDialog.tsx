@@ -4,6 +4,7 @@ import { Check, Plus } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 
+import { BibleSearchButton } from '../../components/BibleSearchButton';
 import { TabPager } from '../../components/TabPager';
 import {
   Dialog,
@@ -109,7 +110,6 @@ export function AddVerseDialog({
   const [customError, setCustomError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [shown, setShown] = useState(PAGE_SIZE);
-  const [customSearch, setCustomSearch] = useState('');
 
   const libraryPool = useMemo(() => (open ? loadLibraryPool() : []), [open]);
 
@@ -119,7 +119,6 @@ export function AddVerseDialog({
     }
     setLibraryQuery('');
     setShown(PAGE_SIZE);
-    setCustomSearch('');
     setAddedIds(new Set());
     setLibraryError(null);
     setCustomError(null);
@@ -153,24 +152,6 @@ export function AddVerseDialog({
     setLibraryQuery(value);
     setShown(PAGE_SIZE);
   };
-
-  // Custom tab search: find an existing verse and copy it into the fields to edit.
-  const customMatches = useMemo(
-    () =>
-      customSearch.trim()
-        ? libraryPool
-            .filter((item) =>
-              matches(
-                [item.ref, item.text, item.textFemale]
-                  .filter(Boolean)
-                  .join(' '),
-                customSearch,
-              ),
-            )
-            .slice(0, 5)
-        : [],
-    [libraryPool, customSearch],
-  );
 
   const handleAddLibraryVerse = async (verse: LibraryVerseSnapshot) => {
     if (
@@ -338,49 +319,14 @@ export function AddVerseDialog({
 
               <View key="custom" className="gap-3">
                 {editingVerse ? null : (
-                  <>
-                    <TextInput
-                      value={customSearch}
-                      onChangeText={setCustomSearch}
-                      placeholder="ابحث عن آية تنسخها وتعدّلها..."
-                      accessibilityLabel="ابحث عن آية"
-                      className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
-                    />
-                    {customMatches.map((item) => (
-                      <Pressable
-                        key={item.id}
-                        onPress={() => {
-                          setCustomText(
-                            personalize(
-                              { text: item.text, textFemale: item.textFemale },
-                              profile,
-                            ),
-                          );
-                          setCustomRef(item.ref);
-                          setCustomCategory('');
-                          setCustomSearch('');
-                          setCustomError(null);
-                        }}
-                        accessibilityRole="button"
-                        accessibilityLabel={`استخدم ${item.ref}`}
-                        className="gap-1 rounded-xl border border-border bg-card p-3 active:opacity-80"
-                      >
-                        <Text className="text-start text-sm font-bold text-foreground">
-                          {item.ref}
-                        </Text>
-                        <Scripture
-                          numberOfLines={1}
-                          style={COMPACT_VERSE}
-                          className="text-start"
-                        >
-                          {personalize(
-                            { text: item.text, textFemale: item.textFemale },
-                            profile,
-                          )}
-                        </Scripture>
-                      </Pressable>
-                    ))}
-                  </>
+                  <BibleSearchButton
+                    gender={profile.gender}
+                    onSelect={(result) => {
+                      setCustomText(result.text);
+                      setCustomRef(result.ref);
+                      setCustomError(null);
+                    }}
+                  />
                 )}
                 <TextInput
                   multiline
