@@ -26,6 +26,8 @@ export function AppLockGate({ children }: { children: ReactNode }) {
   const { profile } = useProfile();
   const [locked, setLocked] = useState(() => getLockSettings().enabled);
   const isAuthenticatingRef = useRef(false);
+  // Set on a real 'background' stay; iOS notification shade / call banners only go 'inactive'.
+  const wasBackgroundedRef = useRef(false);
 
   const unlock = useCallback(async () => {
     if (isAuthenticatingRef.current) return;
@@ -50,10 +52,13 @@ export function AppLockGate({ children }: { children: ReactNode }) {
     const subscription = AppState.addEventListener('change', (nextState) => {
       if (isAuthenticatingRef.current) return;
       if (nextState === 'background') {
+        wasBackgroundedRef.current = true;
         recordBackgroundTimestamp(Date.now());
         return;
       }
       if (nextState === 'active') {
+        if (!wasBackgroundedRef.current) return;
+        wasBackgroundedRef.current = false;
         const { enabled, timeoutSec } = getLockSettings();
         if (
           shouldLockOnForeground(
