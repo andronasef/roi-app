@@ -1,10 +1,12 @@
 /* eslint-disable react-hooks/immutability -- reanimated shared values */
 import { Minus, MoveDiagonal2, Plus } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { I18nManager, Modal, Pressable, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
+  FadeIn,
+  FadeOut,
   Easing,
   ReduceMotion,
   runOnJS,
@@ -12,7 +14,6 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withSequence,
-  withSpring,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -37,7 +38,6 @@ import {
   GRID_GAP,
   MAX_H,
   place,
-  rectStyle,
   rows,
   type Rect,
 } from './grid';
@@ -45,13 +45,68 @@ import { HomeTileBody, TILE_CARD } from './HomeTile';
 import { HOME_REGISTRY } from './registry';
 
 const RTL = I18nManager.isRTL;
-const SPRING = {
-  damping: 20,
-  stiffness: 240,
+// Same feel as react-grid-layout (DeskMate): the touched tile follows the finger 1:1,
+// everything else (neighbours, the drop outline, the final settle) glides with a short
+// CSS-style `ease`. No springs, so nothing overshoots or bounces.
+const EASE = {
+  duration: 200,
+  easing: Easing.bezier(0.25, 0.1, 0.25, 1),
   reduceMotion: ReduceMotion.System,
 };
 
 type Tile = HomeTileConfig & Rect;
+
+/** Shared gesture state; only one tile is moved or resized at a time. */
+type GestureState = {
+  active: SharedValue<string>;
+  resizing: SharedValue<boolean>;
+  pos: SharedValue<{ x: number; y: number }>;
+  tx: SharedValue<number>;
+  ty: SharedValue<number>;
+  lift: SharedValue<number>;
+  /** Live start / width / height (px) of the tile being resized. */
+  ls: SharedValue<number>;
+  lw: SharedValue<number>;
+  lh: SharedValue<number>;
+  lastKey: SharedValue<string>;
+};
+
+/** Tile body only re-renders when what it shows changes (not on every preview step). */
+const Body = memo(
+  HomeTileBody,
+  (a, b) =>
+    a.tile.id === b.tile.id &&
+    a.tile.w === b.tile.w &&
+    a.tile.h === b.tile.h &&
+    a.verse === b.verse &&
+    a.profile === b.profile,
+);
+
+/** Dashed drop outline; glides between cells instead of jumping. */
+function Ghost({ rect, step }: { rect: Rect; step: number }) {
+  const ready = useSharedValue(false);
+  useEffect(() => {
+    ready.value = true;
+  }, [ready]);
+  const style = useAnimatedStyle(() => {
+    const a = (v: number) => (ready.value ? withTiming(v, EASE) : v);
+    return {
+      start: a(rect.x * step),
+      top: a(rect.y * step),
+      width: a(rect.w * step - GRID_GAP),
+      height: a(rect.h * step - GRID_GAP),
+    };
+  });
+  return (
+    <Animated.View
+      pointerEvents="none"
+      entering={FadeIn.duration(120)}
+      exiting={FadeOut.duration(120)}
+      className="rounded-2xl border-2 border-dashed border-accent bg-accent/10"
+      style={[{ position: 'absolute' }, style]}
+    />
+  );
+}
 
 /** Fit the visible tiles to `cols` columns; hidden tiles are untouched. */
 export function fitTiles(
@@ -124,12 +179,18 @@ export function HomeEditor({
   );
   const hidden = tiles.filter((t) => !t.visible);
 
-  const active = useSharedValue('');
-  const pos = useSharedValue({ x: 0, y: 0 });
-  const tx = useSharedValue(0);
-  const ty = useSharedValue(0);
-  const lift = useSharedValue(1);
-  const lastKey = useSharedValue('');
+  const g: GestureState = {
+    active: useSharedValue(''),
+    resizing: useSharedValue(false),
+    pos: useSharedValue({ x: 0, y: 0 }),
+    tx: useSharedValue(0),
+    ty: useSharedValue(0),
+    lift: useSharedValue(1),
+    ls: useSharedValue(0),
+    lw: useSharedValue(0),
+    lh: useSharedValue(0),
+    lastKey: useSharedValue(''),
+  };
 
   const setPrev = (next: typeof preview) => {
     previewRef.current = next;
@@ -178,11 +239,7 @@ export function HomeEditor({
         style={{ height: Math.max(1, rows(shown) + 1) * step - GRID_GAP }}
       >
         {width > 0 && preview ? (
-          <View
-            pointerEvents="none"
-            className="rounded-2xl border-2 border-dashed border-accent bg-accent/10"
-            style={rectStyle(preview.ghost, step)}
-          />
+          <Ghost rect={preview.ghost} step={step} />
         ) : null}
         {width > 0
           ? shown.map((tile, index) => (
@@ -194,12 +251,7 @@ export function HomeEditor({
                 cols={cols}
                 verse={verses[tile.id] ?? null}
                 profile={profile}
-                active={active}
-                pos={pos}
-                tx={tx}
-                ty={ty}
-                lift={lift}
-                lastKey={lastKey}
+                g={g}
                 onBegin={begin}
                 onPreview={previewAt}
                 onDrop={drop}
@@ -295,12 +347,7 @@ function EditableTile({
   cols,
   verse,
   profile,
-  active,
-  pos,
-  tx,
-  ty,
-  lift,
-  lastKey,
+  g,
   onBegin,
   onPreview,
   onDrop,
@@ -313,12 +360,7 @@ function EditableTile({
   cols: number;
   verse: VerseAssignmentRow | null;
   profile: UserProfile;
-  active: SharedValue<string>;
-  pos: SharedValue<{ x: number; y: number }>;
-  tx: SharedValue<number>;
-  ty: SharedValue<number>;
-  lift: SharedValue<number>;
-  lastKey: SharedValue<string>;
+  g: GestureState;
   onBegin: () => void;
   onPreview: (id: HomeToolId, rect: Rect) => void;
   onDrop: () => void;
@@ -326,6 +368,7 @@ function EditableTile({
   onStep: (id: HomeToolId, rect: Rect) => void;
 }) {
   const { id, x, y, w, h } = tile;
+  const { active, resizing, pos, tx, ty, lift, ls, lw, lh, lastKey } = g;
   const meta = HOME_REGISTRY[id];
   const min = minTileSize(id);
   // Gestures and transforms are physical (+x = right); grid columns run from the start
@@ -359,8 +402,9 @@ function EditableTile({
       tx.value = 0;
       ty.value = 0;
       lastKey.value = '';
+      resizing.value = false;
       active.value = id;
-      lift.value = withSpring(1.05, SPRING);
+      lift.value = withTiming(1.04, EASE);
       runOnJS(onBegin)();
     })
     .onUpdate((e) => {
@@ -385,53 +429,92 @@ function EditableTile({
         ? lastKey.value.split(',').map(Number)
         : [pos.value.x, pos.value.y];
       // Re-anchor on the landing cell and keep the tile where the finger left it,
-      // then spring the remaining offset to zero: no jump when the layout commits.
+      // then glide the remaining offset to zero: no jump when the layout commits.
       tx.value -= (gx! - pos.value.x) * step * dir;
       ty.value -= (gy! - pos.value.y) * step;
       pos.value = { x: gx!, y: gy! };
-      tx.value = withSpring(0, SPRING);
-      ty.value = withSpring(0, SPRING, () => {
+      tx.value = withTiming(0, EASE);
+      ty.value = withTiming(0, EASE, () => {
         active.value = '';
       });
-      lift.value = withSpring(1, SPRING);
+      lift.value = withTiming(1, EASE);
       runOnJS(onDrop)();
     });
 
-  // Corner handle: x anchors at the start edge, so pulling the handle toward the start
-  // grows the width (and moves x); pulling down grows the height.
+  // Corner handle on the start edge (under «−»): the card follows the finger pixel by
+  // pixel while the outline snaps to cells; on release the card glides onto the outline.
+  // Pulling toward the start widens it (its start edge moves), pulling down makes it taller.
   const resize = Gesture.Pan()
     .minDistance(1)
     .onStart(() => {
       orig.value = { x, y, w, h };
+      ls.value = x * step;
+      lw.value = w * step - GRID_GAP;
+      lh.value = h * step - GRID_GAP;
       lastKey.value = '';
+      resizing.value = true;
+      active.value = id;
       runOnJS(onBegin)();
     })
     .onUpdate((e) => {
+      if (active.value !== id) return;
       const o = orig.value;
-      const dx = Math.round(e.translationX / step) * dir;
-      let nx = Math.max(0, o.x + dx);
-      let nw = o.x + o.w - nx;
-      if (nw < min.w) {
-        nw = min.w;
-        nx = o.x + o.w - min.w;
-      }
-      const nh = Math.max(
-        min.h,
-        Math.min(MAX_H, o.h + Math.round(e.translationY / step)),
+      const end = (o.x + o.w) * step - GRID_GAP;
+      // Physical drag → logical: + is toward the end edge.
+      const start = Math.max(
+        0,
+        Math.min((o.x + o.w - min.w) * step, o.x * step + e.translationX * dir),
       );
-      const key = `${nx},${nw},${nh}`;
+      ls.value = start;
+      lw.value = end - start;
+      lh.value = Math.max(
+        min.h * step - GRID_GAP,
+        Math.min(
+          MAX_H * step - GRID_GAP,
+          o.h * step - GRID_GAP + e.translationY,
+        ),
+      );
+      const nx = Math.round(start / step);
+      const nh = Math.round((lh.value + GRID_GAP) / step);
+      const key = `${nx},${nh}`;
       if (key !== lastKey.value) {
         lastKey.value = key;
-        runOnJS(onPreview)(id, { x: nx, y: o.y, w: nw, h: nh });
+        runOnJS(onPreview)(id, { x: nx, y: o.y, w: o.x + o.w - nx, h: nh });
       }
     })
     .onFinalize(() => {
+      if (active.value !== id) return;
+      const o = orig.value;
+      const [nx, nh] = lastKey.value
+        ? lastKey.value.split(',').map(Number)
+        : [o.x, o.h];
+      ls.value = withTiming(nx! * step, EASE);
+      lw.value = withTiming((o.x + o.w - nx!) * step - GRID_GAP, EASE);
+      lh.value = withTiming(nh! * step - GRID_GAP, EASE, () => {
+        active.value = '';
+      });
       runOnJS(onDrop)();
     });
 
   const style = useAnimatedStyle(() => {
     const width = w * step - GRID_GAP;
     const height = h * step - GRID_GAP;
+    if (active.value === id && resizing.value) {
+      return {
+        zIndex: 10,
+        start: ls.value,
+        top: orig.value.y * step,
+        width: lw.value,
+        height: lh.value,
+        shadowOpacity: 0.2,
+        transform: [
+          { translateX: 0 },
+          { translateY: 0 },
+          { scale: 1 },
+          { rotate: '0deg' },
+        ],
+      };
+    }
     if (active.value === id) {
       return {
         zIndex: 10,
@@ -448,7 +531,7 @@ function EditableTile({
         ],
       };
     }
-    const anim = (v: number) => (ready.value ? withSpring(v, SPRING) : v);
+    const anim = (v: number) => (ready.value ? withTiming(v, EASE) : v);
     return {
       zIndex: 0,
       start: anim(x * step),
@@ -514,7 +597,7 @@ function EditableTile({
           onAccessibilityAction={(e) => a11y[e.nativeEvent.actionName]?.()}
           className={TILE_CARD}
         >
-          <HomeTileBody tile={tile} verse={verse} profile={profile} />
+          <Body tile={tile} verse={verse} profile={profile} />
         </View>
 
         {/* Hide: top corner on the start side (top-right in Arabic). */}
