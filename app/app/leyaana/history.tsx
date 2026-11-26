@@ -4,7 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { Copy, History, Star } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView } from '@/components/SafeAreaView';
 
 import { BackButton } from '../../components/BackButton';
 import { Icon } from '@/components/ui/icon';

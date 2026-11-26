@@ -13,7 +13,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { TabPager } from '../../components/TabPager';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView } from '@/components/SafeAreaView';
 
 import { BackButton } from '../../components/BackButton';
 import { Icon } from '../../components/ui/icon';

@@ -2,7 +2,7 @@ import { Link, useFocusEffect } from 'expo-router';
 import { Settings } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Dimensions, Pressable, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView } from '@/components/SafeAreaView';
 
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
