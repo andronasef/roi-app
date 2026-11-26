@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/immutability -- reanimated shared values */
 import { useEffect, useState, type ReactNode } from 'react';
 import {
+  InteractionManager,
   I18nManager,
   LayoutChangeEvent,
   Pressable,
@@ -45,6 +46,15 @@ export function TabPager({
   const progress = useSharedValue(activeIndex);
   const startIndex = useSharedValue(activeIndex);
   const last = tabs.length - 1;
+  // Only the open tab renders on first paint; the others mount once the screen
+  // transition has finished, so opening a heavy screen isn't blocked by hidden tabs.
+  const [allMounted, setAllMounted] = useState(false);
+  useEffect(() => {
+    const task = InteractionManager.runAfterInteractions(() =>
+      setAllMounted(true),
+    );
+    return () => task.cancel();
+  }, []);
 
   useEffect(() => {
     progress.value = withTiming(activeIndex, {
@@ -132,7 +142,7 @@ export function TabPager({
                   progress={progress}
                   active={i === activeIndex}
                 >
-                  {page}
+                  {allMounted || i === activeIndex ? page : null}
                 </PagePanel>
               ))
             : null}

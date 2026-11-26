@@ -391,9 +391,13 @@ export function LeyaanaScreen() {
     setRefreshTick((tick) => tick + 1);
   }, []);
 
+  // Refresh when coming back to the screen, not on the first focus: the snapshot
+  // below is already built on mount, and building it twice slowed down opening.
+  const focusedOnce = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      refreshData();
+      if (focusedOnce.current) refreshData();
+      focusedOnce.current = true;
     }, [refreshData]),
   );
 
