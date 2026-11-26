@@ -59,7 +59,7 @@ export function IntercessionSettings() {
 
   return (
     <SettingsPage
-      title="تشفع"
+      title="إعدادات تشفع"
       overlays={
         <>
           <PrayerSortDialog

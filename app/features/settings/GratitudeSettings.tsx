@@ -44,7 +44,7 @@ export function GratitudeSettings() {
 
   return (
     <SettingsPage
-      title="دفتر الشكر"
+      title="إعدادات دفتر الشكر"
       overlays={
         <ArabicTimePickerModal
           open={timeOpen}

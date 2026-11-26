@@ -49,7 +49,7 @@ export function LeyaanaSettings() {
   }, []);
 
   return (
-    <SettingsPage title={ar.leyaanaTitle}>
+    <SettingsPage title={`إعدادات ${ar.leyaanaTitle}`}>
       <SettingsGroup>
         {ROWS.map(({ key, label, time }) => {
           const enabled = settings[key];

@@ -45,7 +45,7 @@ export function SettingsPage({
           <Text
             accessibilityRole="header"
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-            className="text-start text-xl font-bold text-foreground"
+            className="flex-1 text-start text-xl font-bold text-foreground"
           >
             {title}
           </Text>

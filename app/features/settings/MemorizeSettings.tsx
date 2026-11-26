@@ -84,7 +84,7 @@ export function MemorizeSettings() {
 
   return (
     <SettingsPage
-      title="حفظ الآيات"
+      title="إعدادات حفظ الآيات"
       overlays={
         <ArabicTimePickerModal
           open={timeOpen}
