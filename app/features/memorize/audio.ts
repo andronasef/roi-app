@@ -132,25 +132,35 @@ export function useMemorizeRecorder(onAutoStop?: (result: StoppedRecording) => v
   const onAutoStopRef = useRef(onAutoStop);
   onAutoStopRef.current = onAutoStop;
 
-  const durationSec = Math.floor((state.durationMillis ?? 0) / 1000);
+  const durationMillisRef = useRef(0);
+  durationMillisRef.current = state.durationMillis ?? 0;
+
+  const durationSec = Math.floor(durationMillisRef.current / 1000);
 
   const stopRecording = useCallback(async (): Promise<StoppedRecording> => {
     if (stoppingRef.current) {
-      return { uri: recorder.uri, durationSec };
+      return { uri: null, durationSec: 0 };
     }
     stoppingRef.current = true;
     try {
-      const capturedDuration = Math.max(1, Math.round((state.durationMillis ?? 0) / 1000));
+      const capturedDuration = Math.max(
+        1,
+        Math.round(durationMillisRef.current / 1000),
+      );
       await recorder.stop();
       await configurePlaybackAudioMode().catch(() => undefined);
       return { uri: recorder.uri, durationSec: capturedDuration };
     } finally {
       stoppingRef.current = false;
     }
-  }, [durationSec, recorder, state.durationMillis]);
+  }, [recorder]);
 
   useEffect(() => {
-    if (state.isRecording && durationSec >= MAX_RECORDING_DURATION_SEC) {
+    if (
+      state.isRecording &&
+      durationSec >= MAX_RECORDING_DURATION_SEC &&
+      !stoppingRef.current
+    ) {
       void stopRecording().then((result) => {
         onAutoStopRef.current?.(result);
       });

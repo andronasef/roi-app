@@ -7,7 +7,7 @@ import {
   Pause,
   Play,
 } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 
 import { BackButton } from '@/components/BackButton';
@@ -98,9 +98,13 @@ export function AudioPlaylistScreen() {
     [player, tracks],
   );
 
+  const prevDidFinishRef = useRef(false);
+
   // Auto-advance to the next track when playback finishes in continuous mode.
   useEffect(() => {
-    if (!player.didJustFinish || activeIndex === null) {
+    const justFinished = player.didJustFinish && !prevDidFinishRef.current;
+    prevDidFinishRef.current = player.didJustFinish;
+    if (!justFinished || activeIndex === null) {
       return;
     }
     const timer = setTimeout(() => {

@@ -4,26 +4,24 @@ import { z } from 'zod';
 import { SETTINGS_KEYS } from '../../constants/app';
 import type { Clock, SyncDatabase } from '../db/events';
 import { settings } from '../db/schema';
+import {
+  DEFAULT_MEMORIZE_SETTINGS,
+  memorizeSettingsSchema,
+  type MemorizeSettings,
+} from '../memorize/models';
+import {
+  getMemorizeSettings,
+  saveMemorizeSettings,
+} from '../memorize/repository';
 import type {
   DailyToolReminderSettings,
   LeyaanaReminderSettings,
 } from '../notifications/scheduler';
 
-export const memorizeToolSettingsSchema = z.object({
-  reminderEnabled: z.boolean(),
-  reminderHour: z.number().int().min(0).max(23),
-  reminderMinute: z.number().int().min(0).max(59),
-  dailyNewCap: z.number().int().min(1).max(20),
-});
-
-export type MemorizeToolSettings = z.infer<typeof memorizeToolSettingsSchema>;
-
-export const DEFAULT_MEMORIZE_TOOL_SETTINGS: MemorizeToolSettings = {
-  reminderEnabled: false,
-  reminderHour: 19,
-  reminderMinute: 0,
-  dailyNewCap: 5,
-};
+export const memorizeToolSettingsSchema = memorizeSettingsSchema;
+export type MemorizeToolSettings = MemorizeSettings;
+export const DEFAULT_MEMORIZE_TOOL_SETTINGS: MemorizeToolSettings =
+  DEFAULT_MEMORIZE_SETTINGS;
 
 export const dailyToolReminderSchema = z.object({
   enabled: z.boolean(),
@@ -116,30 +114,8 @@ function writeSetting<T>(
   return validated;
 }
 
-export function getMemorizeToolSettings(
-  db: SyncDatabase,
-): MemorizeToolSettings {
-  return readSetting(
-    db,
-    SETTINGS_KEYS.MEMORIZE_SETTINGS,
-    memorizeToolSettingsSchema,
-    DEFAULT_MEMORIZE_TOOL_SETTINGS,
-  );
-}
-
-export function setMemorizeToolSettings(
-  db: SyncDatabase,
-  clock: Clock,
-  next: MemorizeToolSettings,
-): MemorizeToolSettings {
-  return writeSetting(
-    db,
-    clock,
-    SETTINGS_KEYS.MEMORIZE_SETTINGS,
-    memorizeToolSettingsSchema,
-    next,
-  );
-}
+export const getMemorizeToolSettings = getMemorizeSettings;
+export const setMemorizeToolSettings = saveMemorizeSettings;
 
 export function getIntercessionReminderSettings(
   db: SyncDatabase,

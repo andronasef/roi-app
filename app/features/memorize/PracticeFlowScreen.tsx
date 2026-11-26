@@ -285,24 +285,28 @@ export function PracticeFlowScreen() {
       if (!uri || !currentVerse) {
         return;
       }
-      const nowMs = deviceClock.now();
-      const savedUri = saveRecordedClip(uri, currentVerse.id, nowMs);
-      const recording: MemRecording = {
-        id: uuidv7(nowMs, deviceClock.rand),
-        uri: savedUri,
-        durationSec,
-        recordedAt: nowMs,
-      };
-      const updated = await addRecordingToMemVerse(
-        db,
-        deviceClock,
-        currentVerse.id,
-        recording,
-      );
-      if (updated) {
-        setQueue((prev) =>
-          prev.map((item) => (item.id === updated.id ? updated : item)),
+      try {
+        const nowMs = deviceClock.now();
+        const savedUri = saveRecordedClip(uri, currentVerse.id, nowMs);
+        const recording: MemRecording = {
+          id: uuidv7(nowMs, deviceClock.rand),
+          uri: savedUri,
+          durationSec,
+          recordedAt: nowMs,
+        };
+        const updated = await addRecordingToMemVerse(
+          db,
+          deviceClock,
+          currentVerse.id,
+          recording,
         );
+        if (updated) {
+          setQueue((prev) =>
+            prev.map((item) => (item.id === updated.id ? updated : item)),
+          );
+        }
+      } catch {
+        setMicError('تعذر حفظ التسجيل — حاول مرة تانية');
       }
     },
     [currentVerse],

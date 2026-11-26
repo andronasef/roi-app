@@ -37,7 +37,9 @@ import {
   type MemorizeToolSettings,
 } from '../settings/tool-reminders';
 import { AddVerseDialog } from './AddVerseDialog';
+import { deleteVoiceClip } from './audio';
 import type { MemorizeFilter } from './models';
+import { isSafeVoiceUri } from './PracticeFlowScreen';
 import {
   deleteMemVerse,
   filterMemVerses,
@@ -155,6 +157,11 @@ export function MemorizeScreen() {
   const handleConfirmDelete = useCallback(async () => {
     if (!deleteTarget) {
       return;
+    }
+    for (const rec of deleteTarget.recordings) {
+      if (isSafeVoiceUri(rec.uri)) {
+        deleteVoiceClip(rec.uri);
+      }
     }
     deleteMemVerse(db, deviceClock, deleteTarget.id);
     setDeleteTarget(null);
@@ -413,7 +420,7 @@ export function MemorizeScreen() {
               onPress={() =>
                 router.push({
                   pathname: ROUTES.memorizePractice,
-                  params: { verseId: item.id },
+                  params: { memVerseId: item.id },
                 })
               }
               accessibilityRole="button"
@@ -507,7 +514,7 @@ export function MemorizeScreen() {
                   setMenuTarget(null);
                   router.push({
                     pathname: ROUTES.memorizePractice,
-                    params: { verseId: target.id },
+                    params: { memVerseId: target.id },
                   });
                 }}
                 accessibilityRole="button"

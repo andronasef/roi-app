@@ -215,10 +215,13 @@ export function buildIntercessionWidgetSnapshot(
       .map((row) => row.prayerId),
   );
 
-  const unprayedToday = activePrayers.filter(
+  const pinned = activePrayers.filter((prayer) => prayer.pinnedAt !== null);
+  const counted = pinned.length > 0 ? pinned : activePrayers;
+
+  const unprayedToday = counted.filter(
     (prayer) => !prayedTodayIds.has(prayer.id),
   );
-  const pool = unprayedToday.length > 0 ? unprayedToday : activePrayers;
+  const pool = unprayedToday.length > 0 ? unprayedToday : counted;
 
   const selected = shuffleArray(pool)
     .slice(0, 5)

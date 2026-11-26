@@ -107,6 +107,7 @@ export function AddVerseDialog({
   const [customText, setCustomText] = useState('');
   const [customRef, setCustomRef] = useState('');
   const [customCategory, setCustomCategory] = useState('');
+  const [libraryError, setLibraryError] = useState<string | null>(null);
   const [customError, setCustomError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -118,6 +119,7 @@ export function AddVerseDialog({
     }
     setLibraryQuery('');
     setAddedIds(new Set());
+    setLibraryError(null);
     setCustomError(null);
     if (editingVerse) {
       setActiveTab(1);
@@ -153,10 +155,13 @@ export function AddVerseDialog({
       return;
     }
     setSaving(true);
+    setLibraryError(null);
     try {
       await addLibraryMemVerse(db, deviceClock, verse);
       setAddedIds((prev) => new Set(prev).add(verse.id));
       onSaved();
+    } catch {
+      setLibraryError('حصل مشكلة في إضافة الآية — حاول مرة تانية');
     } finally {
       setSaving(false);
     }
@@ -190,6 +195,8 @@ export function AddVerseDialog({
       }
       onSaved();
       onOpenChange(false);
+    } catch {
+      setCustomError('حصل مشكلة في حفظ الآية — حاول مرة تانية');
     } finally {
       setSaving(false);
     }
@@ -220,6 +227,11 @@ export function AddVerseDialog({
                   accessibilityLabel="ابحث في المكتبة أو المراجع"
                   className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
                 />
+                {libraryError ? (
+                  <Text className="text-start text-sm font-bold text-destructive">
+                    {libraryError}
+                  </Text>
+                ) : null}
                 <View style={{ height: pagerHeight - 132 }}>
                   <FlatList
                     data={filteredLibrary}
