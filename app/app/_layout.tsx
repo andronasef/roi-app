@@ -3,6 +3,7 @@ import '../global.css';
 import { PortalHost } from '@rn-primitives/portal';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { colorScheme, vars } from 'nativewind';
 import { useEffect, useRef } from 'react';
 import { AppState, Text, View } from 'react-native';
@@ -84,7 +85,8 @@ function DriveSyncEffects() {
 
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
-  const { vars: themeVars } = useAppearance();
+  const { vars: themeVars, isDark } = useAppearance();
+  const statusBar = <StatusBar style={isDark ? 'light' : 'dark'} />;
 
   useEffect(() => {
     colorScheme.set(getThemePreference());
@@ -99,6 +101,7 @@ export default function RootLayout() {
   if (error) {
     return (
       <View className="flex-1 items-center justify-center bg-background px-6">
+        {statusBar}
         <Text className="text-center text-base text-foreground">
           {ar.migrationError}
         </Text>
@@ -107,11 +110,16 @@ export default function RootLayout() {
   }
 
   if (!success) {
-    return <View className="flex-1 bg-background" />;
+    return (
+      <View className="flex-1 bg-background">
+        {statusBar}
+      </View>
+    );
   }
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      {statusBar}
       {/* vars() only takes effect on NativeWind-interop'd components (RN View), not on GestureHandlerRootView. */}
       <View style={[{ flex: 1 }, vars(themeVars)]}>
         <ScriptureSizeProvider>

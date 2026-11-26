@@ -2,7 +2,14 @@ import { localDateKey } from '@roi/shared';
 import { Link, useFocusEffect } from 'expo-router';
 import { Settings } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Dimensions, Pressable, ScrollView, View } from 'react-native';
+import {
+  BackHandler,
+  Dimensions,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import { SafeAreaView } from '@/components/SafeAreaView';
 
 import { Icon } from '../../components/ui/icon';
@@ -93,6 +100,9 @@ export function HomeScreen() {
   const [width, setWidth] = useState(() => Dimensions.get('window').width - 48);
   const [editError, setEditError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [exitPromptVisible, setExitPromptVisible] = useState(false);
+  const lastBackPressRef = useRef(0);
+  const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const refreshDailyCounts = useCallback(async () => {
     const now = new Date(deviceClock.now());
@@ -143,16 +153,62 @@ export function HomeScreen() {
     setDraft(tiles.filter((tile) => IMPLEMENTED_HOME_TOOLS.has(tile.id)));
     setEditError(null);
   };
-  const stopEditing = (save: boolean) => {
-    if (save && draft) {
-      // Keep tools that aren't editable yet exactly as they were.
-      const edited = new Map(draft.map((t) => [t.id, t]));
-      setLayout(tiles.map((t) => edited.get(t.id) ?? t));
-    }
-    setDraft(null);
-    setDragging(false);
-    setEditError(null);
-  };
+  const stopEditing = useCallback(
+    (save: boolean) => {
+      if (save && draft) {
+        // Keep tools that aren't editable yet exactly as they were.
+        const edited = new Map(draft.map((t) => [t.id, t]));
+        setLayout(tiles.map((t) => edited.get(t.id) ?? t));
+      }
+      setDraft(null);
+      setDragging(false);
+      setEditError(null);
+    },
+    [draft, setLayout, tiles],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'android') return undefined;
+
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (isEditing) {
+          stopEditing(false);
+          return true;
+        }
+        const now = Date.now();
+        if (now - lastBackPressRef.current < 2000) {
+          if (exitTimerRef.current) {
+            clearTimeout(exitTimerRef.current);
+            exitTimerRef.current = null;
+          }
+          setExitPromptVisible(false);
+          BackHandler.exitApp();
+          return true;
+        }
+        lastBackPressRef.current = now;
+        setExitPromptVisible(true);
+        if (exitTimerRef.current) {
+          clearTimeout(exitTimerRef.current);
+        }
+        exitTimerRef.current = setTimeout(() => {
+          setExitPromptVisible(false);
+          exitTimerRef.current = null;
+        }, 2000);
+        return true;
+      });
+
+      return () => {
+        sub.remove();
+        lastBackPressRef.current = 0;
+        if (exitTimerRef.current) {
+          clearTimeout(exitTimerRef.current);
+          exitTimerRef.current = null;
+        }
+        setExitPromptVisible(false);
+      };
+    }, [isEditing, stopEditing]),
+  );
 
   const greetingText = profile.name.trim()
     ? `${uiCopy('homeGreetingPrefix', profile.gender)}${profile.name.trim()}`
@@ -335,6 +391,16 @@ export function HomeScreen() {
           </View>
         ) : null}
       </ScrollView>
+      {exitPromptVisible ? (
+        <View
+          pointerEvents="none"
+          className="absolute bottom-6 self-center rounded-full bg-primary px-6 py-3 shadow-md"
+        >
+          <Text className="text-sm font-bold text-primary-foreground">
+            {ar.homeBackExitHint}
+          </Text>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }

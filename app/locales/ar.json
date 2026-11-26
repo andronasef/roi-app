@@ -159,5 +159,6 @@
   "homeEditorWider": "عرّضها",
   "homeEditorNarrower": "ضيّقها",
   "homeEditorTaller": "طوّلها",
-  "homeEditorShorter": "قصّرها"
+  "homeEditorShorter": "قصّرها",
+  "homeBackExitHint": "دوس رجوع تاني للخروج"
 }
