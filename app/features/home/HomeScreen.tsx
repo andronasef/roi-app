@@ -1,7 +1,7 @@
 import { Link, useFocusEffect } from 'expo-router';
 import { Settings } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Dimensions, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '../../components/ui/icon';
@@ -65,18 +65,29 @@ export function HomeScreen() {
   // Edit mode works on a draft; «حفظ» persists it, «إلغاء» drops it.
   const [draft, setDraft] = useState<HomeTileConfig[] | null>(null);
   const isEditing = draft !== null;
-  const [width, setWidth] = useState(0);
+  // Start at the real width (screen minus px-6 gutters) so the grid paints on the
+  // first frame; onLayout corrects it. Starting at 0 made the grid pop in.
+  const [width, setWidth] = useState(() => Dimensions.get('window').width - 48);
   const [editError, setEditError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
 
+  // Refresh on coming back, not on the first focus: state is already loaded on
+  // mount, and reloading it right away re-rendered the whole grid on app open.
+  const focusedOnce = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      refreshProfile();
-      setVerses(loadVerses());
+      if (focusedOnce.current) {
+        refreshProfile();
+        setVerses(loadVerses());
+      }
+      focusedOnce.current = true;
     }, [refreshProfile]),
   );
 
+  const seenVersion = useRef(contentVersion);
   useEffect(() => {
+    if (seenVersion.current === contentVersion) return;
+    seenVersion.current = contentVersion;
     setVerses(loadVerses());
   }, [contentVersion]);
 

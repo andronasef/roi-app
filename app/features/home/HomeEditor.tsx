@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/immutability -- reanimated shared values */
 import { Minus, MoveDiagonal2, Plus } from 'lucide-react-native';
 import { memo, useEffect, useRef, useState } from 'react';
-import { I18nManager, Modal, Pressable, View } from 'react-native';
+import { Dimensions, I18nManager, Modal, Pressable, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -162,7 +162,7 @@ export function HomeEditor({
   onDragActive,
   onError,
 }: Props) {
-  const [width, setWidth] = useState(0);
+  const [width, setWidth] = useState(() => Dimensions.get('window').width - 48); // see HomeScreen
   const { cols, step } = gridMetrics(width);
   // The draft as it fits this screen (a tablet layout shrinks to fit a phone).
   const base = fitTiles(tiles, cols);
