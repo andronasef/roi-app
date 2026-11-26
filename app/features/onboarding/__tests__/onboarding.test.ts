@@ -246,9 +246,7 @@ describe('onboarding identity validation, starter verses, and SQLite first-win',
     const indexSource = fs.readFileSync(indexPath, 'utf8');
 
     expect(flowSource).toContain('validateOnboardingIdentity');
-    expect(flowSource).toContain('pickStarterVerses');
     expect(flowSource).toContain('signInWithGoogleDriveScope');
-    expect(flowSource).toContain('toggleFavorite');
     expect(flowSource).toContain('setOnboardingCompleted(true)');
     expect(flowSource).toContain('استمر باستخدام جوجل');
     expect(flowSource).toContain('استمر بدون تسجيل');

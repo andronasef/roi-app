@@ -1,19 +1,15 @@
 import { personalize, toArabicDigits } from '@roi/shared';
-import { useAppearance } from '@/hooks/use-appearance';
-import { asc, isNull } from 'drizzle-orm';
 import {
   BookOpen,
   HeartHandshake,
   NotebookPen,
   Sparkles,
-  Star,
   type LucideIcon,
 } from 'lucide-react-native';
 import {
   type ReactNode,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -55,27 +51,16 @@ import {
   setOnboardingCompleted,
 } from '../../services/storage';
 import { track } from '../../services/telemetry';
-import { db, deviceClock } from '../db/client';
+import { db } from '../db/client';
 import type { SyncDatabase } from '../db/events';
-import { verses } from '../db/schema';
 import { signInWithGoogleDriveScope } from '../google/auth';
-import {
-  favoriteId,
-  listLiveFavoriteIds,
-  toggleFavorite,
-} from '../leyaana/assignments';
 import { useProfile } from '../profile/context';
 import type { Gender } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
 import { Scripture } from '../scripture/scripture';
-import { useContentVersion } from '../sync/ContentGate';
 import { inspectRemoteDriveBackup, runDriveSync } from '../sync/drive-sync';
 import { useRestorePreview } from '../sync/useRestorePreview';
-import {
-  pickStarterVerses,
-  validateOnboardingIdentity,
-  type StarterVerseItem,
-} from './starter-verses';
+import { validateOnboardingIdentity } from './starter-verses';
 
 export interface OnboardingFlowProps {
   onComplete: () => void;
@@ -119,33 +104,30 @@ const FEATURE_EXAMPLES = [
   {
     id: 'memorize',
     title: 'حفظ الآيات',
-    example: 'راجع آيتين في ٣ دقائق النهاردة',
+    example: '«تَوَكَّلْ عَلَى الرَّبِّ بِكُلِّ قَلْبِكَ» • مراجعة اليوم',
     icon: BookOpen,
   },
   {
     id: 'intercession',
     title: 'تشفع',
-    example: 'صلّي لـ ٣ أشخاص في قايمتك',
+    example: '«صلاة لأجل شفاء وسلام ماما»',
     icon: HeartHandshake,
   },
   {
     id: 'gratitude',
     title: 'دفتر الشكر',
-    example: 'اشكر ربنا على نعمة النهاردة',
+    example: '«أشكرك يا رب على سلامة البيت واليوم الهادي»',
     icon: NotebookPen,
   },
 ] as const;
 
-const FALLBACK_SHORT_VERSE: StarterVerseItem = {
-  id: 'fallback-ps-23-1',
-  ref: 'مز ٢٣: ١',
-  text: 'الرب راعيّ فلا يعوزني شيء',
-  textFemale: null,
-  sortOrder: 0,
-  deletedAt: null,
+const ONBOARDING_EXAMPLE_VERSE = {
+  ref: 'تك ٣٩: ٢',
+  text: 'وَكَانَ الرَّبُّ مَعَ {الاسم} فَكَانَ رَجُلًا نَاجِحًا، وَكَانَ فِي بَيْتِ سَيِّدِهِ الْمِصْرِيِّ.',
+  textFemale:
+    'وَكَانَ الرَّبُّ مَعَ {الاسم} فَكَانَتْ امْرَأَةً نَاجِحَةً، وَكَانَتْ فِي بَيْتِ سَيِّدِهَا الْمِصْرِيِّ.',
 };
 
-const MAX_EXAMPLE_WORDS = 8;
 const SGN = I18nManager.isRTL ? -1 : 1;
 const SLIDE_DURATION = 260;
 
@@ -172,30 +154,6 @@ function GoogleLogoIcon({ size = 18 }: { size?: number }) {
       />
     </Svg>
   );
-}
-
-function loadLiveVerses(): StarterVerseItem[] {
-  return db
-    .select({
-      id: verses.id,
-      ref: verses.ref,
-      text: verses.text,
-      textFemale: verses.textFemale,
-      sortOrder: verses.sortOrder,
-      deletedAt: verses.deletedAt,
-    })
-    .from(verses)
-    .where(isNull(verses.deletedAt))
-    .orderBy(asc(verses.sortOrder), asc(verses.id))
-    .all();
-}
-
-function loadFavoriteIdSet(): Set<string> {
-  return new Set(listLiveFavoriteIds(db));
-}
-
-function wordCount(text: string): number {
-  return text.trim().split(/\s+/).filter(Boolean).length;
 }
 
 function StepPagePanel({
@@ -244,9 +202,6 @@ function StepPagePanel({
  */
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const { profile, updateProfile } = useProfile();
-  const contentVersion = useContentVersion();
-  const { colors } = useAppearance();
-  const accentHex = colors.accent;
 
   const [step, setStep] = useState<OnboardingStep>(1);
   const [pageWidth, setPageWidth] = useState(
@@ -260,19 +215,10 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   );
   const [identityError, setIdentityError] = useState<string | null>(null);
 
-  const liveVerses = useMemo(() => {
-    void contentVersion;
-    return loadLiveVerses();
-  }, [contentVersion]);
-  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() =>
-    loadFavoriteIdSet(),
-  );
-  const [randomSeed] = useState(() => Math.floor(Math.random() * 1000));
   const [googleDialogOpen, setGoogleDialogOpen] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [googleNotice, setGoogleNotice] = useState<string | null>(null);
 
-  const firstWinTrackedRef = useRef(false);
   const googleSignInLockRef = useRef(false);
 
   const effectiveGender: Gender = selectedGender ?? profile.gender;
@@ -299,18 +245,6 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     return () => sub.remove();
   }, [step]);
 
-  const exampleVerse = useMemo(() => {
-    const shortPool = liveVerses.filter((v) => {
-      const rendered = personalize(
-        { text: v.text, textFemale: v.textFemale },
-        profile,
-      );
-      return wordCount(rendered) <= MAX_EXAMPLE_WORDS;
-    });
-    const picked = pickStarterVerses(shortPool, randomSeed, 1);
-    return picked[0] ?? FALLBACK_SHORT_VERSE;
-  }, [liveVerses, profile, randomSeed]);
-
   const completeOnboarding = useCallback(() => {
     setOnboardingCompleted(true);
     try {
@@ -332,33 +266,6 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     updateProfile(validation.profile);
     setStep(3);
   }, [nameInput, selectedGender, updateProfile]);
-
-  const handleToggleVerseFavorite = useCallback((verseId: string) => {
-    const isNowStarred = toggleFavorite(db, deviceClock, {
-      source: 'public',
-      kind: 'verse',
-      itemId: verseId,
-    });
-    const favKey = favoriteId('public', 'verse', verseId);
-    setFavoriteIds((prev) => {
-      const next = new Set(prev);
-      if (isNowStarred) {
-        next.add(favKey);
-      } else {
-        next.delete(favKey);
-      }
-      return next;
-    });
-
-    if (isNowStarred && !firstWinTrackedRef.current) {
-      firstWinTrackedRef.current = true;
-      try {
-        track('first_win_reached');
-      } catch {
-        // Best-effort telemetry.
-      }
-    }
-  }, []);
 
   // Dismissing or finishing the restore preview ends onboarding (D-03).
   const restore = useRestorePreview(profile.gender, completeOnboarding);
@@ -421,10 +328,6 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       googleSignInLockRef.current = false;
     }
   }, [completeOnboarding, profile.gender, restore]);
-
-  const exampleFavKey = favoriteId('public', 'verse', exampleVerse.id);
-  const exampleFavorited = favoriteIds.has(exampleFavKey);
-  const isFallbackExample = exampleVerse.id === FALLBACK_SHORT_VERSE.id;
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
@@ -677,57 +580,23 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     </Text>
                   </View>
 
-                  {/* Example 1: Short personalized verse */}
+                  {/* Example 1: Personalized Genesis 39:2 verse */}
                   <View className="gap-2 rounded-2xl border border-border bg-card p-3.5">
-                    <View className="flex-row items-center justify-between gap-2">
-                      <View className="flex-row items-center gap-1.5">
-                        <Icon
-                          as={Sparkles}
-                          size={15}
-                          className="text-accent"
-                        />
-                        <Text className="text-xs font-bold text-accent">
-                          ليا أنا
-                        </Text>
-                      </View>
-                      {!isFallbackExample ? (
-                        <Pressable
-                          onPress={() =>
-                            handleToggleVerseFavorite(exampleVerse.id)
-                          }
-                          accessibilityRole="button"
-                          accessibilityLabel={
-                            exampleFavorited
-                              ? 'إزالة من المفضلة'
-                              : 'أضف للمفضلة'
-                          }
-                          accessibilityState={{ selected: exampleFavorited }}
-                          className="min-h-[36px] min-w-[36px] items-center justify-center rounded-lg"
-                        >
-                          <Icon
-                            as={Star}
-                            size={18}
-                            className={
-                              exampleFavorited
-                                ? 'text-accent'
-                                : 'text-muted-foreground'
-                            }
-                            fill={exampleFavorited ? accentHex : 'none'}
-                          />
-                        </Pressable>
-                      ) : null}
+                    <View className="flex-row items-center gap-1.5">
+                      <Icon
+                        as={Sparkles}
+                        size={15}
+                        className="text-accent"
+                      />
+                      <Text className="text-xs font-bold text-accent">
+                        ليا أنا
+                      </Text>
                     </View>
                     <Scripture className="text-start text-lg text-foreground">
-                      {personalize(
-                        {
-                          text: exampleVerse.text,
-                          textFemale: exampleVerse.textFemale,
-                        },
-                        profile,
-                      )}
+                      {personalize(ONBOARDING_EXAMPLE_VERSE, profile)}
                     </Scripture>
                     <Text className="text-start text-xs text-muted-foreground">
-                      {exampleVerse.ref}
+                      {ONBOARDING_EXAMPLE_VERSE.ref}
                     </Text>
                   </View>
 
