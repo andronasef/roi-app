@@ -12,6 +12,7 @@ import {
   getLastBackgroundTimestamp,
   getLockSettings,
   recordBackgroundTimestamp,
+  setLockEnabled,
   shouldLockOnForeground,
   verifyBiometricOrPasscode,
 } from './app-lock';
@@ -35,6 +36,10 @@ export function AppLockGate({ children }: { children: ReactNode }) {
     try {
       const result = await verifyBiometricOrPasscode('افتح قفل روعي');
       if (result.ok) {
+        setLocked(false);
+      } else if (result.reason === 'not_enrolled') {
+        // Device passcode/biometrics were removed: don't trap the user behind an unusable lock.
+        setLockEnabled(false);
         setLocked(false);
       }
     } finally {

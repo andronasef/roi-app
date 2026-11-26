@@ -57,25 +57,34 @@ export type BiometricVerifyResult =
   | { ok: true }
   | { ok: false; reason: 'not_enrolled' | 'cancelled' | 'failed' };
 
+const NOT_ENROLLED_ERRORS = new Set(['not_enrolled', 'passcode_not_set', 'not_available']);
+
 export async function verifyBiometricOrPasscode(
   promptMessage: string,
 ): Promise<BiometricVerifyResult> {
-  const hasHardware = await LocalAuthentication.hasHardwareAsync();
-  const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-  if (!hasHardware && !isEnrolled) {
-    return { ok: false, reason: 'not_enrolled' };
+  try {
+    const hasHardware = await LocalAuthentication.hasHardwareAsync();
+    const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+    if (!hasHardware && !isEnrolled) {
+      return { ok: false, reason: 'not_enrolled' };
+    }
+    const result = await LocalAuthentication.authenticateAsync({
+      promptMessage,
+      fallbackLabel: 'استخدام رمز الموبايل',
+      cancelLabel: 'إلغاء',
+      disableDeviceFallback: false,
+    });
+    if (result.success) {
+      return { ok: true };
+    }
+    if (result.error === 'user_cancel') {
+      return { ok: false, reason: 'cancelled' };
+    }
+    return {
+      ok: false,
+      reason: NOT_ENROLLED_ERRORS.has(result.error) ? 'not_enrolled' : 'failed',
+    };
+  } catch {
+    return { ok: false, reason: 'failed' };
   }
-  const result = await LocalAuthentication.authenticateAsync({
-    promptMessage,
-    fallbackLabel: 'استخدام رمز الموبايل',
-    cancelLabel: 'إلغاء',
-    disableDeviceFallback: false,
-  });
-  if (result.success) {
-    return { ok: true };
-  }
-  return {
-    ok: false,
-    reason: result.error === 'user_cancel' ? 'cancelled' : 'failed',
-  };
 }
