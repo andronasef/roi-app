@@ -117,7 +117,13 @@ function StepperColumn({
 }: StepperColumnProps) {
   return (
     <View className="flex-1 items-center gap-2">
-      <Text className="text-sm text-muted-foreground">{label}</Text>
+      <Text
+        numberOfLines={1}
+        ellipsizeMode="clip"
+        className="text-sm text-muted-foreground"
+      >
+        {label}
+      </Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={incrementLabel}
@@ -130,6 +136,8 @@ function StepperColumn({
       </Pressable>
       <View className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-muted px-2 py-2">
         <Text
+          numberOfLines={1}
+          ellipsizeMode="clip"
           maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
           className="text-center text-base font-bold text-foreground"
         >
@@ -286,7 +294,13 @@ export function ArabicDatePickerModal({
             onPress={() => onOpenChange(false)}
             className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2 active:opacity-80"
           >
-            <Text className="text-sm font-bold text-foreground">إغلاق النافذة</Text>
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="clip"
+              className="text-sm font-bold text-foreground"
+            >
+              إغلاق النافذة
+            </Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -297,7 +311,11 @@ export function ArabicDatePickerModal({
             }}
             className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 py-2 active:opacity-80"
           >
-            <Text className="text-sm font-bold text-primary-foreground">
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="clip"
+              className="text-sm font-bold text-primary-foreground"
+            >
               {confirmLabel}
             </Text>
           </Pressable>
@@ -431,7 +449,13 @@ export function ArabicTimePickerModal({
             onPress={() => onOpenChange(false)}
             className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2 active:opacity-80"
           >
-            <Text className="text-sm font-bold text-foreground">إغلاق النافذة</Text>
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="clip"
+              className="text-sm font-bold text-foreground"
+            >
+              إغلاق النافذة
+            </Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -442,7 +466,11 @@ export function ArabicTimePickerModal({
             }}
             className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 py-2 active:opacity-80"
           >
-            <Text className="text-sm font-bold text-primary-foreground">
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="clip"
+              className="text-sm font-bold text-primary-foreground"
+            >
               حفظ الميعاد
             </Text>
           </Pressable>

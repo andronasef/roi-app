@@ -196,17 +196,6 @@ export function GratitudeScreen() {
           </View>
 
           <View className="flex-row items-center gap-1">
-            <Pressable
-              onPress={() => setPickerOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel="ضيف ليوم فات"
-              className="min-h-[44px] flex-row items-center gap-2 rounded-xl border border-border bg-card px-4 py-2"
-            >
-              <Text className="text-sm font-bold text-foreground">
-                ضيف ليوم فات
-              </Text>
-              <Icon as={CalendarPlus} size={18} className="text-foreground" />
-            </Pressable>
             <ToolHelpButton tool="gratitude" className="" />
             <Pressable
               ref={tourRefs['gratitude-reminder']}
@@ -288,6 +277,22 @@ export function GratitudeScreen() {
             ) : null}
           </View>
 
+          <Pressable
+            onPress={() => setPickerOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="إضافة ليوم فات"
+            className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 active:opacity-80"
+          >
+            <Icon as={CalendarPlus} size={18} className="text-foreground" />
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="clip"
+              className="text-sm font-bold text-foreground"
+            >
+              إضافة ليوم فات
+            </Text>
+          </Pressable>
+
           {/* Past entries */}
           <View ref={tourRefs['gratitude-timeline']} collapsable={false}>
           {groups.length === 0 ? (
@@ -351,7 +356,7 @@ export function GratitudeScreen() {
         open={pickerOpen}
         onOpenChange={setPickerOpen}
         maxLocalDate={yesterdayKey(deviceClock.now())}
-        title="اختار اليوم"
+        title="إضافة شكر ليوم فات"
         onConfirm={openPastDay}
       />
 
