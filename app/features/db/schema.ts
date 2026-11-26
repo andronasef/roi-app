@@ -133,7 +133,7 @@ export const verseAssignments = sqliteTable(
   'verse_assignments',
   {
     ...syncCols(),
-    periodType: text('period_type').$type<'weekly' | 'monthly'>().notNull(),
+    periodType: text('period_type').$type<'daily' | 'weekly' | 'monthly'>().notNull(),
     periodKey: text('period_key').notNull(),
     verseId: text('verse_id').notNull(),
     ref: text('ref').notNull(),

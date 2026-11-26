@@ -186,7 +186,7 @@ export function CopyVerseDialog({
                 value={recipientName}
                 onChangeText={setRecipientName}
                 placeholder="اسم الشخص (اختياري)"
-                placeholderTextColor="#7A7265"
+                placeholderClassName="text-muted-foreground"
                 accessibilityLabel="اسم الشخص (اختياري)"
                 autoCapitalize="words"
                 className="min-h-[44px] rounded-xl border border-input bg-card p-4 text-start text-base text-foreground"

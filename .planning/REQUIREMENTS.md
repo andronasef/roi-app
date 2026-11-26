@@ -140,6 +140,7 @@
 
 - [ ] **REL-01**: Analytics uses a closed list of generic events and never logs prayer text, names or verse content; crash reports are scrubbed
 - [ ] **REL-02**: A privacy policy and store privacy disclosures are published, matching each SDK's real data use
+  - Must disclose: Bible search in the personal-verse editor sends only the typed search query to `api.biblesupersearch.com` (user-initiated, no personal data).
 - [ ] **REL-03**: The app passes App Review and Google Play review (review notes, privacy manifests, Play 12-tester / 14-day rule)
 - [ ] **REL-04**: The Google OAuth consent screen is "In production" and verified on a store-installed build
 - [ ] **REL-05**: The app ships on both stores

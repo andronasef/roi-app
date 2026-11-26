@@ -5,28 +5,24 @@ import {
   toArabicDigits,
   type ContentKind,
 } from '@roi/shared';
+import { useAppearance } from '@/hooks/use-appearance';
 import * as Clipboard from 'expo-clipboard';
-import { Link, useFocusEffect, useRouter } from 'expo-router';
+import { Link, useFocusEffect } from 'expo-router';
 import {
   ArrowLeft,
-  ArrowRight,
   BookOpen,
   Copy,
   History,
   Plus,
   Star,
 } from 'lucide-react-native';
-import { useColorScheme } from 'nativewind';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+
+import { TabPager } from '../../components/TabPager';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackButton } from '../../components/BackButton';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
@@ -38,15 +34,13 @@ import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
 import { Scripture } from '../scripture/scripture';
 import { useContentVersion } from '../sync/ContentGate';
-import {
-  CopyVerseDialog,
-  type CopyVerseTarget,
-} from './CopyVerseDialog';
+import { CopyVerseDialog, type CopyVerseTarget } from './CopyVerseDialog';
 import { MarkdownBody } from './MarkdownBody';
 import {
   DeletePersonalItemDialog,
   PersonalItemDialog,
   PersonalItemsSection,
+  SuggestExplainerDialog,
   SuggestSignInDialog,
   usePersonalSuggestion,
 } from './PersonalItemDialog';
@@ -87,12 +81,13 @@ const TABS: readonly { id: LeyaanaTab; label: string }[] = [
   { id: 'favorites', label: ar.tabFavorites },
 ];
 
-const FAVORITE_FILTERS: readonly { id: ContentKind | 'all'; label: string }[] = [
-  { id: 'all', label: 'الكل' },
-  { id: 'verse', label: ar.tabVerses },
-  { id: 'name_of_god', label: ar.tabNamesOfGod },
-  { id: 'blessing', label: ar.tabBlessings },
-];
+const FAVORITE_FILTERS: readonly { id: ContentKind | 'all'; label: string }[] =
+  [
+    { id: 'all', label: 'الكل' },
+    { id: 'verse', label: ar.tabVerses },
+    { id: 'name_of_god', label: ar.tabNamesOfGod },
+    { id: 'blessing', label: ar.tabBlessings },
+  ];
 
 const KIND_BADGE_LABELS: Record<ContentKind, string> = {
   verse: 'آية',
@@ -102,9 +97,16 @@ const KIND_BADGE_LABELS: Record<ContentKind, string> = {
 
 /** Format a weekly (Saturday-to-Friday) or monthly period key in Arabic-Indic digits. */
 export function formatPeriodBadge(
-  periodType: 'weekly' | 'monthly',
+  periodType: 'daily' | 'weekly' | 'monthly',
   periodKey: string,
 ): string {
+  if (periodType === 'daily') {
+    const [year, month, day] = periodKey.split('-').map(Number);
+    if (!year || !month || !day) {
+      return toArabicDigits(periodKey);
+    }
+    return formatArabicDate(new Date(year, month - 1, day));
+  }
   if (periodType === 'weekly') {
     const [year, month, day] = periodKey.split('-').map(Number);
     if (!year || !month || !day) {
@@ -169,6 +171,7 @@ export function CopiedToast({ visible }: { visible: boolean }) {
 }
 
 interface LeyaanaSnapshot {
+  dailyVerse: VerseAssignmentRow | null;
   weeklyVerse: VerseAssignmentRow | null;
   monthlyVerse: VerseAssignmentRow | null;
   dailyName: NameOfGodRow | null;
@@ -184,6 +187,7 @@ function loadLeyaanaSnapshot(): LeyaanaSnapshot {
   const now = new Date();
   const seed = readOrCreateVerseSeed(db, deviceClock);
   return {
+    dailyVerse: getOrAssignPeriodVerse(db, deviceClock, 'daily', now, seed),
     weeklyVerse: getOrAssignPeriodVerse(db, deviceClock, 'weekly', now, seed),
     monthlyVerse: getOrAssignPeriodVerse(db, deviceClock, 'monthly', now, seed),
     dailyName: pickDailyNameOfGod(db, now),
@@ -364,11 +368,10 @@ function DailyArticleCard({
  * الآيات (weekly + monthly + السجل) | أسماء الله | البركات | المفضلة
  */
 export function LeyaanaScreen() {
-  const router = useRouter();
   const { profile } = useProfile();
   const contentVersion = useContentVersion();
-  const { colorScheme } = useColorScheme();
-  const accentHex = colorScheme === 'dark' ? '#C2B26B' : '#8B7B3C';
+  const { colors } = useAppearance();
+  const accentHex = colors.accent;
 
   const [activeTab, setActiveTab] = useState<LeyaanaTab>('verses');
   const [favFilter, setFavFilter] = useState<ContentKind | 'all'>('all');
@@ -400,14 +403,6 @@ export function LeyaanaScreen() {
     return loadLeyaanaSnapshot();
   }, [refreshTick, contentVersion]);
 
-  const handleBack = useCallback(() => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace(ROUTES.home);
-    }
-  }, [router]);
-
   const handleToggleFavorite = useCallback(
     (source: FavoriteSource, kind: ContentKind, itemId: string) => {
       toggleFavorite(db, deviceClock, { source, kind, itemId });
@@ -428,15 +423,16 @@ export function LeyaanaScreen() {
   );
 
   const handleCopyArticle = useCallback(
-    (item: {
-      title: string;
-      text: string;
-      textFemale?: string | null;
-      verseRef?: string | null;
-    }, plain = false) => {
-      void copyTextToClipboard(
-        formatArticleForCopy(item, profile, { plain }),
-      );
+    (
+      item: {
+        title: string;
+        text: string;
+        textFemale?: string | null;
+        verseRef?: string | null;
+      },
+      plain = false,
+    ) => {
+      void copyTextToClipboard(formatArticleForCopy(item, profile, { plain }));
     },
     [copyTextToClipboard, profile],
   );
@@ -504,14 +500,7 @@ export function LeyaanaScreen() {
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
       <View className="flex-row items-center justify-between gap-3 px-6 py-4">
         <View className="flex-row items-center gap-2">
-          <Pressable
-            onPress={handleBack}
-            accessibilityRole="button"
-            accessibilityLabel="ارجع للشاشة الرئيسية"
-            className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card"
-          >
-            <Icon as={ArrowRight} size={20} className="text-foreground" />
-          </Pressable>
+          <BackButton />
           <Text
             accessibilityRole="header"
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
@@ -533,44 +522,45 @@ export function LeyaanaScreen() {
         </Pressable>
       </View>
 
-      <View
-        accessibilityRole="tablist"
-        className="flex-row border-b border-border bg-card"
-      >
-        {TABS.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <Pressable
-              key={tab.id}
-              onPress={() => setActiveTab(tab.id)}
-              accessibilityRole="tab"
-              accessibilityLabel={tab.label}
-              accessibilityState={{ selected: isActive }}
-              className={`min-h-[44px] flex-1 items-center justify-center px-1 ${
-                isActive ? 'border-b-2 border-accent' : ''
-              }`}
-            >
-              <Text
-                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                className={`text-center text-sm ${
-                  isActive
-                    ? 'font-bold text-foreground'
-                    : 'text-muted-foreground'
-                }`}
-              >
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <TabPager
+        tabs={TABS}
+        activeIndex={TABS.findIndex((t) => t.id === activeTab)}
+        onChange={(i) => setActiveTab(TABS[i].id)}
+        pages={[
+          <View key="verses" className="gap-4">
+            {snapshot.dailyVerse ? (
+              <PeriodVerseCard
+                badgeLabel={ar.dailyVerseBadge}
+                assignment={snapshot.dailyVerse}
+                renderedText={personalize(
+                  {
+                    text: snapshot.dailyVerse.text,
+                    textFemale: snapshot.dailyVerse.textFemale,
+                  },
+                  profile,
+                )}
+                longPressHint={longPressHint}
+                isStarred={snapshot.favoriteIds.has(
+                  favoriteId('public', 'verse', snapshot.dailyVerse.verseId),
+                )}
+                accentHex={accentHex}
+                onToggleFavorite={() =>
+                  handleToggleFavorite(
+                    'public',
+                    'verse',
+                    snapshot.dailyVerse!.verseId,
+                  )
+                }
+                onCopy={() =>
+                  handleCopyVerse({
+                    ref: snapshot.dailyVerse!.ref,
+                    text: snapshot.dailyVerse!.text,
+                    textFemale: snapshot.dailyVerse!.textFemale,
+                  })
+                }
+              />
+            ) : null}
 
-      <ScrollView
-        className="flex-1 bg-background"
-        contentContainerClassName="gap-4 px-6 py-6"
-      >
-        {activeTab === 'verses' ? (
-          <View className="gap-4">
             {snapshot.weeklyVerse ? (
               <PeriodVerseCard
                 badgeLabel={ar.weeklyVerseBadge}
@@ -673,11 +663,8 @@ export function LeyaanaScreen() {
               onDelete={setDeletingPersonalItem}
               onSuggest={(item) => void suggestion.handleSuggest(item)}
             />
-          </View>
-        ) : null}
-
-        {activeTab === 'names' ? (
-          <View className="gap-4">
+          </View>,
+          <View key="names" className="gap-4">
             {snapshot.dailyName ? (
               <DailyArticleCard
                 title={snapshot.dailyName.title}
@@ -691,11 +678,7 @@ export function LeyaanaScreen() {
                 longPressHint={longPressHint}
                 copyLabel="انسخ الاسم"
                 isStarred={snapshot.favoriteIds.has(
-                  favoriteId(
-                    'public',
-                    'name_of_god',
-                    snapshot.dailyName.id,
-                  ),
+                  favoriteId('public', 'name_of_god', snapshot.dailyName.id),
                 )}
                 accentHex={accentHex}
                 onToggleFavorite={() =>
@@ -748,11 +731,8 @@ export function LeyaanaScreen() {
               onDelete={setDeletingPersonalItem}
               onSuggest={(item) => void suggestion.handleSuggest(item)}
             />
-          </View>
-        ) : null}
-
-        {activeTab === 'blessings' ? (
-          <View className="gap-4">
+          </View>,
+          <View key="blessings" className="gap-4">
             {snapshot.dailyBlessing ? (
               <DailyArticleCard
                 title={snapshot.dailyBlessing.title}
@@ -767,11 +747,7 @@ export function LeyaanaScreen() {
                 longPressHint={longPressHint}
                 copyLabel="انسخ البركة"
                 isStarred={snapshot.favoriteIds.has(
-                  favoriteId(
-                    'public',
-                    'blessing',
-                    snapshot.dailyBlessing.id,
-                  ),
+                  favoriteId('public', 'blessing', snapshot.dailyBlessing.id),
                 )}
                 accentHex={accentHex}
                 onToggleFavorite={() =>
@@ -824,11 +800,8 @@ export function LeyaanaScreen() {
               onDelete={setDeletingPersonalItem}
               onSuggest={(item) => void suggestion.handleSuggest(item)}
             />
-          </View>
-        ) : null}
-
-        {activeTab === 'favorites' ? (
-          <View className="gap-4">
+          </View>,
+          <View key="favorites" className="gap-4">
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -1000,9 +973,9 @@ export function LeyaanaScreen() {
                 })}
               </View>
             )}
-          </View>
-        ) : null}
-      </ScrollView>
+          </View>,
+        ]}
+      />
 
       <CopyVerseDialog
         open={copyDialogVerse !== null}
@@ -1037,6 +1010,12 @@ export function LeyaanaScreen() {
         item={deletingPersonalItem}
         gender={profile.gender}
         onConfirmDelete={handleConfirmDeletePersonalItem}
+      />
+
+      <SuggestExplainerDialog
+        item={suggestion.explainerItem}
+        onCancel={() => suggestion.setExplainerItem(null)}
+        onConfirm={suggestion.confirmExplainer}
       />
 
       <SuggestSignInDialog

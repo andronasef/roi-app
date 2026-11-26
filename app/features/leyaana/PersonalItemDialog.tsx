@@ -1,4 +1,6 @@
 import {
+  NAME_TOKEN,
+  personalize,
   submitSuggestionInputSchema,
   type ContentKind,
 } from '@roi/shared';
@@ -7,18 +9,24 @@ import {
   Copy,
   Edit3,
   Plus,
+  Search,
   Send,
   Star,
   Trash2,
+  X,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
   Pressable,
   ScrollView,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ZodError } from 'zod';
 
 import {
@@ -39,6 +47,7 @@ import {
   refreshGoogleIdToken,
   signInWithGoogleDriveScope,
 } from '../google/auth';
+import { useProfile } from '../profile/context';
 import type { Gender } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
 import { Scripture } from '../scripture/scripture';
@@ -46,7 +55,12 @@ import {
   createSyncApiClient,
   SuggestionSubmitError,
 } from '../sync/api';
+import {
+  getSuggestExplainerSeen,
+  setSuggestExplainerSeen,
+} from '../../services/storage';
 import { favoriteId } from './assignments';
+import { searchBible, type BibleSearchResult } from './bible-search';
 import {
   createPersonalItem,
   toSuggestionInput,
@@ -109,6 +123,9 @@ export function usePersonalSuggestion(gender: Gender) {
   const [signInError, setSignInError] = useState<string | null>(null);
   const [suggestFeedback, setSuggestFeedback] =
     useState<SuggestFeedback | null>(null);
+  const [explainerItem, setExplainerItem] = useState<PersonalItemRow | null>(
+    null,
+  );
   const suggestLockRef = useRef(false);
   const signInLockRef = useRef(false);
 
@@ -130,6 +147,10 @@ export function usePersonalSuggestion(gender: Gender) {
   const handleSuggest = useCallback(
     async (item: PersonalItemRow) => {
       if (suggestLockRef.current || suggestingItemId !== null) {
+        return;
+      }
+      if (!getSuggestExplainerSeen()) {
+        setExplainerItem(item);
         return;
       }
       suggestLockRef.current = true;
@@ -211,6 +232,15 @@ export function usePersonalSuggestion(gender: Gender) {
     [gender, submitWithToken, suggestingItemId],
   );
 
+  const confirmExplainer = useCallback(() => {
+    const item = explainerItem;
+    setSuggestExplainerSeen(true);
+    setExplainerItem(null);
+    if (item) {
+      void handleSuggest(item);
+    }
+  }, [explainerItem, handleSuggest]);
+
   const handleConfirmSignInAndSubmit = useCallback(async () => {
     if (!signInDialogItem || signInLockRef.current || signInSubmitting) {
       return;
@@ -246,6 +276,9 @@ export function usePersonalSuggestion(gender: Gender) {
     setSignInError,
     suggestFeedback,
     handleSuggest,
+    explainerItem,
+    setExplainerItem,
+    confirmExplainer,
     handleConfirmSignInAndSubmit,
   };
 }
@@ -276,9 +309,19 @@ export function PersonalItemDialog({
   const [text, setText] = useState('');
   const [verseRef, setVerseRef] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [selection, setSelection] = useState({ start: 0, end: 0 });
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [results, setResults] = useState<BibleSearchResult[] | null>(null);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
+      setSearchOpen(false);
+      setQuery('');
+      setResults(null);
+      setSearchError(null);
       setKind(editingItem?.kind ?? initialKind);
       setTitle(editingItem?.title ?? '');
       setText(editingItem?.text ?? '');
@@ -345,144 +388,273 @@ export function PersonalItemDialog({
     }
   };
 
+  const insertNameToken = () => {
+    const { start, end } = selection;
+    setText((prev) => prev.slice(0, start) + NAME_TOKEN + prev.slice(end));
+    const caret = start + NAME_TOKEN.length;
+    setSelection({ start: caret, end: caret });
+    if (error) setError(null);
+  };
+
+  const runSearch = async () => {
+    const q = query.trim();
+    if (!q || searching) return;
+    setSearching(true);
+    setSearchError(null);
+    try {
+      const net = await Network.getNetworkStateAsync();
+      if (!net.isConnected || net.isInternetReachable === false) {
+        setSearchError(uiCopy('leyaanaSuggestOfflineError', gender));
+        return;
+      }
+      setResults(await searchBible(q));
+    } catch {
+      setSearchError('مقدرناش نبحث دلوقتي، جرّب تاني بعد شوية.');
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const pickResult = (r: BibleSearchResult) => {
+    setTitle(r.ref);
+    setText(r.text);
+    setSelection({ start: r.text.length, end: r.text.length });
+    setSearchOpen(false);
+    setError(null);
+  };
+
+  const inputClass =
+    'rounded-xl border border-input bg-card px-4 py-3 text-start text-base text-foreground';
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85%] rounded-2xl border border-border bg-background p-6">
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerClassName="gap-4"
+    <Modal
+      visible={open}
+      animationType="slide"
+      presentationStyle="fullScreen"
+      onRequestClose={() => onOpenChange(false)}
+    >
+      <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
+        <KeyboardAvoidingView
+          className="flex-1"
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <DialogHeader>
-            <DialogTitle
+          <View className="flex-row items-center justify-between border-b border-border px-4 py-2">
+            <Pressable
+              onPress={() => onOpenChange(false)}
+              accessibilityRole="button"
+              accessibilityLabel="إغلاق"
+              className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
+            >
+              <Icon as={X} size={22} className="text-foreground" />
+            </Pressable>
+            <Text
+              accessibilityRole="header"
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-              className="pe-6 text-start text-xl font-bold leading-snug text-foreground"
+              className="flex-1 text-center text-lg font-bold text-foreground"
             >
               {isEditing ? 'تعديل عنصر شخصي' : 'إضافة عنصر شخصي'}
-            </DialogTitle>
-          </DialogHeader>
-
-          <View className="flex-row flex-wrap gap-2">
-            {KIND_OPTIONS.map((option) => {
-              const isSelected = kind === option.id;
-              return (
-                <Pressable
-                  key={option.id}
-                  disabled={isEditing}
-                  onPress={() => {
-                    setKind(option.id);
-                    setError(null);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={option.label}
-                  accessibilityState={{
-                    selected: isSelected,
-                    disabled: isEditing,
-                  }}
-                  className={`min-h-[44px] items-center justify-center rounded-xl border px-3 py-2 ${
-                    isSelected
-                      ? 'border-primary bg-primary'
-                      : 'border-border bg-card'
-                  } ${isEditing && !isSelected ? 'opacity-50' : ''}`}
-                >
-                  <Text
-                    className={`text-sm font-bold ${
-                      isSelected
-                        ? 'text-primary-foreground'
-                        : 'text-foreground'
-                    }`}
-                  >
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <View className="gap-2">
-            <Text className="text-start text-sm font-bold text-foreground">
-              {titleLabel}
             </Text>
-            <TextInput
-              value={title}
-              onChangeText={(value) => {
-                setTitle(value);
-                if (error) setError(null);
-              }}
-              placeholder={titleLabel}
-              placeholderTextColor="#7A7060"
-              accessibilityLabel={titleLabel}
-              maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-              className="min-h-[44px] rounded-xl border border-input bg-card px-4 py-3 text-start text-base text-foreground"
-            />
-          </View>
-
-          <View className="gap-2">
-            <Text className="text-start text-sm font-bold text-foreground">
-              {ar.personalItemTextLabel}
-            </Text>
-            <TextInput
-              value={text}
-              onChangeText={(value) => {
-                setText(value);
-                if (error) setError(null);
-              }}
-              placeholder={ar.personalItemTextLabel}
-              placeholderTextColor="#7A7060"
-              accessibilityLabel={ar.personalItemTextLabel}
-              multiline
-              textAlignVertical="top"
-              maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-              className="min-h-[112px] rounded-xl border border-input bg-card px-4 py-3 text-start text-base text-foreground"
-            />
-          </View>
-
-          {kind === 'blessing' ? (
-            <View className="gap-2">
-              <Text className="text-start text-sm font-bold text-foreground">
-                {ar.personalItemVerseRefLabel}
-              </Text>
-              <TextInput
-                value={verseRef}
-                onChangeText={setVerseRef}
-                placeholder={ar.personalItemVerseRefLabel}
-                placeholderTextColor="#7A7060"
-                accessibilityLabel={ar.personalItemVerseRefLabel}
-                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                className="min-h-[44px] rounded-xl border border-input bg-card px-4 py-3 text-start text-base text-foreground"
-              />
-            </View>
-          ) : null}
-
-          {error ? (
-            <Text className="text-start text-sm text-destructive">{error}</Text>
-          ) : null}
-
-          <DialogFooter className="gap-2 pt-2">
             <Pressable
               onPress={handleSave}
               accessibilityRole="button"
               accessibilityLabel={ar.saveItem}
-              className="min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-6 py-3"
+              className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-5"
             >
               <Text className="text-sm font-bold text-primary-foreground">
                 {ar.saveItem}
               </Text>
             </Pressable>
-            <Pressable
-              onPress={() => onOpenChange(false)}
-              accessibilityRole="button"
-              accessibilityLabel="إغلاق النافذة"
-              className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
-            >
-              <Text className="text-sm font-bold text-foreground">
-                إغلاق النافذة
+          </View>
+
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerClassName="gap-5 px-6 py-6"
+          >
+            <View className="flex-row flex-wrap gap-2">
+              {KIND_OPTIONS.map((option) => {
+                const isSelected = kind === option.id;
+                return (
+                  <Pressable
+                    key={option.id}
+                    disabled={isEditing}
+                    onPress={() => {
+                      setKind(option.id);
+                      setError(null);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={option.label}
+                    accessibilityState={{ selected: isSelected, disabled: isEditing }}
+                    className={`min-h-[44px] items-center justify-center rounded-xl border px-3 py-2 ${
+                      isSelected ? 'border-primary bg-primary' : 'border-border bg-card'
+                    } ${isEditing && !isSelected ? 'opacity-50' : ''}`}
+                  >
+                    <Text
+                      className={`text-sm font-bold ${
+                        isSelected ? 'text-primary-foreground' : 'text-foreground'
+                      }`}
+                    >
+                      {option.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {kind === 'verse' ? (
+              <View className="gap-3">
+                <Pressable
+                  onPress={() => setSearchOpen((v) => !v)}
+                  accessibilityRole="button"
+                  className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card px-4"
+                >
+                  <Icon as={Search} size={18} className="text-foreground" />
+                  <Text className="text-sm font-bold text-foreground">
+                    ابحث في الكتاب المقدس
+                  </Text>
+                </Pressable>
+
+                {searchOpen ? (
+                  <View className="gap-3 rounded-2xl border border-border bg-card p-4">
+                    <View className="flex-row items-center gap-2">
+                      <TextInput
+                        value={query}
+                        onChangeText={setQuery}
+                        onSubmitEditing={() => void runSearch()}
+                        returnKeyType="search"
+                        placeholder="كلمة أو شاهد، مثلًا: حياة"
+                        placeholderClassName="text-muted-foreground"
+                        accessibilityLabel="بحث في الكتاب المقدس"
+                        maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                        className={`min-h-[44px] flex-1 ${inputClass}`}
+                      />
+                      <Pressable
+                        onPress={() => void runSearch()}
+                        accessibilityRole="button"
+                        accessibilityLabel="ابحث"
+                        className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-primary"
+                      >
+                        {searching ? (
+                          <ActivityIndicator size="small" />
+                        ) : (
+                          <Icon as={Search} size={18} className="text-primary-foreground" />
+                        )}
+                      </Pressable>
+                    </View>
+                    <Text className="text-start text-xs text-muted-foreground">
+                      الكلمة اللي بتكتبها بس بتتبعت لموقع biblesupersearch للبحث.
+                    </Text>
+                    {searchError ? (
+                      <Text className="text-start text-sm text-destructive">
+                        {searchError}
+                      </Text>
+                    ) : null}
+                    {results && results.length === 0 ? (
+                      <Text className="text-start text-sm text-muted-foreground">
+                        مفيش نتايج.
+                      </Text>
+                    ) : null}
+                    {results?.map((r) => (
+                      <Pressable
+                        key={r.ref}
+                        onPress={() => pickResult(r)}
+                        accessibilityRole="button"
+                        accessibilityLabel={r.ref}
+                        className="gap-1 rounded-xl border border-border bg-background p-3"
+                      >
+                        <Text className="text-start text-sm font-bold text-accent">
+                          {r.ref}
+                        </Text>
+                        <Text className="text-start text-sm text-foreground">
+                          {r.text}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+
+            <View className="gap-2">
+              <Text className="text-start text-sm font-bold text-foreground">
+                {titleLabel}
               </Text>
-            </Pressable>
-          </DialogFooter>
-        </ScrollView>
-      </DialogContent>
-    </Dialog>
+              <TextInput
+                value={title}
+                onChangeText={(value) => {
+                  setTitle(value);
+                  if (error) setError(null);
+                }}
+                placeholder={titleLabel}
+                placeholderClassName="text-muted-foreground"
+                accessibilityLabel={titleLabel}
+                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                className={`min-h-[44px] ${inputClass}`}
+              />
+            </View>
+
+            <View className="gap-2">
+              <Text className="text-start text-sm font-bold text-foreground">
+                {ar.personalItemTextLabel}
+              </Text>
+              <TextInput
+                value={text}
+                onChangeText={(value) => {
+                  setText(value);
+                  if (error) setError(null);
+                }}
+                selection={selection}
+                onSelectionChange={(e) => setSelection(e.nativeEvent.selection)}
+                placeholder={ar.personalItemTextLabel}
+                placeholderClassName="text-muted-foreground"
+                accessibilityLabel={ar.personalItemTextLabel}
+                multiline
+                textAlignVertical="top"
+                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                className={`min-h-[220px] ${inputClass}`}
+              />
+              {kind === 'verse' ? (
+                <View className="flex-row flex-wrap items-center gap-2">
+                  <Pressable
+                    onPress={insertNameToken}
+                    accessibilityRole="button"
+                    accessibilityLabel="أدخل اسمك في النص"
+                    className="min-h-[44px] items-center justify-center rounded-full border border-accent bg-card px-4"
+                  >
+                    <Text className="text-sm font-bold text-accent">
+                      {NAME_TOKEN}
+                    </Text>
+                  </Pressable>
+                  <Text className="flex-1 text-start text-xs text-muted-foreground">
+                    اضغط عشان تدخل اسمك في مكان المؤشر، وهيظهر باسمك في الآية.
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+
+            {kind === 'blessing' ? (
+              <View className="gap-2">
+                <Text className="text-start text-sm font-bold text-foreground">
+                  {ar.personalItemVerseRefLabel}
+                </Text>
+                <TextInput
+                  value={verseRef}
+                  onChangeText={setVerseRef}
+                  placeholder={ar.personalItemVerseRefLabel}
+                  placeholderClassName="text-muted-foreground"
+                  accessibilityLabel={ar.personalItemVerseRefLabel}
+                  maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                  className={`min-h-[44px] ${inputClass}`}
+                />
+              </View>
+            ) : null}
+
+            {error ? (
+              <Text className="text-start text-sm text-destructive">{error}</Text>
+            ) : null}
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </Modal>
   );
 }
 
@@ -544,6 +716,61 @@ export function DeletePersonalItemDialog({
             <Text className="text-sm font-bold text-foreground">
               ارجع عن الحذف
             </Text>
+          </Pressable>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const EXPLAINER_BODY: Record<ContentKind, string> = {
+  verse:
+    'ضفت آية شخصية — تقدر تقترحها للكل، فتظهر لباقي المستخدمين بعد ما نراجعها.',
+  name_of_god:
+    'ضفت اسم شخصي من أسماء الله — تقدر تقترحه للكل، فيظهر لباقي المستخدمين بعد ما نراجعه.',
+  blessing:
+    'ضفت بركة شخصية — تقدر تقترحها للكل، فتظهر لباقي المستخدمين بعد ما نراجعها.',
+};
+
+/** One-time explanation shown on the first tap of "اقترح للكل". */
+export function SuggestExplainerDialog({
+  item,
+  onCancel,
+  onConfirm,
+}: {
+  item: PersonalItemRow | null;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <Dialog open={item !== null} onOpenChange={(open) => !open && onCancel()}>
+      <DialogContent className="rounded-2xl border border-border bg-background p-6">
+        <DialogHeader className="gap-2">
+          <DialogTitle className="pe-6 text-start text-xl font-bold leading-snug text-foreground">
+            {ar.suggestToAll}
+          </DialogTitle>
+          <DialogDescription className="text-start text-base text-muted-foreground">
+            {item ? EXPLAINER_BODY[item.kind as ContentKind] : ''}
+            {'\n\n'}
+            هنبعت النص ده بس، ومن غير أي بيانات تانية عنك.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter className="gap-2 pt-4">
+          <Pressable
+            onPress={onConfirm}
+            accessibilityRole="button"
+            className="min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-6 py-3"
+          >
+            <Text className="text-sm font-bold text-primary-foreground">
+              فهمت، كمّل
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={onCancel}
+            accessibilityRole="button"
+            className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
+          >
+            <Text className="text-sm font-bold text-foreground">مش دلوقتي</Text>
           </Pressable>
         </DialogFooter>
       </DialogContent>
@@ -665,6 +892,7 @@ export function PersonalItemsSection({
   onSuggest,
   onPressItem,
 }: PersonalItemsSectionProps) {
+  const { profile } = useProfile();
   return (
     <View className="gap-3 pt-2">
       <View className="flex-row items-center justify-between gap-2">
@@ -731,7 +959,9 @@ export function PersonalItemsSection({
                 >
                   {item.kind === 'verse' ? (
                     <>
-                      <Scripture className="text-start">{item.text}</Scripture>
+                      <Scripture className="text-start">
+                        {personalize({ text: item.text }, profile)}
+                      </Scripture>
                       <Text className="text-start text-sm text-muted-foreground">
                         {item.title}
                       </Text>

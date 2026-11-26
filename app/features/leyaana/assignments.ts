@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, isNull } from 'drizzle-orm';
 import {
+  localDateKey,
   monthKey,
   seededPick,
   weekKey,
@@ -10,7 +11,7 @@ import { ASSIGNMENT_ID_PREFIX, FAVORITE_ID_PREFIX } from '../../constants/db';
 import { softDelete, type Clock, type SyncDatabase } from '../db/events';
 import { favorites, verseAssignments, verses } from '../db/schema';
 
-export type PeriodType = 'weekly' | 'monthly';
+export type PeriodType = 'daily' | 'weekly' | 'monthly';
 export type FavoriteSource = 'public' | 'personal';
 export type VerseAssignmentRow = typeof verseAssignments.$inferSelect;
 
@@ -46,7 +47,12 @@ export function getOrAssignPeriodVerse(
   now: Date,
   userSeed: string,
 ): VerseAssignmentRow | null {
-  const key = periodType === 'weekly' ? weekKey(now, 6) : monthKey(now);
+  const key =
+    periodType === 'daily'
+      ? localDateKey(now)
+      : periodType === 'weekly'
+        ? weekKey(now, 6)
+        : monthKey(now);
   const id = assignmentId(periodType, key);
 
   const existing = db
@@ -68,11 +74,16 @@ export function getOrAssignPeriodVerse(
     return null;
   }
 
+  // Daily rotates through its own pool so it doesn't exhaust the weekly/monthly one.
   const priorAssignments = db
-    .select({ verseId: verseAssignments.verseId })
+    .select({
+      verseId: verseAssignments.verseId,
+      periodType: verseAssignments.periodType,
+    })
     .from(verseAssignments)
     .where(isNull(verseAssignments.deletedAt))
-    .all();
+    .all()
+    .filter((row) => (row.periodType === 'daily') === (periodType === 'daily'));
 
   const seenCounts = new Map<string, number>();
   for (const row of priorAssignments) {

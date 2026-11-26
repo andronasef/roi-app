@@ -75,6 +75,35 @@ function seedVerses(
   }
 }
 
+describe('daily verse', () => {
+  it('is stable within a day, rotates daily, and does not consume the weekly/monthly pool', () => {
+    const { sqlite, db } = openMigratedMemoryDb();
+    try {
+      const clock = createDeterministicClock();
+      seedVerses(db, [
+        { id: 'v-1', ref: 'a', text: 'a', sortOrder: 1 },
+        { id: 'v-2', ref: 'b', text: 'b', sortOrder: 2 },
+      ]);
+      const d1 = new Date(2026, 10, 21, 8, 0, 0);
+      const d1Late = new Date(2026, 10, 21, 23, 0, 0);
+      const d2 = new Date(2026, 10, 22, 8, 0, 0);
+
+      const first = getOrAssignPeriodVerse(db, clock, 'daily', d1, 's');
+      expect(first?.id).toBe(assignmentId('daily', '2026-11-21'));
+      expect(getOrAssignPeriodVerse(db, clock, 'daily', d1Late, 's')).toEqual(first);
+
+      const second = getOrAssignPeriodVerse(db, clock, 'daily', d2, 's');
+      expect(second?.verseId).not.toBe(first?.verseId);
+
+      // weekly sees an untouched pool: both verses have zero weekly/monthly assignments
+      const weekly = getOrAssignPeriodVerse(db, clock, 'weekly', d1, 's');
+      expect(weekly).not.toBeNull();
+    } finally {
+      sqlite.close();
+    }
+  });
+});
+
 describe('leyaana verse assignments and favorites', () => {
   it('returns null when live verses pool is empty and stays stable Saturday through Friday', () => {
     const { sqlite, db } = openMigratedMemoryDb();
