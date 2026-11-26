@@ -1,6 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
-import { uuidv7 } from '@roi/shared';
+import { cleanText, uuidv7 } from '@roi/shared';
 
 import { SETTINGS_KEYS } from '../../constants/app';
 import type { Clock, SyncDatabase } from '../db/events';
@@ -38,12 +38,13 @@ export const HOME_TOOL_IDS = [
 
 export type HomeToolId = (typeof HOME_TOOL_IDS)[number];
 
-/** Phase 5 enables ليا أنا, تشفع, and دفتر الشكر; حفظ الآيات stays hidden until Phase 6 (D-13). */
+/** Phase 6 enables all four tools: ليا أنا, حفظ الآيات, تشفع, and دفتر الشكر (D-03). */
 export const IMPLEMENTED_HOME_TOOLS: ReadonlySet<HomeToolId> =
   new Set<HomeToolId>([
     'dailyVerse',
     'weeklyVerse',
     'leyaana',
+    'memorize',
     'intercession',
     'gratitude',
   ]);
@@ -287,8 +288,12 @@ export function saveUserProfile(
   clock: Clock,
   profile: UserProfile,
 ): UserProfile {
+  const name = cleanText(profile.name);
+  if (!name) {
+    throw new Error('Profile name is required');
+  }
   const validated = userProfileSchema.parse({
-    name: profile.name.trim(),
+    name,
     gender: profile.gender,
   });
   upsertSettingValue(

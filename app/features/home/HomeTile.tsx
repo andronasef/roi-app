@@ -1,4 +1,4 @@
-import { personalize } from '@roi/shared';
+import { personalize, toArabicDigits } from '@roi/shared';
 import { View } from 'react-native';
 
 import { Icon } from '../../components/ui/icon';
@@ -9,19 +9,68 @@ import type { HomeTileConfig, UserProfile } from '../profile/repository';
 import { Scripture } from '../scripture/scripture';
 import { HOME_REGISTRY } from './registry';
 
+export interface HomeDailyCounts {
+  memorizeDueCount: number;
+  intercessionDueCount: number;
+  gratitudeDoneToday: boolean;
+}
+
 /** Card chrome shared by the normal grid and the editor; fills its grid rect. */
 export const TILE_CARD =
   'flex-1 overflow-hidden rounded-2xl border border-border bg-card';
+
+function resolveToolStatus(
+  id: HomeTileConfig['id'],
+  dailyCounts?: HomeDailyCounts,
+): { label: string; done: boolean; due: boolean } | null {
+  if (!dailyCounts) {
+    return null;
+  }
+  switch (id) {
+    case 'memorize': {
+      const due = dailyCounts.memorizeDueCount > 0;
+      return {
+        label: due
+          ? `${toArabicDigits(dailyCounts.memorizeDueCount)} للمراجعة`
+          : 'مفيش مراجعة النهاردة ✓',
+        done: !due,
+        due,
+      };
+    }
+    case 'intercession': {
+      const due = dailyCounts.intercessionDueCount > 0;
+      return {
+        label: due
+          ? `${toArabicDigits(dailyCounts.intercessionDueCount)} صلاة النهاردة`
+          : 'خلصت صلوات النهاردة ✓',
+        done: !due,
+        due,
+      };
+    }
+    case 'gratitude': {
+      const done = dailyCounts.gratitudeDoneToday;
+      return {
+        label: done ? 'اتكتب النهاردة ✓' : 'لسه ما كتبتش النهاردة',
+        done,
+        due: !done,
+      };
+    }
+    default:
+      return null;
+  }
+}
 
 /** Body of one Home tile; the layout adapts to its grid size (w × h cells). */
 export function HomeTileBody({
   tile,
   verse,
   profile,
+  dailyCounts,
 }: {
   tile: HomeTileConfig;
   verse: VerseAssignmentRow | null;
   profile: UserProfile;
+  dailyCounts?: HomeDailyCounts;
 }) {
   const meta = HOME_REGISTRY[tile.id];
   const w = tile.w ?? 4;
@@ -57,6 +106,8 @@ export function HomeTileBody({
     );
   }
 
+  const status = resolveToolStatus(tile.id, dailyCounts);
+
   const icon = (
     <View className="h-11 w-11 items-center justify-center rounded-xl bg-muted">
       <Icon
@@ -67,12 +118,24 @@ export function HomeTileBody({
     </View>
   );
 
-  // 1×1: icon only (the title is still the accessibility label of the tile).
+  // 1×1: icon only (the title is still the accessibility label of the tile),
+  // plus an 8px accent dot when today's action is due (HOME-04, 06-UI-SPEC.md).
   if (w === 1) {
-    return <View className="flex-1 items-center justify-center">{icon}</View>;
+    return (
+      <View className="flex-1 items-center justify-center">
+        {icon}
+        {status?.due ? (
+          <View
+            accessibilityLabel="مطلوب النهاردة"
+            className="absolute h-2 w-2 rounded-full bg-accent"
+            style={{ top: 8, end: 8 }}
+          />
+        ) : null}
+      </View>
+    );
   }
 
-  const showSubtitle = w >= 3 || h >= 2;
+  const showSubtitle = (w >= 3 || h >= 2) && !status;
   return (
     <View
       className={`flex-1 gap-3 p-3 ${h === 1 ? 'flex-row items-center' : 'justify-between p-4'}`}
@@ -86,7 +149,25 @@ export function HomeTileBody({
         >
           {meta.title}
         </Text>
-        {showSubtitle ? (
+        {status ? (
+          status.done ? (
+            <Text
+              numberOfLines={1}
+              className="text-start text-sm font-bold text-accent"
+            >
+              {status.label}
+            </Text>
+          ) : (
+            <View className="self-start rounded-lg bg-muted px-2 py-1">
+              <Text
+                numberOfLines={1}
+                className="text-start text-sm font-bold text-foreground"
+              >
+                {status.label}
+              </Text>
+            </View>
+          )
+        ) : showSubtitle ? (
           <Text
             numberOfLines={h >= 2 ? 2 : 1}
             className="text-start text-sm text-muted-foreground"

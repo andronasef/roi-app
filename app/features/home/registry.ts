@@ -51,7 +51,7 @@ export const HOME_REGISTRY: Record<HomeToolId, HomeItemDef> = {
     title: 'حفظ الآيات',
     subtitle: 'مراجعة يومية بالآيات المحفوظة',
     icon: BookOpen,
-    route: ROUTES.home,
+    route: ROUTES.memorize,
     kind: 'tool',
   },
   intercession: {

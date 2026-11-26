@@ -1,3 +1,4 @@
+import { localDateKey } from '@roi/shared';
 import { Link, useFocusEffect } from 'expo-router';
 import { Settings } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -14,10 +15,14 @@ import {
   setHomeIntroDismissed,
 } from '../../services/storage';
 import { db, deviceClock } from '../db/client';
+import { getGratitudeLineByDate } from '../gratitude/repository';
+import { countedPrayers } from '../intercession/models';
+import { listPrayersWithStats } from '../intercession/repository';
 import {
   getOrAssignPeriodVerse,
   type VerseAssignmentRow,
 } from '../leyaana/assignments';
+import { listDueMemVerses } from '../memorize/repository';
 import { useProfile } from '../profile/context';
 import {
   IMPLEMENTED_HOME_TOOLS,
@@ -30,7 +35,7 @@ import { uiCopy } from '../profile/ui-copy';
 import { useContentVersion } from '../sync/ContentGate';
 import { gridMetrics, GRID_GAP, rectStyle, rows } from './grid';
 import { fitTiles, HomeEditor } from './HomeEditor';
-import { HomeTileBody, TILE_CARD } from './HomeTile';
+import { HomeTileBody, TILE_CARD, type HomeDailyCounts } from './HomeTile';
 import { HOME_REGISTRY } from './registry';
 
 function loadVerses() {
@@ -43,6 +48,20 @@ function loadVerses() {
 function loadVerse(period: 'daily' | 'weekly'): VerseAssignmentRow | null {
   const seed = readOrCreateVerseSeed(db, deviceClock);
   return getOrAssignPeriodVerse(db, deviceClock, period, new Date(), seed);
+}
+
+function loadSyncDailyCounts(
+  now = new Date(deviceClock.now()),
+): Pick<HomeDailyCounts, 'intercessionDueCount' | 'gratitudeDoneToday'> {
+  const todayKey = localDateKey(now);
+  const activePrayers = listPrayersWithStats(db).filter(
+    (prayer) => prayer.answeredAt === null,
+  );
+  const intercessionDueCount = countedPrayers(activePrayers).filter(
+    (prayer) => prayer.lastPrayedLocalDate !== todayKey,
+  ).length;
+  const gratitudeDoneToday = Boolean(getGratitudeLineByDate(db, todayKey));
+  return { intercessionDueCount, gratitudeDoneToday };
 }
 
 /**
@@ -59,6 +78,10 @@ export function HomeScreen() {
     dailyVerse: VerseAssignmentRow | null;
     weeklyVerse: VerseAssignmentRow | null;
   }>(() => loadVerses());
+  const [dailyCounts, setDailyCounts] = useState<HomeDailyCounts>(() => ({
+    memorizeDueCount: 0,
+    ...loadSyncDailyCounts(),
+  }));
   const [introDismissed, setIntroDismissed] = useState<boolean>(() =>
     getHomeIntroDismissed(),
   );
@@ -71,6 +94,25 @@ export function HomeScreen() {
   const [editError, setEditError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
 
+  const refreshDailyCounts = useCallback(async () => {
+    const now = new Date(deviceClock.now());
+    const syncCounts = loadSyncDailyCounts(now);
+    setDailyCounts((prev) => ({ ...prev, ...syncCounts }));
+    try {
+      const dueVerses = await listDueMemVerses(db, now);
+      setDailyCounts({
+        memorizeDueCount: dueVerses.length,
+        ...syncCounts,
+      });
+    } catch {
+      // Keep sync counts if async FSRS scheduler fails.
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshDailyCounts();
+  }, [refreshDailyCounts]);
+
   // Refresh on coming back, not on the first focus: state is already loaded on
   // mount, and reloading it right away re-rendered the whole grid on app open.
   const focusedOnce = useRef(false);
@@ -79,9 +121,10 @@ export function HomeScreen() {
       if (focusedOnce.current) {
         refreshProfile();
         setVerses(loadVerses());
+        void refreshDailyCounts();
       }
       focusedOnce.current = true;
-    }, [refreshProfile]),
+    }, [refreshDailyCounts, refreshProfile]),
   );
 
   const seenVersion = useRef(contentVersion);
@@ -258,6 +301,7 @@ export function HomeScreen() {
                             : null
                         }
                         profile={profile}
+                        dailyCounts={dailyCounts}
                       />
                     </Pressable>
                   </Link>
