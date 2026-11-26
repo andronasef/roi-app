@@ -100,27 +100,6 @@ const TOOL_PREVIEWS: readonly ToolPreviewRow[] = [
   },
 ] as const;
 
-const FEATURE_EXAMPLES = [
-  {
-    id: 'memorize',
-    title: 'حفظ الآيات',
-    example: '«تَوَكَّلْ عَلَى الرَّبِّ بِكُلِّ قَلْبِكَ» • مراجعة اليوم',
-    icon: BookOpen,
-  },
-  {
-    id: 'intercession',
-    title: 'تشفع',
-    example: '«صلاة لأجل شفاء وسلام ماما»',
-    icon: HeartHandshake,
-  },
-  {
-    id: 'gratitude',
-    title: 'دفتر الشكر',
-    example: '«أشكرك يا رب على سلامة البيت واليوم الهادي»',
-    icon: NotebookPen,
-  },
-] as const;
-
 const ONBOARDING_EXAMPLE_VERSE = {
   ref: 'تك ٣٩: ٢',
   text: 'وَكَانَ الرَّبُّ مَعَ {الاسم} فَكَانَ رَجُلًا نَاجِحًا، وَكَانَ فِي بَيْتِ سَيِّدِهِ الْمِصْرِيِّ.',
@@ -600,30 +579,74 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     </Text>
                   </View>
 
-                  {/* Compact examples for the remaining tools */}
-                  <View className="gap-2">
-                    {FEATURE_EXAMPLES.map((item) => (
-                      <View
-                        key={item.id}
-                        className="flex-row items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5"
-                      >
-                        <View className="h-9 w-9 items-center justify-center rounded-xl bg-muted">
+                  {/* Pinterest-style 2-column grid for the remaining tools */}
+                  <View className="flex-row items-stretch gap-2.5">
+                    {/* Taller column: حفظ الآيات */}
+                    <View className="flex-1 justify-between gap-3 rounded-2xl border border-border bg-card p-3.5">
+                      <View className="flex-row items-center gap-2">
+                        <View className="h-8 w-8 items-center justify-center rounded-xl bg-muted">
                           <Icon
-                            as={item.icon}
-                            size={18}
+                            as={BookOpen}
+                            size={16}
                             className="text-accent"
                           />
                         </View>
-                        <View className="flex-1">
-                          <Text className="text-start text-sm font-bold text-foreground">
-                            {item.title}
-                          </Text>
-                          <Text className="text-start text-xs text-muted-foreground">
-                            {item.example}
+                        <Text className="flex-1 text-start text-sm font-bold text-foreground">
+                          حفظ الآيات
+                        </Text>
+                      </View>
+
+                      <View className="gap-1.5">
+                        <Text className="text-start text-xs font-bold text-foreground">
+                          «تَوَكَّلْ عَلَى الرَّبِّ بِكُلِّ قَلْبِكَ»
+                        </Text>
+                        <Text className="text-start text-xs text-muted-foreground">
+                          • مراجعة اليوم
+                        </Text>
+                        <Text className="text-start text-xs text-muted-foreground">
+                          • تمت مراجعتها ٤ مرات خلال الأسبوع
+                        </Text>
+                      </View>
+                    </View>
+
+                    {/* Stacked column: تشفع + دفتر الشكر */}
+                    <View className="flex-1 gap-2.5">
+                      <View className="flex-1 justify-between gap-2 rounded-2xl border border-border bg-card p-3.5">
+                        <View className="flex-row items-center gap-2">
+                          <View className="h-8 w-8 items-center justify-center rounded-xl bg-muted">
+                            <Icon
+                              as={HeartHandshake}
+                              size={16}
+                              className="text-accent"
+                            />
+                          </View>
+                          <Text className="flex-1 text-start text-sm font-bold text-foreground">
+                            تشفع
                           </Text>
                         </View>
+                        <Text className="text-start text-xs text-muted-foreground">
+                          «صلاة لأجل شفاء وسلام لماما»
+                        </Text>
                       </View>
-                    ))}
+
+                      <View className="flex-1 justify-between gap-2 rounded-2xl border border-border bg-card p-3.5">
+                        <View className="flex-row items-center gap-2">
+                          <View className="h-8 w-8 items-center justify-center rounded-xl bg-muted">
+                            <Icon
+                              as={NotebookPen}
+                              size={16}
+                              className="text-accent"
+                            />
+                          </View>
+                          <Text className="flex-1 text-start text-sm font-bold text-foreground">
+                            دفتر الشكر
+                          </Text>
+                        </View>
+                        <Text className="text-start text-xs text-muted-foreground">
+                          «أشكرك يا رب على سلامة البيت واليوم الهادي»
+                        </Text>
+                      </View>
+                    </View>
                   </View>
                 </View>
 
