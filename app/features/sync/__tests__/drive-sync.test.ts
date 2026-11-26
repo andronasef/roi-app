@@ -406,7 +406,7 @@ describe('drive-sync', () => {
       );
       // 2. inspectRemoteDriveBackup -> download backup
       fetchMock.mockResolvedValueOnce(new Response(remoteGz, { status: 200 }));
-      // 3. restoreFromDriveBackup -> list files for audio lookup
+      // 3. restoreFromDriveBackup -> list files
       fetchMock.mockResolvedValueOnce(
         new Response(
           JSON.stringify({
@@ -418,11 +418,13 @@ describe('drive-sync', () => {
           { status: 200 },
         ),
       );
-      // 4. restoreFromDriveBackup -> download rec-remote.m4a
+      // 4. restoreFromDriveBackup -> re-download the current remote backup (not the stale preview)
+      fetchMock.mockResolvedValueOnce(new Response(remoteGz, { status: 200 }));
+      // 5. restoreFromDriveBackup -> download rec-remote.m4a
       fetchMock.mockResolvedValueOnce(
         new Response(new Uint8Array([10, 20, 30]), { status: 200 }),
       );
-      // 5. restoreFromDriveBackup -> PATCH merged roi-backup.json.gz
+      // 6. restoreFromDriveBackup -> PATCH merged roi-backup.json.gz
       fetchMock.mockResolvedValueOnce(
         new Response(
           JSON.stringify({ id: 'backup-1', name: 'roi-backup.json.gz' }),

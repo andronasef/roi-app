@@ -291,11 +291,20 @@ export async function restoreFromDriveBackup(
   const voiceStore = deps?.voiceStore ?? defaultVoiceStore;
   const trackEvent = deps?.trackEvent ?? defaultTrackEvent;
 
+  // The preview may be minutes old; re-read the remote file so rows another device uploaded
+  // meanwhile are merged instead of overwritten. The preview is only a fallback.
+  const files = await listAppDataFiles(deps?.auth, deps?.fetchImpl);
+  const remoteFile = files.find((f) => f.name === DRIVE_BACKUP_FILENAME);
+  const remoteSnapshot = remoteFile
+    ? decompressBackupSnapshot(
+        await downloadAppDataBytes(remoteFile.id, deps?.auth, deps?.fetchImpl),
+      )
+    : preview.snapshot;
+
   const localSnapshot = await exportLocalBackupSnapshot(db, now);
-  const mergedSnapshot = mergeBackupSnapshots(localSnapshot, preview.snapshot, now);
+  const mergedSnapshot = mergeBackupSnapshots(localSnapshot, remoteSnapshot, now);
   await applyMergedBackupSnapshot(db, mergedSnapshot, voiceStore.resolveUri);
 
-  const files = await listAppDataFiles(deps?.auth, deps?.fetchImpl);
   const remoteByName = new Map(files.map((file) => [file.name, file]));
   let downloadedAudioCount = 0;
 
@@ -322,7 +331,7 @@ export async function restoreFromDriveBackup(
       name: DRIVE_BACKUP_FILENAME,
       bytes: compressed,
       mimeType: 'application/gzip',
-      existingFileId: preview.fileId,
+      existingFileId: remoteFile?.id ?? preview.fileId,
     },
     deps?.auth,
     deps?.fetchImpl,
