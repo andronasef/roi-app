@@ -502,7 +502,7 @@ export function PersonalItemDialog({
                 <Pressable
                   onPress={() => setSearchOpen(true)}
                   accessibilityRole="button"
-                  className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card px-4"
+                  className="min-h-[44px] flex-row-reverse items-center justify-center gap-2 rounded-xl border border-border bg-card px-4"
                 >
                   <Icon as={Search} size={18} className="text-foreground" />
                   <Text className="text-sm font-bold text-foreground">
@@ -956,7 +956,7 @@ export function PersonalItemsSection({
           onPress={onAddPress}
           accessibilityRole="button"
           accessibilityLabel="أضف عنصر شخصي"
-          className="min-h-[44px] flex-row items-center gap-1 rounded-xl border border-border bg-card px-3 py-2"
+          className="min-h-[44px] flex-row-reverse items-center gap-1 rounded-xl border border-border bg-card px-3 py-2"
         >
           <Icon as={Plus} size={16} className="text-foreground" />
           <Text className="text-sm font-bold text-foreground">
@@ -1035,13 +1035,13 @@ export function PersonalItemsSection({
                   )}
                 </Pressable>
 
-                <View className="flex-row flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
+                <View className="flex-row items-center justify-between gap-2 border-t border-border pt-2">
                   <Pressable
                     disabled={isSuggesting}
                     onPress={() => onSuggest(item)}
                     accessibilityRole="button"
                     accessibilityLabel={ar.suggestToAll}
-                    className={`min-h-[44px] flex-row items-center gap-2 rounded-xl border border-border bg-background px-4 py-2 ${
+                    className={`min-h-[44px] flex-row-reverse items-center gap-1.5 rounded-xl border border-border bg-background px-3 ${
                       isSuggesting ? 'opacity-70' : ''
                     }`}
                   >
@@ -1050,7 +1050,7 @@ export function PersonalItemsSection({
                     ) : (
                       <Icon as={Send} size={16} className="text-accent" />
                     )}
-                    <Text className="text-sm font-bold text-foreground">
+                    <Text className="text-xs font-bold text-foreground">
                       {ar.suggestToAll}
                     </Text>
                   </Pressable>

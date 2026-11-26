@@ -257,7 +257,7 @@ export default function LeyaanaBrowseRoute() {
           onPress={openCreatePersonal}
           accessibilityRole="button"
           accessibilityLabel="أضف عنصر شخصي"
-          className="min-h-[44px] flex-row items-center gap-1 rounded-xl border border-border bg-card px-3 py-2"
+          className="min-h-[44px] flex-row-reverse items-center gap-1 rounded-xl border border-border bg-card px-3 py-2"
         >
           <Icon as={Plus} size={16} className="text-foreground" />
           <Text className="text-sm font-bold text-foreground">

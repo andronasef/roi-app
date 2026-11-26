@@ -266,7 +266,7 @@ export function HomeEditor({
         onPress={() => setSheetOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={ar.homeEditorAdd}
-        className="min-h-[56px] flex-row items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border"
+        className="min-h-[56px] flex-row-reverse items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border"
       >
         <Icon as={Plus} size={20} className="text-accent" />
         <Text className="text-base font-bold text-accent">

@@ -210,7 +210,7 @@ export function GratitudeScreen() {
               onPress={() => setPickerOpen(true)}
               accessibilityRole="button"
               accessibilityLabel="ضيف ليوم فات"
-              className="min-h-[44px] flex-row items-center gap-2 rounded-xl border border-border bg-card px-4 py-2"
+              className="min-h-[44px] flex-row-reverse items-center gap-2 rounded-xl border border-border bg-card px-4 py-2"
             >
               <Icon as={CalendarPlus} size={18} className="text-foreground" />
               <Text className="text-sm font-bold text-foreground">
@@ -277,7 +277,7 @@ export function GratitudeScreen() {
                 onPress={handleAppendLine}
                 accessibilityRole="button"
                 accessibilityLabel="أضف شكر تاني"
-                className="min-h-[44px] flex-row items-center gap-2 self-start rounded-xl border border-border bg-background px-4 py-2"
+                className="min-h-[44px] flex-row-reverse items-center gap-2 self-start rounded-xl border border-border bg-background px-4 py-2"
               >
                 <Icon as={Plus} size={16} className="text-foreground" />
                 <Text className="text-sm font-bold text-foreground">
