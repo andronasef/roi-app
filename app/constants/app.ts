@@ -15,6 +15,7 @@ export const SETTINGS_KEYS = {
   VERSE_SEED: 'verse_seed',
   INTERCESSION_SORT: 'intercession_sort',
   GRATITUDE_REMINDER: 'gratitude_reminder',
+  MEMORIZE_SETTINGS: 'memorize_settings',
 } as const;
 
 export const ROUTES = {
