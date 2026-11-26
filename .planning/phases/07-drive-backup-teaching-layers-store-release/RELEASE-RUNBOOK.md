@@ -4,7 +4,7 @@ Bundle ID / package: `com.increasinglabs.roi`. Version in `app/app.json`: `0.1.0
 
 ## 0. Owner order of operations
 
-1. Publish `PRIVACY-POLICY.md` to `https://increasinglabs.com/roi/privacy` (Arabic + English, public, no login).
+1. Publish `PRIVACY-POLICY.md` to `https://increasinglabs.com/app-privacy/roi/` (Arabic + English, public, no login).
 2. Google Cloud OAuth consent screen to "In production" + client SHA-1s (STORE-DISCLOSURES.md section 6).
 3. Set the production API URL and build both binaries (section 2).
 4. Tag the version, then re-run the `app-store-review` scan (iOS release rule in AGENTS.md); fix anything blocking.
@@ -89,7 +89,7 @@ Not done in this plan (needs the owner's Apple signing identities and several mi
 
 خصوصيتك الأول: بياناتك الشخصية بتفضل على موبايلك. مفيش إعلانات ومفيش تتبع. مفيش حساب تعمله عشان تبدأ.
 ```
-- **Support URL:** the support form. **Privacy Policy URL:** `https://increasinglabs.com/roi/privacy`. Marketing URL optional.
+- **Support URL:** the support form. **Privacy Policy URL:** `https://increasinglabs.com/app-privacy/roi/`. Marketing URL optional.
 - **Rules to respect:** no "free"/pricing words in name, subtitle, keywords, screenshots (2.3.7); no mention of Android in iPhone assets; no placeholder content.
 - **Screenshots (iPhone 6.9" 1320x2868 required; 6.5" optional; `supportsTablet: false` so no iPad set):** 1 Home with the day's due items; 2 ليا أنا verse of the week; 3 حفظ الآيات review card; 4 تشفع list; 5 دفتر الشكر; 6 widgets on the home screen; 7 Settings > backup/lock (privacy). Use the forced-RTL UI, real Arabic content, no personal data, no status-bar clutter.
 - **Age rating:** 4+ expected. **Category:** Lifestyle (or Reference); secondary Books.
@@ -142,7 +142,7 @@ Applies to personal developer accounts created after 2023-11-13 (verify in Play 
 ## 6. Final owner sign-off (checkpoint)
 
 Reply "approved" when all are true:
-- [ ] Privacy Policy is live at `https://increasinglabs.com/roi/privacy`
+- [ ] Privacy Policy is live at `https://increasinglabs.com/app-privacy/roi/`
 - [ ] OAuth consent screen is "In production" and verified on a store-installed build
 - [ ] iOS archive uploaded and submitted; Android `.aab` is in Play Closed testing with 12+ testers and the 14-day clock running (production release can follow after day 14)
 - [ ] Both store listings confirmed (or note which is still in review so the phase can be closed with a tracked follow-up)

@@ -48,7 +48,7 @@ export const ROUTES = {
 
 export const PRIVACY_POLICY_URL =
   process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL?.trim() ||
-  'https://increasinglabs.com/roi/privacy';
+  'https://increasinglabs.com/app-privacy/roi/';
 
 const rawRateUrl = process.env.EXPO_PUBLIC_RATE_URL?.trim() ?? '';
 const rawShareUrl = process.env.EXPO_PUBLIC_SHARE_URL?.trim() ?? '';

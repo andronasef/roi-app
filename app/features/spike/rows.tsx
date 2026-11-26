@@ -201,15 +201,7 @@ export const AUTOMATIC_CHECKS: readonly SpikeCheck[] = [
   { id: 'widget', titleKey: 'spikeRowWidget', run: checkWidgetUpdate },
 ] as const;
 
-export function getTelemetryConsent(): boolean {
-  return storage.getBoolean(STORAGE_KEYS.TELEMETRY_CONSENT) ?? false;
-}
-
-/** Applies consent natively first; only persists the choice once that succeeds. */
-export async function toggleTelemetryConsent(enabled: boolean): Promise<void> {
-  await setTelemetryConsent(enabled);
-  storage.set(STORAGE_KEYS.TELEMETRY_CONSENT, enabled);
-}
+export { getTelemetryConsent, toggleTelemetryConsent } from '@/services/telemetry';
 
 export async function sendSpikeTestEvent(): Promise<void> {
   await track('spike_test');

@@ -9,17 +9,20 @@ import {
   Palette,
   Share2,
   ShieldCheck,
+  BarChart3,
   UserRound,
 } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 import { Share } from 'react-native';
 
+import { ThemedSwitch } from '../../components/ThemedSwitch';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { PRIVACY_POLICY_URL, ROUTES, SUPPORT_URLS } from '../../constants/app';
 import { PRESETS } from '../../constants/appearance';
 import { useAppearance } from '../../hooks/use-appearance';
 import { useThemePreference } from '../../hooks/use-theme-preference';
+import { getTelemetryConsent, toggleTelemetryConsent } from '../../services/telemetry';
 import ar from '../../locales/ar.json';
 import { db } from '../db/client';
 import { getGoogleAccountStatus } from '../google/auth';
@@ -81,6 +84,7 @@ export function SettingsScreen() {
   const [tools, setTools] = useState(readToolSummaries);
   const [googleConnected, setGoogleConnected] = useState(false);
   const [lockEnabled, setLockEnabled] = useState(() => getLockSettings().enabled);
+  const [analyticsOn, setAnalyticsOn] = useState(getTelemetryConsent);
   const [supportNotice, setSupportNotice] = useState<string | null>(null);
   const [isRunningSupportAction, setIsRunningSupportAction] = useState(false);
   const supportActionLockRef = useRef(false);
@@ -104,6 +108,15 @@ export function SettingsScreen() {
   );
 
   // url null = share sheet; otherwise open the external link.
+  const toggleAnalytics = useCallback(async (next: boolean) => {
+    setAnalyticsOn(next);
+    try {
+      await toggleTelemetryConsent(next);
+    } catch {
+      setAnalyticsOn(!next);
+    }
+  }, []);
+
   const runSupportAction = useCallback(async (url: string | null) => {
     if (supportActionLockRef.current) {
       return;
@@ -197,6 +210,21 @@ export function SettingsScreen() {
           label="قفل التطبيق بالبصمة"
           value={lockEnabled ? 'مفعّل' : 'مقفول'}
           href={ROUTES.settingsSecurity}
+        />
+        <SettingsRow
+          icon={BarChart3}
+          label="مشاركة بيانات الاستخدام والأعطال"
+          value="مجهولة، من غير أي محتوى شخصي"
+          onPress={() => void toggleAnalytics(!analyticsOn)}
+          trailing={
+            <ThemedSwitch
+              value={analyticsOn}
+              onValueChange={(v) => void toggleAnalytics(v)}
+              accessibilityRole="switch"
+              accessibilityLabel="مشاركة بيانات الاستخدام والأعطال"
+              accessibilityState={{ checked: analyticsOn }}
+            />
+          }
         />
       </SettingsGroup>
 

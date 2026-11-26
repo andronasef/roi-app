@@ -47,7 +47,7 @@ Verified after `expo prebuild --platform android`:
 
 ## 4. App Store Connect > App Privacy answers
 
-Privacy Policy URL: `https://increasinglabs.com/roi/privacy`. "Do you or your third-party partners collect data from this app?" -> **Yes**.
+Privacy Policy URL: `https://increasinglabs.com/app-privacy/roi/`. "Do you or your third-party partners collect data from this app?" -> **Yes**.
 
 | Data type (Apple) | Collected? | Linked to user | Used for tracking | Purposes | Notes |
 |---|---|---|---|---|---|
@@ -94,7 +94,7 @@ Judgment calls (state in your own words if Play asks):
 Project owning client IDs `23662840492-...` (web `...h4j3v57k...`, iOS `...laqcbt3h...`, see `app/constants/app.ts`).
 
 1. Google Auth Platform > Audience: **User type External**, **Publishing status: In production** (not Testing, otherwise refresh tokens/consent expire after 7 days). Because only non-sensitive scopes are requested, no Google verification review is required, but the branding fields must be filled.
-2. Branding: app name "Ro'i / روعي", user-support email, app logo (120x120), **Application home page** and **Privacy policy link** = `https://increasinglabs.com/roi/privacy` (must be live and public), authorized domain `increasinglabs.com` (verified in Search Console).
+2. Branding: app name "Ro'i / روعي", user-support email, app logo (120x120), **Application home page** and **Privacy policy link** = `https://increasinglabs.com/app-privacy/roi/` (must be live and public), authorized domain `increasinglabs.com` (verified in Search Console).
 3. Data Access (scopes): only `openid`, `email`, `profile` and **`https://www.googleapis.com/auth/drive.appdata`** (listed as non-sensitive). Remove any other scope, especially `drive` / `drive.file`.
 4. Clients:
    - Android OAuth client for package `com.increasinglabs.roi` with **two** SHA-1 entries: the upload keystore (`app/key.jks`, alias `key`: `keytool -list -v -keystore app/key.jks -alias key`, enter the store password at the prompt) and the **Play App Signing** SHA-1 from Play Console > Setup > App signing. Missing the Play signing SHA-1 is the classic "works locally, `DEVELOPER_ERROR` on the store build".

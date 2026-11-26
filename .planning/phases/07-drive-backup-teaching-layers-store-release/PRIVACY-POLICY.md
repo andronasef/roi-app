@@ -1,6 +1,6 @@
 # Ro'i (روعي) Privacy Policy / سياسة الخصوصية
 
-Publish at: `https://increasinglabs.com/roi/privacy` (the value of `PRIVACY_POLICY_URL` in `app/constants/app.ts`; Settings links to it).
+Publish at: `https://increasinglabs.com/app-privacy/roi/` (the value of `PRIVACY_POLICY_URL` in `app/constants/app.ts`; Settings links to it).
 Publisher: Increasing Labs. Contact: support form https://forms.gle/DGKYCQwtfdtGcnTH6
 Last updated: 2026-11-26. Re-check every claim here against `app/package.json` / `app.json` before each release.
 

@@ -11,6 +11,7 @@ import {
   setCrashlyticsCollectionEnabled,
 } from '@react-native-firebase/crashlytics';
 
+import { STORAGE_KEYS, storage } from '@/services/storage';
 import type { AllowedEvent, ErrorCode } from '@/constants/telemetry';
 import { scrubError } from '@/services/telemetry-scrub';
 
@@ -72,4 +73,14 @@ export function telemetryStatus(): TelemetryStatus {
 
 export function testCrash(): void {
   crash(getCrashlytics());
+}
+
+export function getTelemetryConsent(): boolean {
+  return storage.getBoolean(STORAGE_KEYS.TELEMETRY_CONSENT) ?? false;
+}
+
+/** Applies consent natively first; only persists the choice once that succeeds. */
+export async function toggleTelemetryConsent(enabled: boolean): Promise<void> {
+  await setTelemetryConsent(enabled);
+  storage.set(STORAGE_KEYS.TELEMETRY_CONSENT, enabled);
 }
