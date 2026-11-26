@@ -11,9 +11,11 @@ import {
   Star,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  BackHandler,
+  I18nManager,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -21,6 +23,14 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, {
+  Easing,
+  ReduceMotion,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from '@/components/SafeAreaView';
 
 import {
@@ -135,6 +145,63 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const accentHex = colors.accent;
 
   const [step, setStep] = useState<OnboardingStep>(1);
+  const [direction, setDirection] = useState<'forward' | 'backward'>('forward');
+  const scrollRef = useRef<ScrollView | null>(null);
+  const reducedMotion = useReducedMotion();
+  const stepOpacity = useSharedValue(1);
+  const stepTranslateX = useSharedValue(0);
+
+  const goToStep = useCallback(
+    (next: OnboardingStep) => {
+      setDirection(next >= step ? 'forward' : 'backward');
+      setStep(next);
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    },
+    [step],
+  );
+
+  useEffect(() => {
+    if (reducedMotion) {
+      stepOpacity.set(1);
+      stepTranslateX.set(0);
+      return;
+    }
+    const rtlSign = I18nManager.isRTL ? -1 : 1;
+    const startOffset = (direction === 'forward' ? 28 : -28) * rtlSign;
+    stepOpacity.set(0);
+    stepTranslateX.set(startOffset);
+    stepOpacity.set(
+      withTiming(1, {
+        duration: 240,
+        easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+    stepTranslateX.set(
+      withTiming(0, {
+        duration: 240,
+        easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+  }, [step, direction, reducedMotion, stepOpacity, stepTranslateX]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (step > 1) {
+        goToStep((step - 1) as OnboardingStep);
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [step, goToStep]);
+
+  const stepAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: stepOpacity.get(),
+    transform: [{ translateX: stepTranslateX.get() }],
+  }));
   const [nameInput, setNameInput] = useState<string>(() => profile.name);
   const [selectedGender, setSelectedGender] = useState<Gender | null>(() =>
     profile.name.trim().length > 0 ? profile.gender : null,
@@ -185,8 +252,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
     setIdentityError(null);
     updateProfile(validation.profile);
-    setStep(3);
-  }, [nameInput, selectedGender, updateProfile]);
+    goToStep(3);
+  }, [goToStep, nameInput, selectedGender, updateProfile]);
 
   const handleToggleVerseFavorite = useCallback((verseId: string) => {
     const isNowStarred = toggleFavorite(db, deviceClock, {
@@ -276,19 +343,20 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
+          ref={scrollRef}
           className="flex-1 bg-background"
           contentContainerClassName="flex-grow gap-6 px-6 py-8"
           keyboardShouldPersistTaps="handled"
         >
           <View
             accessibilityLabel={`الخطوة ${toArabicDigits(step)} من ٣`}
-            className="flex-row items-center justify-center gap-2"
+            className="flex-row items-center justify-center gap-1"
           >
             {([1, 2, 3] as const).map((stepNumber) => {
               const isActive = step === stepNumber;
-              return (
+              const canGoBack = stepNumber < step;
+              const pill = (
                 <View
-                  key={stepNumber}
                   className={`h-8 min-w-[32px] items-center justify-center rounded-full px-2 ${
                     isActive ? 'bg-accent' : 'bg-muted'
                   }`}
@@ -302,8 +370,33 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   </Text>
                 </View>
               );
+
+              if (canGoBack) {
+                return (
+                  <Pressable
+                    key={stepNumber}
+                    onPress={() => goToStep(stepNumber)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`ارجع للخطوة ${toArabicDigits(stepNumber)}`}
+                    className="min-h-[44px] min-w-[44px] items-center justify-center active:opacity-70"
+                  >
+                    {pill}
+                  </Pressable>
+                );
+              }
+
+              return (
+                <View
+                  key={stepNumber}
+                  className="min-h-[44px] min-w-[44px] items-center justify-center"
+                >
+                  {pill}
+                </View>
+              );
             })}
           </View>
+
+          <Animated.View style={[{ flex: 1 }, stepAnimatedStyle]}>
 
           {step === 1 ? (
             <View className="flex-1 justify-between gap-8">
@@ -348,7 +441,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               </View>
 
               <Pressable
-                onPress={() => setStep(2)}
+                onPress={() => goToStep(2)}
                 accessibilityRole="button"
                 accessibilityLabel="ابدأ الرحلة"
                 className="min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-6 py-4"
@@ -612,6 +705,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               </View>
             </View>
           ) : null}
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
 
