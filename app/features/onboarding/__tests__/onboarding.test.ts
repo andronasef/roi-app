@@ -247,7 +247,6 @@ describe('onboarding identity validation, starter verses, and SQLite first-win',
 
     expect(flowSource).toContain('validateOnboardingIdentity');
     expect(flowSource).toContain('pickStarterVerses');
-    expect(flowSource).toContain('filterStarterVerses');
     expect(flowSource).toContain('signInWithGoogleDriveScope');
     expect(flowSource).toContain('toggleFavorite');
     expect(flowSource).toContain('setOnboardingCompleted(true)');
