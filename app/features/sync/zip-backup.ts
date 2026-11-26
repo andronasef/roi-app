@@ -159,10 +159,19 @@ export async function exportZipBackup(
   file.create();
   file.write(buildZipArchiveBytes(snapshot, audio));
 
-  await Sharing.shareAsync(file.uri, {
-    mimeType: 'application/zip',
-    UTI: 'public.zip-archive',
-  });
+  try {
+    await Sharing.shareAsync(file.uri, {
+      mimeType: 'application/zip',
+      UTI: 'public.zip-archive',
+    });
+  } finally {
+    // Don't leave a plaintext copy of personal data in the cache directory.
+    try {
+      file.delete();
+    } catch {
+      // best-effort cleanup
+    }
+  }
 
   if (deps?.trackEvent) {
     await deps.trackEvent('zip_backup_exported');
@@ -191,7 +200,17 @@ export async function pickAndPreviewZipBackup(): Promise<ParsedZipBackup | null>
   let bytes: Uint8Array;
   try {
     const { File } = await import('expo-file-system');
-    bytes = await new File(asset.uri).bytes();
+    const picked = new File(asset.uri);
+    try {
+      bytes = await picked.bytes();
+    } finally {
+      // The picker copied the archive into the cache; remove it once read.
+      try {
+        picked.delete();
+      } catch {
+        // best-effort cleanup
+      }
+    }
   } catch {
     throw new Error(INVALID_ZIP_MESSAGE);
   }
