@@ -213,7 +213,7 @@ export function AddVerseDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="p-4">
+      <DialogContent scrollable={false} className="p-4">
         <DialogHeader className="px-2 pt-1">
           <DialogTitle className="text-start">
             {editingVerse ? 'تعديل الآية' : 'أضف آية للحفظ'}

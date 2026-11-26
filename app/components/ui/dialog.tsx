@@ -38,6 +38,7 @@ function DialogOverlay({
   children?: React.ReactNode;
 }) {
   const { onOpenChange } = DialogPrimitive.useRootContext();
+  const insets = useSafeAreaInsets();
 
   function onOverlayPress(event: GestureResponderEvent) {
     onPress?.(event);
@@ -62,6 +63,7 @@ function DialogOverlay({
         <NativeOnlyAnimatedView
           entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)}
           exiting={FadeOut.duration(150).reduceMotion(ReduceMotion.System)}
+          style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
           as="Pressable">
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -81,10 +83,12 @@ function DialogOverlay({
 function DialogContent({
   className,
   portalHost,
+  scrollable = true,
   children,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   portalHost?: string;
+  scrollable?: boolean;
 }) {
   // Every dialog gets the same responsive size: near full width on a phone (never
   // shrink-wrapped to its content), capped on tablets, and at most 85% of the screen
@@ -113,13 +117,20 @@ function DialogContent({
             },
             props.style,
           ]}>
-          <ScrollView
-            style={{ flexGrow: 0, flexShrink: 1 }}
-            contentContainerClassName="gap-4"
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}>
-            {items.filter((c) => !isFooter(c))}
-          </ScrollView>
+          {scrollable ? (
+            <ScrollView
+              nestedScrollEnabled
+              style={{ flexGrow: 0, flexShrink: 1 }}
+              contentContainerClassName="gap-4"
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}>
+              {items.filter((c) => !isFooter(c))}
+            </ScrollView>
+          ) : (
+            <View className="gap-4">
+              {items.filter((c) => !isFooter(c))}
+            </View>
+          )}
           {items.filter(isFooter)}
           <DialogPrimitive.Close
             accessibilityRole="button"
