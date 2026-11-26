@@ -1,3 +1,4 @@
+import { formatArabicDate } from '@roi/shared';
 import { useFocusEffect } from 'expo-router';
 import { CheckCircle2 } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
@@ -15,7 +16,13 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import ar from '../../locales/ar.json';
+import {
+  getDriveLastSyncAt,
+  setDriveInitialSyncDone,
+} from '../../services/storage';
 import { track } from '../../services/telemetry';
+import { db } from '../db/client';
+import type { SyncDatabase } from '../db/events';
 import {
   getGoogleAccountStatus,
   requestGoogleDriveScopeUpgrade,
@@ -25,6 +32,9 @@ import {
 import { useProfile } from '../profile/context';
 import type { Gender } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
+import { inspectRemoteDriveBackup, runDriveSync } from '../sync/drive-sync';
+import { useRestorePreview } from '../sync/useRestorePreview';
+import { exportZipBackup, pickAndPreviewZipBackup } from '../sync/zip-backup';
 import { SettingsPage } from './SettingsLayout';
 import { validateSettingsProfile } from './support';
 
@@ -47,6 +57,24 @@ export function AccountSettings() {
   const [googleNotice, setGoogleNotice] = useState<string | null>(null);
   const googleConnectLockRef = useRef(false);
 
+  const [lastSyncAt, setLastSyncAt] = useState<number | null>(
+    getDriveLastSyncAt,
+  );
+  const [driveAction, setDriveAction] = useState<'sync' | 'restore' | null>(
+    null,
+  );
+  const [justSynced, setJustSynced] = useState(false);
+  const [driveNotice, setDriveNotice] = useState<string | null>(null);
+  const driveLockRef = useRef(false);
+
+  const [zipAction, setZipAction] = useState<'export' | 'import' | null>(null);
+  const [zipNotice, setZipNotice] = useState<string | null>(null);
+  const zipLockRef = useRef(false);
+
+  const restore = useRestorePreview(profile.gender, () => {
+    setLastSyncAt(getDriveLastSyncAt());
+  });
+
   const loadGoogleStatus = useCallback(async () => {
     const status = await getGoogleAccountStatus();
     setGoogleStatus(status);
@@ -55,6 +83,7 @@ export function AccountSettings() {
   useFocusEffect(
     useCallback(() => {
       refreshProfile();
+      setLastSyncAt(getDriveLastSyncAt());
       let active = true;
       void getGoogleAccountStatus().then((status) => {
         if (active) {
@@ -120,6 +149,19 @@ export function AccountSettings() {
         }
         await loadGoogleStatus();
         setGoogleDialogOpen(false);
+        // SYNC-01 / T-07-09: never push from a fresh sign-in before checking for a remote backup.
+        try {
+          const preview = await inspectRemoteDriveBackup();
+          if (preview) {
+            restore.openDrive(preview);
+          } else {
+            setDriveInitialSyncDone(true);
+            await runDriveSync(db as unknown as SyncDatabase);
+            setLastSyncAt(getDriveLastSyncAt());
+          }
+        } catch {
+          setDriveNotice(uiCopy('driveSyncError', profile.gender));
+        }
         return;
       }
 
@@ -130,7 +172,93 @@ export function AccountSettings() {
       googleConnectLockRef.current = false;
       setIsConnectingGoogle(false);
     }
-  }, [googleStatus.signedIn, loadGoogleStatus, profile.gender]);
+  }, [googleStatus.signedIn, loadGoogleStatus, profile.gender, restore]);
+
+  const handleSyncNow = useCallback(async () => {
+    if (driveLockRef.current) {
+      return;
+    }
+    driveLockRef.current = true;
+    setDriveAction('sync');
+    setDriveNotice(null);
+    setJustSynced(false);
+    try {
+      const result = await runDriveSync(db as unknown as SyncDatabase);
+      if (result.status === 'synced') {
+        setLastSyncAt(result.syncedAt);
+        setJustSynced(true);
+      } else if (result.status === 'needs_restore_preview') {
+        restore.openDrive(result.preview);
+      } else {
+        setDriveNotice(uiCopy('driveSyncError', profile.gender));
+      }
+    } catch {
+      setDriveNotice(uiCopy('driveSyncError', profile.gender));
+    } finally {
+      driveLockRef.current = false;
+      setDriveAction(null);
+    }
+  }, [profile.gender, restore]);
+
+  const handleRestoreFromDrive = useCallback(async () => {
+    if (driveLockRef.current) {
+      return;
+    }
+    driveLockRef.current = true;
+    setDriveAction('restore');
+    setDriveNotice(null);
+    setJustSynced(false);
+    try {
+      const preview = await inspectRemoteDriveBackup();
+      if (preview) {
+        restore.openDrive(preview);
+      } else {
+        setDriveNotice(uiCopy('driveRemoteEmpty', profile.gender));
+      }
+    } catch {
+      setDriveNotice(uiCopy('driveSyncError', profile.gender));
+    } finally {
+      driveLockRef.current = false;
+      setDriveAction(null);
+    }
+  }, [profile.gender, restore]);
+
+  const handleExportZip = useCallback(async () => {
+    if (zipLockRef.current) {
+      return;
+    }
+    zipLockRef.current = true;
+    setZipAction('export');
+    setZipNotice(null);
+    try {
+      await exportZipBackup(db as unknown as SyncDatabase);
+    } catch {
+      setZipNotice('تعذر تصدير النسخة الاحتياطية دلوقتي — جرّب تاني بعد شوية');
+    } finally {
+      zipLockRef.current = false;
+      setZipAction(null);
+    }
+  }, []);
+
+  const handleImportZip = useCallback(async () => {
+    if (zipLockRef.current) {
+      return;
+    }
+    zipLockRef.current = true;
+    setZipAction('import');
+    setZipNotice(null);
+    try {
+      const parsed = await pickAndPreviewZipBackup();
+      if (parsed) {
+        restore.openZip(parsed);
+      }
+    } catch {
+      setZipNotice(uiCopy('zipInvalidError', profile.gender));
+    } finally {
+      zipLockRef.current = false;
+      setZipAction(null);
+    }
+  }, [profile.gender, restore]);
 
   const isGoogleConnected = googleStatus.signedIn && googleStatus.hasDriveScope;
 
@@ -138,45 +266,50 @@ export function AccountSettings() {
     <SettingsPage
       title={ar.settingsAccountSection}
       overlays={
-        <Dialog open={googleDialogOpen} onOpenChange={setGoogleDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle className="text-start">
-                {ar.settingsConnectGoogle}
-              </DialogTitle>
-              <DialogDescription className="text-start">
-                {uiCopy('onboarding3GoogleDialogBody', profile.gender)}
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Pressable
-                onPress={() => setGoogleDialogOpen(false)}
-                disabled={isConnectingGoogle}
-                accessibilityRole="button"
-                accessibilityLabel="إغلاق النافذة"
-                accessibilityState={{ disabled: isConnectingGoogle }}
-                className="min-h-[44px] items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
-              >
-                <Text className="text-sm font-bold text-foreground">
-                  إغلاق النافذة
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={handleConfirmGoogleConnect}
-                disabled={isConnectingGoogle}
-                accessibilityRole="button"
-                accessibilityLabel="متابعة مع جوجل"
-                accessibilityState={{ disabled: isConnectingGoogle }}
-                className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3"
-              >
-                {isConnectingGoogle ? <ActivityIndicator size="small" /> : null}
-                <Text className="text-sm font-bold text-primary-foreground">
-                  متابعة مع جوجل
-                </Text>
-              </Pressable>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <>
+          {restore.dialog}
+          <Dialog open={googleDialogOpen} onOpenChange={setGoogleDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle className="text-start">
+                  {ar.settingsConnectGoogle}
+                </DialogTitle>
+                <DialogDescription className="text-start">
+                  {uiCopy('onboarding3GoogleDialogBody', profile.gender)}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Pressable
+                  onPress={() => setGoogleDialogOpen(false)}
+                  disabled={isConnectingGoogle}
+                  accessibilityRole="button"
+                  accessibilityLabel="إغلاق النافذة"
+                  accessibilityState={{ disabled: isConnectingGoogle }}
+                  className="min-h-[44px] items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
+                >
+                  <Text className="text-sm font-bold text-foreground">
+                    إغلاق النافذة
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleConfirmGoogleConnect}
+                  disabled={isConnectingGoogle}
+                  accessibilityRole="button"
+                  accessibilityLabel="متابعة مع جوجل"
+                  accessibilityState={{ disabled: isConnectingGoogle }}
+                  className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3"
+                >
+                  {isConnectingGoogle ? (
+                    <ActivityIndicator size="small" />
+                  ) : null}
+                  <Text className="text-sm font-bold text-primary-foreground">
+                    متابعة مع جوجل
+                  </Text>
+                </Pressable>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </>
       }
     >
       <View className="gap-4 rounded-2xl border border-border bg-card p-4">
@@ -275,19 +408,71 @@ export function AccountSettings() {
 
       <View className="gap-3 rounded-2xl border border-border bg-card p-4">
         {isGoogleConnected ? (
-          <View className="flex-row items-center gap-3">
-            <Icon as={CheckCircle2} size={20} className="text-accent" />
-            <View className="flex-1 gap-1">
-              <Text className="text-start text-sm font-bold text-accent">
-                {ar.settingsGoogleConnected}
-              </Text>
-              {googleStatus.email ? (
-                <Text className="text-start text-sm text-muted-foreground">
-                  {googleStatus.email}
+          <>
+            <View className="flex-row items-center gap-3">
+              <Icon as={CheckCircle2} size={20} className="text-accent" />
+              <View className="flex-1 gap-1">
+                <Text className="text-start text-sm font-bold text-accent">
+                  {ar.settingsGoogleConnected}
                 </Text>
-              ) : null}
+                {googleStatus.email ? (
+                  <Text className="text-start text-sm text-muted-foreground">
+                    {googleStatus.email}
+                  </Text>
+                ) : null}
+              </View>
             </View>
-          </View>
+            <Text className="text-start text-sm text-muted-foreground">
+              {lastSyncAt === null
+                ? 'لسه ما اتعملتش مزامنة'
+                : `آخر مزامنة: ${formatArabicDate(new Date(lastSyncAt))}`}
+            </Text>
+            <Text className="text-start text-sm text-muted-foreground">
+              {uiCopy('drivePrivacyNote', profile.gender)}
+            </Text>
+            {driveNotice ? (
+              <Text
+                accessibilityRole="alert"
+                className="text-start text-sm text-destructive"
+              >
+                {driveNotice}
+              </Text>
+            ) : null}
+            <Pressable
+              onPress={() => void handleSyncNow()}
+              disabled={driveAction !== null}
+              accessibilityRole="button"
+              accessibilityLabel="مزامنة دلوقتي"
+              accessibilityState={{ disabled: driveAction !== null }}
+              className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3"
+            >
+              {driveAction === 'sync' ? (
+                <ActivityIndicator size="small" />
+              ) : null}
+              <Text className="text-sm font-bold text-primary-foreground">
+                {driveAction === 'sync'
+                  ? 'جاري المزامنة...'
+                  : justSynced
+                    ? 'تمت المزامنة ✓'
+                    : 'مزامنة دلوقتي'}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => void handleRestoreFromDrive()}
+              disabled={driveAction !== null}
+              accessibilityRole="button"
+              accessibilityLabel="استعادة من جوجل درايف"
+              accessibilityState={{ disabled: driveAction !== null }}
+              className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-3"
+            >
+              {driveAction === 'restore' ? (
+                <ActivityIndicator size="small" />
+              ) : null}
+              <Text className="text-sm font-bold text-foreground">
+                استعادة من جوجل درايف
+              </Text>
+            </Pressable>
+          </>
         ) : (
           <View className="gap-3">
             <Text className="text-start text-sm text-muted-foreground">
@@ -315,6 +500,36 @@ export function AccountSettings() {
             </Pressable>
           </View>
         )}
+      </View>
+
+      <View className="gap-3 rounded-2xl border border-border bg-card p-4">
+        {zipNotice ? (
+          <Text
+            accessibilityRole="alert"
+            className="text-start text-sm text-destructive"
+          >
+            {zipNotice}
+          </Text>
+        ) : null}
+        {(
+          [
+            ['export', 'تصدير نسخة احتياطية (.zip)', handleExportZip],
+            ['import', 'استيراد نسخة احتياطية (.zip)', handleImportZip],
+          ] as const
+        ).map(([action, label, onPress]) => (
+          <Pressable
+            key={action}
+            onPress={() => void onPress()}
+            disabled={zipAction !== null}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityState={{ disabled: zipAction !== null }}
+            className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-3"
+          >
+            {zipAction === action ? <ActivityIndicator size="small" /> : null}
+            <Text className="text-sm font-bold text-foreground">{label}</Text>
+          </Pressable>
+        ))}
       </View>
     </SettingsPage>
   );

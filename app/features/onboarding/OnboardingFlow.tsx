@@ -34,9 +34,13 @@ import {
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
-import { setOnboardingCompleted } from '../../services/storage';
+import {
+  setDriveInitialSyncDone,
+  setOnboardingCompleted,
+} from '../../services/storage';
 import { track } from '../../services/telemetry';
 import { db, deviceClock } from '../db/client';
+import type { SyncDatabase } from '../db/events';
 import { verses } from '../db/schema';
 import { signInWithGoogleDriveScope } from '../google/auth';
 import {
@@ -47,6 +51,8 @@ import {
 import { useProfile } from '../profile/context';
 import type { Gender } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
+import { inspectRemoteDriveBackup, runDriveSync } from '../sync/drive-sync';
+import { useRestorePreview } from '../sync/useRestorePreview';
 import { Scripture } from '../scripture/scripture';
 import { useContentVersion } from '../sync/ContentGate';
 import {
@@ -209,6 +215,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     }
   }, []);
 
+  // Dismissing or finishing the restore preview ends onboarding (D-03).
+  const restore = useRestorePreview(profile.gender, completeOnboarding);
+
   const handleOpenGoogleDialog = useCallback(() => {
     setGoogleNotice(null);
     setGoogleDialogOpen(true);
@@ -230,6 +239,18 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           // Best-effort telemetry.
         }
         setGoogleDialogOpen(false);
+        // SYNC-01 / T-07-09: preview an existing Drive backup before anything is pushed.
+        try {
+          const preview = await inspectRemoteDriveBackup();
+          if (preview) {
+            restore.openDrive(preview);
+            return;
+          }
+          setDriveInitialSyncDone(true);
+          await runDriveSync(db as unknown as SyncDatabase);
+        } catch {
+          // Offline: onboarding continues; Settings can retry the sync.
+        }
         completeOnboarding();
         return;
       }
@@ -240,7 +261,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       googleSignInLockRef.current = false;
       setIsSigningIn(false);
     }
-  }, [completeOnboarding, profile.gender]);
+  }, [completeOnboarding, profile.gender, restore]);
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
@@ -588,6 +609,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         </ScrollView>
       </KeyboardAvoidingView>
 
+      {restore.dialog}
       <Dialog open={googleDialogOpen} onOpenChange={setGoogleDialogOpen}>
         <DialogContent>
           <DialogHeader>
