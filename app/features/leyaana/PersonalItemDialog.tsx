@@ -6,6 +6,7 @@ import {
 } from '@roi/shared';
 import * as Network from 'expo-network';
 import {
+  Check,
   Copy,
   Edit3,
   Plus,
@@ -448,11 +449,13 @@ export function PersonalItemDialog({
               onPress={handleSave}
               accessibilityRole="button"
               accessibilityLabel={ar.saveItem}
-              className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-5"
+              hitSlop={8}
+              className="min-h-[36px] flex-row items-center gap-1 rounded-xl bg-primary px-3"
             >
               <Text className="text-sm font-bold text-primary-foreground">
-                {ar.saveItem}
+                {ar.homeSave}
               </Text>
+              <Icon as={Check} size={16} className="text-primary-foreground" />
             </Pressable>
           </View>
 
@@ -502,12 +505,12 @@ export function PersonalItemDialog({
                 <Pressable
                   onPress={() => setSearchOpen(true)}
                   accessibilityRole="button"
-                  className="min-h-[44px] flex-row-reverse items-center justify-center gap-2 rounded-xl border border-border bg-card px-4"
+                  className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card px-4"
                 >
-                  <Icon as={Search} size={18} className="text-foreground" />
                   <Text className="text-sm font-bold text-foreground">
                     ابحث في الكتاب المقدس
                   </Text>
+                  <Icon as={Search} size={18} className="text-foreground" />
                 </Pressable>
               </View>
             ) : null}
@@ -956,12 +959,12 @@ export function PersonalItemsSection({
           onPress={onAddPress}
           accessibilityRole="button"
           accessibilityLabel="أضف عنصر شخصي"
-          className="min-h-[44px] flex-row-reverse items-center gap-1 rounded-xl border border-border bg-card px-3 py-2"
+          className="min-h-[44px] flex-row items-center gap-1 rounded-xl border border-border bg-card px-3 py-2"
         >
-          <Icon as={Plus} size={16} className="text-foreground" />
           <Text className="text-sm font-bold text-foreground">
             {ar.addPersonalItem}
           </Text>
+          <Icon as={Plus} size={16} className="text-foreground" />
         </Pressable>
       </View>
 
@@ -1041,18 +1044,18 @@ export function PersonalItemsSection({
                     onPress={() => onSuggest(item)}
                     accessibilityRole="button"
                     accessibilityLabel={ar.suggestToAll}
-                    className={`min-h-[44px] flex-row-reverse items-center gap-1.5 rounded-xl border border-border bg-background px-3 ${
+                    className={`min-h-[44px] flex-row items-center gap-1.5 rounded-xl border border-border bg-background px-3 ${
                       isSuggesting ? 'opacity-70' : ''
                     }`}
                   >
+                    <Text className="text-xs font-bold text-foreground">
+                      {ar.suggestToAll}
+                    </Text>
                     {isSuggesting ? (
                       <ActivityIndicator size="small" />
                     ) : (
                       <Icon as={Send} size={16} className="text-accent" />
                     )}
-                    <Text className="text-xs font-bold text-foreground">
-                      {ar.suggestToAll}
-                    </Text>
                   </Pressable>
 
                   <View className="flex-row items-center gap-1">

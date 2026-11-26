@@ -325,12 +325,12 @@ export function IntercessionScreen() {
               onPress={handleOpenCreate}
               accessibilityRole="button"
               accessibilityLabel="أضف صلاة"
-              className="min-h-[44px] flex-row-reverse items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
+              className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
             >
-              <Icon as={Plus} size={18} className="text-primary-foreground" />
               <Text className="text-sm font-bold text-primary-foreground">
                 أضف صلاة
               </Text>
+              <Icon as={Plus} size={18} className="text-primary-foreground" />
             </Pressable>
 
             {/* Daily Progress Header */}
@@ -480,12 +480,12 @@ export function IntercessionScreen() {
               onPress={handleOpenCreate}
               accessibilityRole="button"
               accessibilityLabel="أضف صلاة"
-              className="min-h-[44px] flex-row-reverse items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
+              className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
             >
-              <Icon as={Plus} size={18} className="text-primary-foreground" />
               <Text className="text-sm font-bold text-primary-foreground">
                 أضف صلاة
               </Text>
+              <Icon as={Plus} size={18} className="text-primary-foreground" />
             </Pressable>
 
             {peopleGroups.length === 0 ? (
