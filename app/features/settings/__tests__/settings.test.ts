@@ -103,9 +103,18 @@ describe('settings support helpers', () => {
   });
 
   it('wires SettingsScreen grouped cards, /settings route, and keeps PII off telemetry', () => {
-    const screenPath = path.resolve(__dirname, '../SettingsScreen.tsx');
-    const routePath = path.resolve(__dirname, '../../../app/settings.tsx');
-    const screenSource = fs.readFileSync(screenPath, 'utf8');
+    const routePath = path.resolve(__dirname, '../../../app/settings/index.tsx');
+    // The list and its per-section pages, checked as one surface.
+    const screenSource = [
+      'SettingsScreen',
+      'AccountSettings',
+      'AppearanceSettings',
+      'ReadingSettings',
+      'IntercessionSettings',
+      'GratitudeSettings',
+    ]
+      .map((name) => fs.readFileSync(path.resolve(__dirname, `../${name}.tsx`), 'utf8'))
+      .join('\n');
     const routeSource = fs.readFileSync(routePath, 'utf8');
 
     expect(routeSource).toContain('SettingsScreen');
