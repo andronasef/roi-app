@@ -22,9 +22,15 @@ import { registerDailyDriveSyncTask } from '@/features/sync/background-sync';
 import { runDriveSync } from '@/features/sync/drive-sync';
 import ar from '@/locales/ar.json';
 import { getDriveInitialSyncDone, getThemePreference } from '@/services/storage';
-import { installGlobalErrorScrubber, reportError } from '@/services/telemetry';
+import {
+  getTelemetryConsent,
+  installGlobalErrorScrubber,
+  reportError,
+  setTelemetryConsent,
+} from '@/services/telemetry';
 
 installGlobalErrorScrubber();
+void setTelemetryConsent(getTelemetryConsent()).catch(() => {});
 
 /**
  * Silent pull -> merge -> push Drive sync on app open and every foreground (SYNC-03/SYNC-06).
@@ -33,6 +39,20 @@ installGlobalErrorScrubber();
  */
 function DriveSyncEffects() {
   const runningRef = useRef(false);
+
+  // Widgets only get data when the app pushes it: do it on open and every foreground,
+  // otherwise a freshly placed iOS widget stays on its placeholder.
+  useEffect(() => {
+    const push = () =>
+      void import('@/features/widgets/update')
+        .then((w) => w.pushAllWidgets(db as unknown as SyncDatabase))
+        .catch(() => {});
+    push();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') push();
+    });
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
     const sync = async () => {

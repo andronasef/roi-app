@@ -76,7 +76,7 @@ export function testCrash(): void {
 }
 
 export function getTelemetryConsent(): boolean {
-  return storage.getBoolean(STORAGE_KEYS.TELEMETRY_CONSENT) ?? false;
+  return storage.getBoolean(STORAGE_KEYS.TELEMETRY_CONSENT) ?? true;
 }
 
 /** Applies consent natively first; only persists the choice once that succeeds. */

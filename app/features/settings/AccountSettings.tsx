@@ -1,9 +1,10 @@
 import { formatArabicDate } from '@roi/shared';
 import { useFocusEffect } from 'expo-router';
-import { CheckCircle2 } from 'lucide-react-native';
+import { BarChart3, CheckCircle2 } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
+import { ThemedSwitch } from '../../components/ThemedSwitch';
 import {
   Dialog,
   DialogContent,
@@ -20,7 +21,11 @@ import {
   getDriveLastSyncAt,
   setDriveInitialSyncDone,
 } from '../../services/storage';
-import { track } from '../../services/telemetry';
+import {
+  getTelemetryConsent,
+  toggleTelemetryConsent,
+  track,
+} from '../../services/telemetry';
 import { db } from '../db/client';
 import type { SyncDatabase } from '../db/events';
 import {
@@ -60,6 +65,16 @@ export function AccountSettings() {
   const [lastSyncAt, setLastSyncAt] = useState<number | null>(
     getDriveLastSyncAt,
   );
+  const [analyticsOn, setAnalyticsOn] = useState(getTelemetryConsent);
+
+  const toggleAnalytics = useCallback(async (next: boolean) => {
+    setAnalyticsOn(next);
+    try {
+      await toggleTelemetryConsent(next);
+    } catch {
+      setAnalyticsOn(!next);
+    }
+  }, []);
   const [driveAction, setDriveAction] = useState<'sync' | 'restore' | null>(
     null,
   );
@@ -531,6 +546,32 @@ export function AccountSettings() {
           </Pressable>
         ))}
       </View>
+
+      <Pressable
+        onPress={() => void toggleAnalytics(!analyticsOn)}
+        accessibilityRole="switch"
+        accessibilityLabel="مشاركة بيانات الاستخدام والأعطال"
+        accessibilityState={{ checked: analyticsOn }}
+        className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4 active:bg-muted"
+      >
+        <View className="h-9 w-9 items-center justify-center rounded-xl bg-muted">
+          <Icon as={BarChart3} size={18} className="text-accent" />
+        </View>
+        <View className="flex-1 gap-0.5">
+          <Text className="text-start text-sm font-bold text-foreground">
+            مشاركة بيانات الاستخدام والأعطال
+          </Text>
+          <Text className="text-start text-xs text-muted-foreground">
+            مجهولة، من غير أي محتوى شخصي
+          </Text>
+        </View>
+        <ThemedSwitch
+          value={analyticsOn}
+          onValueChange={(v) => void toggleAnalytics(v)}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        />
+      </Pressable>
     </SettingsPage>
   );
 }

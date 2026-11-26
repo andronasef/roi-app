@@ -153,77 +153,90 @@ export function SpotlightTour({
       onRequestClose={onClose}
     >
       <View className="flex-1" pointerEvents="box-none">
-        {targetRect ? (
-          <>
-            {/* Top scrim */}
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            // measureInWindow() returns physical left-to-right x; prevent Yoga RTL from swapping left/right.
+            direction: 'ltr',
+          }}
+        >
+          {targetRect ? (
+            <>
+              {/* Top scrim */}
+              <View
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: windowWidth,
+                  height: spotY,
+                  backgroundColor: SCRIM_COLOR,
+                }}
+              />
+              {/* Bottom scrim */}
+              <View
+                style={{
+                  position: 'absolute',
+                  top: spotY + spotH,
+                  left: 0,
+                  width: windowWidth,
+                  height: Math.max(0, windowHeight - (spotY + spotH)),
+                  backgroundColor: SCRIM_COLOR,
+                }}
+              />
+              {/* Left scrim */}
+              <View
+                style={{
+                  position: 'absolute',
+                  top: spotY,
+                  left: 0,
+                  width: spotX,
+                  height: spotH,
+                  backgroundColor: SCRIM_COLOR,
+                }}
+              />
+              {/* Right scrim */}
+              <View
+                style={{
+                  position: 'absolute',
+                  top: spotY,
+                  left: spotX + spotW,
+                  width: Math.max(0, windowWidth - (spotX + spotW)),
+                  height: spotH,
+                  backgroundColor: SCRIM_COLOR,
+                }}
+              />
+              {/* Highlight ring */}
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  top: spotY,
+                  left: spotX,
+                  width: spotW,
+                  height: spotH,
+                }}
+                className="rounded-2xl border-2 border-accent"
+              />
+            </>
+          ) : (
             <View
               style={{
                 position: 'absolute',
                 top: 0,
                 left: 0,
                 width: windowWidth,
-                height: spotY,
+                height: windowHeight,
                 backgroundColor: SCRIM_COLOR,
               }}
             />
-            {/* Bottom scrim */}
-            <View
-              style={{
-                position: 'absolute',
-                top: spotY + spotH,
-                left: 0,
-                width: windowWidth,
-                height: Math.max(0, windowHeight - (spotY + spotH)),
-                backgroundColor: SCRIM_COLOR,
-              }}
-            />
-            {/* Left scrim */}
-            <View
-              style={{
-                position: 'absolute',
-                top: spotY,
-                left: 0,
-                width: spotX,
-                height: spotH,
-                backgroundColor: SCRIM_COLOR,
-              }}
-            />
-            {/* Right scrim */}
-            <View
-              style={{
-                position: 'absolute',
-                top: spotY,
-                left: spotX + spotW,
-                width: Math.max(0, windowWidth - (spotX + spotW)),
-                height: spotH,
-                backgroundColor: SCRIM_COLOR,
-              }}
-            />
-            {/* Highlight ring */}
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                top: spotY,
-                left: spotX,
-                width: spotW,
-                height: spotH,
-              }}
-              className="rounded-2xl border-2 border-accent"
-            />
-          </>
-        ) : (
-          <View
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: windowWidth,
-              height: windowHeight,
-              backgroundColor: SCRIM_COLOR,
-            }}
-          />
-        )}
+          )}
+        </View>
 
         {/* Anchored Tooltip Card */}
         <Animated.View
