@@ -73,7 +73,7 @@ export interface DriveSyncDeps {
   trackEvent?: (name: AllowedEvent) => void;
 }
 
-const defaultVoiceStore: VoiceFileStore = {
+export const defaultVoiceStore: VoiceFileStore = {
   resolveUri: (filename: string) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { File } = require('expo-file-system') as typeof import('expo-file-system');
