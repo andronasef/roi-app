@@ -77,7 +77,7 @@ const TOOL_PREVIEWS: readonly ToolPreviewRow[] = [
   {
     id: 'leyaana',
     title: 'ليا أنا',
-    summary: 'آيتك الأسبوعية والشهرية، أسماء الله، وبركات مكتوبة ليك',
+    summary: 'آيات باسمك مخصوصة ليك',
     icon: Sparkles,
   },
   {
@@ -95,7 +95,7 @@ const TOOL_PREVIEWS: readonly ToolPreviewRow[] = [
   {
     id: 'gratitude',
     title: 'دفتر الشكر',
-    summary: 'اكتب سطر شكر يومي يثبّت قلبك على نعمة ربنا',
+    summary: 'افتكر تشكر ربنا كل يوم على كل حاجة في حياتك',
     icon: NotebookPen,
   },
 ] as const;
