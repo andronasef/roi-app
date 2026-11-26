@@ -1,7 +1,7 @@
 import { formatArabicDate } from '@roi/shared';
 import { useFocusEffect } from 'expo-router';
 import { BarChart3, CheckCircle2 } from 'lucide-react-native';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 import { ThemedSwitch } from '../../components/ThemedSwitch';
@@ -49,6 +49,11 @@ export function AccountSettings() {
 
   const [nameInput, setNameInput] = useState<string>(profile.name);
   const [genderInput, setGenderInput] = useState<Gender>(profile.gender);
+  // A restore can replace the stored profile; keep the form in step with it.
+  useEffect(() => {
+    setNameInput(profile.name);
+    setGenderInput(profile.gender);
+  }, [profile.name, profile.gender]);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileSavedNotice, setProfileSavedNotice] = useState(false);
 

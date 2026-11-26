@@ -3,6 +3,7 @@ import { useCallback, useRef, useState, type ReactElement } from 'react';
 
 import { db } from '../db/client';
 import type { SyncDatabase } from '../db/events';
+import { useProfile } from '../profile/context';
 import type { Gender } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
 import { restoreFromDriveBackup, type DriveBackupPreview } from './drive-sync';
@@ -40,6 +41,7 @@ export function useRestorePreview(
   const [isRestoring, setIsRestoring] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lockRef = useRef(false);
+  const { refreshProfile } = useProfile();
 
   const open = useCallback((next: Pending) => {
     setError(null);
@@ -78,6 +80,11 @@ export function useRestorePreview(
     setError(null);
     try {
       await pending.run();
+      // A restore can overwrite profile/tiles/settings rows and recordings: refresh what's cached.
+      refreshProfile();
+      void import('../widgets/update')
+        .then((w) => w.pushAllWidgets(db as unknown as SyncDatabase))
+        .catch(() => {});
       setPending(null);
       onClose?.();
     } catch {
@@ -91,7 +98,7 @@ export function useRestorePreview(
       lockRef.current = false;
       setIsRestoring(false);
     }
-  }, [gender, onClose, pending]);
+  }, [gender, onClose, pending, refreshProfile]);
 
   const dialog = (
     <RestorePreviewDialog
