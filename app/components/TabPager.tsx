@@ -50,10 +50,15 @@ export function TabPager({
   // transition has finished, so opening a heavy screen isn't blocked by hidden tabs.
   const [allMounted, setAllMounted] = useState(false);
   useEffect(() => {
-    const task = InteractionManager.runAfterInteractions(() =>
-      setAllMounted(true),
-    );
-    return () => task.cancel();
+    // Wait a beat after the transition so the open tab paints first.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const task = InteractionManager.runAfterInteractions(() => {
+      timer = setTimeout(() => setAllMounted(true), 300);
+    });
+    return () => {
+      task.cancel();
+      if (timer) clearTimeout(timer);
+    };
   }, []);
 
   useEffect(() => {
