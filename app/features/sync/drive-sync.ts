@@ -95,7 +95,10 @@ export const defaultVoiceStore: VoiceFileStore = {
     const { File } = await import('expo-file-system');
     const { ensureVoicesDirectory } = await import('../memorize/audio');
     const file = new File(ensureVoicesDirectory(), filename);
-    file.write(bytes);
+    if (!file.exists) {
+      file.create();
+    }
+    await file.write(bytes);
   },
 };
 
@@ -251,25 +254,30 @@ async function doRunDriveSync(
     if (!audioName) {
       continue;
     }
-    const remoteAudio = remoteByName.get(audioName);
-    const hasLocal = await voiceStore.exists(rec.filename);
+    // One bad recording must not stop the text backup; the next sync retries it.
+    try {
+      const remoteAudio = remoteByName.get(audioName);
+      const hasLocal = await voiceStore.exists(rec.filename);
 
-    if (!remoteAudio && hasLocal) {
-      const bytes = await voiceStore.read(rec.filename);
-      await uploadAppDataFile(
-        { name: audioName, bytes, mimeType: 'audio/mp4' },
-        deps?.auth,
-        deps?.fetchImpl,
-      );
-      uploadedAudioCount += 1;
-    } else if (remoteAudio && !hasLocal) {
-      const bytes = await downloadAppDataBytes(
-        remoteAudio.id,
-        deps?.auth,
-        deps?.fetchImpl,
-      );
-      await voiceStore.write(rec.filename, bytes);
-      downloadedAudioCount += 1;
+      if (!remoteAudio && hasLocal) {
+        const bytes = await voiceStore.read(rec.filename);
+        await uploadAppDataFile(
+          { name: audioName, bytes, mimeType: 'audio/mp4' },
+          deps?.auth,
+          deps?.fetchImpl,
+        );
+        uploadedAudioCount += 1;
+      } else if (remoteAudio && !hasLocal) {
+        const bytes = await downloadAppDataBytes(
+          remoteAudio.id,
+          deps?.auth,
+          deps?.fetchImpl,
+        );
+        await voiceStore.write(rec.filename, bytes);
+        downloadedAudioCount += 1;
+      }
+    } catch {
+      continue;
     }
   }
 
@@ -334,15 +342,19 @@ export async function restoreFromDriveBackup(
     if (!audioName) {
       continue;
     }
-    const remoteAudio = remoteByName.get(audioName);
-    if (remoteAudio && !(await voiceStore.exists(rec.filename))) {
-      const bytes = await downloadAppDataBytes(
-        remoteAudio.id,
-        deps?.auth,
-        deps?.fetchImpl,
-      );
-      await voiceStore.write(rec.filename, bytes);
-      downloadedAudioCount += 1;
+    try {
+      const remoteAudio = remoteByName.get(audioName);
+      if (remoteAudio && !(await voiceStore.exists(rec.filename))) {
+        const bytes = await downloadAppDataBytes(
+          remoteAudio.id,
+          deps?.auth,
+          deps?.fetchImpl,
+        );
+        await voiceStore.write(rec.filename, bytes);
+        downloadedAudioCount += 1;
+      }
+    } catch {
+      continue;
     }
   }
 
