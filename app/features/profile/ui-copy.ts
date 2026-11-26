@@ -11,8 +11,8 @@ export interface GenderedCopy {
  */
 export const UI_COPY = {
   onboarding1Tagline: {
-    male: "كلمتك، وهويتك، وصلاتك في مكان واحد.",
-    female: "كلمتك، وهويتك، وصلاتك في مكان واحد.",
+    male: "كلمتك وهويتك وصلاتك في مكان واحد",
+    female: "كلمتك وهويتك وصلاتك في مكان واحد",
   },
   onboarding1Cta: {
     male: "ابدأ الرحلة",
