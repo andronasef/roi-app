@@ -215,7 +215,22 @@ Plans:
   8. After the user taps "صليت", finishes a review or saves a gratitude line, the matching widget shows the new state without a manual refresh.
   9. By default widgets show only counts and neutral copy; names and prayer text appear only after the user opts in.
 
-**Plans**: TBD
+**Plans:** 6 plans
+
+Plans:
+**Wave 1**
+- [ ] 06-01-PLAN.md — Package legitimacy gate for expo-audio (~57.0.5)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 06-02-PLAN.md — Drizzle mem_verses 0004 migration, ts-fsrs 6.0.1 engine, Arabic recall/reveal, and repository
+- [ ] 06-03-PLAN.md — Install expo-audio, recitation audio service, opt-in per-tool reminders, and SettingsScreen controls
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 06-04-PLAN.md — Enable memorize on Home with live due-today counts, MemorizeScreen, AddVerseDialog, and calm reminder prompts
+- [ ] 06-05-PLAN.md — Daily FSRS review & 4-mode TabPager PracticeFlowScreen and AudioPlaylistScreen
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 06-06-PLAN.md — All 4 warm-paper deep-linking iOS & Android widgets, pushAllWidgets mutation wiring, and full verification
 **UI hint**: yes
 
 ### Phase 7: Drive Backup, Teaching Layers & Store Release
