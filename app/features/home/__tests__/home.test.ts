@@ -231,7 +231,7 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
   it("persists device-local onboarding_completed and home_intro_dismissed flags in MMKV", () => {
     mmkvStore.clear();
     expect(STORAGE_KEYS.ONBOARDING_COMPLETED).toBe("pref.onboarding_completed");
-    expect(STORAGE_KEYS.HOME_INTRO_DISMISSED).toBe("pref.home_intro_dismissed");
+    expect(STORAGE_KEYS.HOME_INTRO_DISMISSED).toBe("pref.home_intro_dismissed_v2");
 
     expect(getOnboardingCompleted()).toBe(false);
     expect(getHomeIntroDismissed()).toBe(false);

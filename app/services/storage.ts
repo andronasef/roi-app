@@ -25,7 +25,7 @@ export const STORAGE_KEYS = {
   LAST_BOOT: 'diag.last_boot',
   TELEMETRY_CONSENT: 'pref.telemetry_consent',
   ONBOARDING_COMPLETED: 'pref.onboarding_completed',
-  HOME_INTRO_DISMISSED: 'pref.home_intro_dismissed',
+  HOME_INTRO_DISMISSED: 'pref.home_intro_dismissed_v2',
   THEME_PRESET: 'pref.theme_preset',
   ACCENT: 'pref.accent',
   ACCENT_CUSTOM: 'pref.accent_custom',
