@@ -29,10 +29,17 @@ import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import ar from '../../locales/ar.json';
 import { db, deviceClock } from '../db/client';
+import { ReminderPromptCard } from '../notifications/ReminderPromptCard';
+import { syncLeyaanaReminderSchedules } from '../notifications/scheduler';
 import { readOrCreateVerseSeed } from '../profile/repository';
 import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
 import { Scripture } from '../scripture/scripture';
+import {
+  getLeyaanaReminderSettings,
+  setLeyaanaReminderSettings,
+  type StoredLeyaanaReminderSettings,
+} from '../settings/tool-reminders';
 import { useContentVersion } from '../sync/ContentGate';
 import { CopyVerseDialog, type CopyVerseTarget } from './CopyVerseDialog';
 import { MarkdownBody } from './MarkdownBody';
@@ -384,12 +391,33 @@ export function LeyaanaScreen() {
     useState<PersonalItemRow | null>(null);
   const [deletingPersonalItem, setDeletingPersonalItem] =
     useState<PersonalItemRow | null>(null);
+  const [leyaanaReminder, setLeyaanaReminder] =
+    useState<StoredLeyaanaReminderSettings>(() =>
+      getLeyaanaReminderSettings(db),
+    );
+  const [reminderPermissionDenied, setReminderPermissionDenied] =
+    useState(false);
   const { copiedVisible, copyTextToClipboard } = useCopiedToast();
   const suggestion = usePersonalSuggestion(profile.gender);
 
   const refreshData = useCallback(() => {
     setRefreshTick((tick) => tick + 1);
+    setLeyaanaReminder(getLeyaanaReminderSettings(db));
   }, []);
+
+  const handleEnableLeyaanaReminder = useCallback(async () => {
+    const next: StoredLeyaanaReminderSettings = {
+      ...leyaanaReminder,
+      weeklyEnabled: true,
+    };
+    const res = await syncLeyaanaReminderSchedules(next);
+    if (!res.ok) {
+      setReminderPermissionDenied(true);
+      return;
+    }
+    setReminderPermissionDenied(false);
+    setLeyaanaReminder(setLeyaanaReminderSettings(db, deviceClock, next));
+  }, [leyaanaReminder]);
 
   // Refresh when coming back to the screen, not on the first focus: the snapshot
   // below is already built on mount, and building it twice slowed down opening.
@@ -532,6 +560,17 @@ export function LeyaanaScreen() {
         onChange={(i) => setActiveTab(TABS[i].id)}
         pages={[
           <View key="verses" className="gap-4">
+            <ReminderPromptCard
+              tool="leyaana"
+              enabled={
+                leyaanaReminder.weeklyEnabled ||
+                leyaanaReminder.dailyEnabled ||
+                leyaanaReminder.monthlyEnabled
+              }
+              permissionDenied={reminderPermissionDenied}
+              onEnable={handleEnableLeyaanaReminder}
+            />
+
             {snapshot.dailyVerse ? (
               <PeriodVerseCard
                 badgeLabel={ar.dailyVerseBadge}

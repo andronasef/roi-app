@@ -21,8 +21,17 @@ import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import { db, deviceClock } from '../db/client';
+import { ReminderPromptCard } from '../notifications/ReminderPromptCard';
+import {
+  syncIntercessionReminderSchedule,
+  type DailyToolReminderSettings,
+} from '../notifications/scheduler';
 import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
+import {
+  getIntercessionReminderSettings,
+  setIntercessionReminderSettings,
+} from '../settings/tool-reminders';
 import {
   DeletePrayerDialog,
   IntercessionSettingsDialog,
@@ -113,11 +122,17 @@ export function IntercessionScreen() {
   const [deleteTarget, setDeleteTarget] = useState<PrayerWithStats | null>(
     null,
   );
+  const [reminder, setReminder] = useState<DailyToolReminderSettings>(() =>
+    getIntercessionReminderSettings(db),
+  );
+  const [reminderPermissionDenied, setReminderPermissionDenied] =
+    useState(false);
 
   const reload = useCallback(() => {
     setPrayers(listPrayersWithStats(db));
     const persistedDefault = getDefaultIntercessionSort(db);
     setDefaultSort(persistedDefault);
+    setReminder(getIntercessionReminderSettings(db));
   }, []);
 
   useFocusEffect(
@@ -239,6 +254,20 @@ export function IntercessionScreen() {
     });
   }, []);
 
+  const handleEnableReminder = useCallback(async () => {
+    const next: DailyToolReminderSettings = {
+      ...reminder,
+      enabled: true,
+    };
+    const res = await syncIntercessionReminderSchedule(next);
+    if (!res.ok) {
+      setReminderPermissionDenied(true);
+      return;
+    }
+    setReminderPermissionDenied(false);
+    setReminder(setIntercessionReminderSettings(db, deviceClock, next));
+  }, [reminder]);
+
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
       {/* Top Header Bar */}
@@ -309,6 +338,13 @@ export function IntercessionScreen() {
         onChange={(i) => setActiveTab(INTERCESSION_TABS[i].id)}
         pages={[
           <View key="prayers" className="gap-4">
+            <ReminderPromptCard
+              tool="intercession"
+              enabled={reminder.enabled}
+              permissionDenied={reminderPermissionDenied}
+              onEnable={handleEnableReminder}
+            />
+
             {/* Collapsible Search Bar */}
             {searchOpen ? (
               <TextInput
