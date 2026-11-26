@@ -1,11 +1,14 @@
-import { Bell } from 'lucide-react-native';
+import { Bell, Clock } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 
 import { ThemedSwitch } from '../../components/ThemedSwitch';
 import { Text } from '../../components/ui/text';
 import ar from '../../locales/ar.json';
 import { db, deviceClock } from '../db/client';
-import { formatArabicTime12h } from '../gratitude/ArabicPickers';
+import {
+  ArabicTimePickerModal,
+  formatArabicTime12h,
+} from '../gratitude/ArabicPickers';
 import { syncLeyaanaReminderSchedules } from '../notifications/scheduler';
 import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
@@ -16,19 +19,52 @@ import {
   type StoredLeyaanaReminderSettings,
 } from './tool-reminders';
 
-type ToggleKey = 'weeklyEnabled' | 'dailyEnabled' | 'monthlyEnabled';
+type ReminderPeriod = 'weekly' | 'daily' | 'monthly';
 
-const ROWS: readonly { key: ToggleKey; label: string; time?: true }[] = [
-  { key: 'weeklyEnabled', label: 'إشعار آية الأسبوع (السبت)', time: true },
-  { key: 'dailyEnabled', label: 'إشعار آية اليوم' },
-  { key: 'monthlyEnabled', label: 'إشعار آية الشهر' },
+interface LeyaanaReminderRowConfig {
+  id: ReminderPeriod;
+  enabledKey: 'weeklyEnabled' | 'dailyEnabled' | 'monthlyEnabled';
+  hourKey: 'weeklyHour' | 'dailyHour' | 'monthlyHour';
+  minuteKey: 'weeklyMinute' | 'dailyMinute' | 'monthlyMinute';
+  label: string;
+  timeLabel: string;
+}
+
+const REMINDER_ROWS: readonly LeyaanaReminderRowConfig[] = [
+  {
+    id: 'weekly',
+    enabledKey: 'weeklyEnabled',
+    hourKey: 'weeklyHour',
+    minuteKey: 'weeklyMinute',
+    label: 'إشعار آية الأسبوع (السبت)',
+    timeLabel: 'ميعاد إشعار الأسبوع',
+  },
+  {
+    id: 'daily',
+    enabledKey: 'dailyEnabled',
+    hourKey: 'dailyHour',
+    minuteKey: 'dailyMinute',
+    label: 'إشعار آية اليوم',
+    timeLabel: 'ميعاد إشعار اليوم',
+  },
+  {
+    id: 'monthly',
+    enabledKey: 'monthlyEnabled',
+    hourKey: 'monthlyHour',
+    minuteKey: 'monthlyMinute',
+    label: 'إشعار آية الشهر',
+    timeLabel: 'ميعاد إشعار الشهر',
+  },
 ];
 
-/** ليا أنا: weekly / daily / monthly verse notifications. */
+/** ليا أنا: weekly / daily / monthly verse notifications with configurable times. */
 export function LeyaanaSettings() {
   const { profile } = useProfile();
   const [settings, setSettings] = useState<StoredLeyaanaReminderSettings>(() =>
     getLeyaanaReminderSettings(db),
+  );
+  const [editingPeriod, setEditingPeriod] = useState<ReminderPeriod | null>(
+    null,
   );
   const [permissionDenied, setPermissionDenied] = useState(false);
 
@@ -48,40 +84,68 @@ export function LeyaanaSettings() {
     setSettings(setLeyaanaReminderSettings(db, deviceClock, next));
   }, []);
 
+  const activeConfig =
+    REMINDER_ROWS.find((row) => row.id === editingPeriod) ?? null;
+
   return (
-    <SettingsPage title={`إعدادات ${ar.leyaanaTitle}`}>
-      <SettingsGroup>
-        {ROWS.map(({ key, label, time }) => {
-          const enabled = settings[key];
-          const toggle = (value: boolean) =>
-            void apply({ ...settings, [key]: value });
-          return (
+    <SettingsPage
+      title={`إعدادات ${ar.leyaanaTitle}`}
+      overlays={
+        <ArabicTimePickerModal
+          open={activeConfig !== null}
+          onOpenChange={(open) => {
+            if (!open) {
+              setEditingPeriod(null);
+            }
+          }}
+          hour={activeConfig ? settings[activeConfig.hourKey] : 9}
+          minute={activeConfig ? settings[activeConfig.minuteKey] : 0}
+          title={activeConfig?.timeLabel}
+          onConfirm={(hour, minute) => {
+            if (!activeConfig) {
+              return;
+            }
+            void apply({
+              ...settings,
+              [activeConfig.hourKey]: hour,
+              [activeConfig.minuteKey]: minute,
+            });
+          }}
+        />
+      }
+    >
+      {REMINDER_ROWS.map((row) => {
+        const enabled = settings[row.enabledKey];
+        const toggle = (value: boolean) =>
+          void apply({ ...settings, [row.enabledKey]: value });
+        return (
+          <SettingsGroup key={row.id}>
             <SettingsRow
-              key={key}
               icon={Bell}
-              label={label}
-              value={
-                time && enabled
-                  ? formatArabicTime12h(
-                      settings.weeklyHour,
-                      settings.weeklyMinute,
-                    )
-                  : undefined
-              }
+              label={row.label}
               onPress={() => toggle(!enabled)}
               trailing={
                 <ThemedSwitch
                   value={enabled}
                   onValueChange={toggle}
                   accessibilityRole="switch"
-                  accessibilityLabel={label}
+                  accessibilityLabel={row.label}
                   accessibilityState={{ checked: enabled }}
                 />
               }
             />
-          );
-        })}
-      </SettingsGroup>
+            <SettingsRow
+              icon={Clock}
+              label={row.timeLabel}
+              value={formatArabicTime12h(
+                settings[row.hourKey],
+                settings[row.minuteKey],
+              )}
+              onPress={() => setEditingPeriod(row.id)}
+            />
+          </SettingsGroup>
+        );
+      })}
       {permissionDenied ? (
         <Text className="text-start text-sm text-destructive">
           {uiCopy('notificationDeniedError', profile.gender)}

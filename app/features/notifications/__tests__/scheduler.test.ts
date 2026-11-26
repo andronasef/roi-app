@@ -280,6 +280,60 @@ describe('per-tool notification scheduler', () => {
       expect(mocks.storedIds.get('leyaana_daily')).toBe('new-id-2');
       expect(mocks.storedIds.get('leyaana_monthly')).toBe('new-id-3');
     });
+
+    it('uses custom hour and minute for weekly, daily, and monthly triggers', async () => {
+      const result = await syncLeyaanaReminderSchedules({
+        weeklyEnabled: true,
+        weeklyHour: 18,
+        weeklyMinute: 30,
+        dailyEnabled: true,
+        dailyHour: 7,
+        dailyMinute: 15,
+        monthlyEnabled: true,
+        monthlyHour: 21,
+        monthlyMinute: 45,
+      });
+
+      expect(result).toEqual({ ok: true });
+      expect(mocks.scheduleNotificationAsync).toHaveBeenNthCalledWith(1, {
+        content: {
+          title: 'روعي',
+          body: 'آيتك الجديدة في ليا أنا مستنياك',
+        },
+        trigger: {
+          type: 'weekly',
+          weekday: 7,
+          hour: 18,
+          minute: 30,
+          channelId: GRATITUDE_CHANNEL_ID,
+        },
+      });
+      expect(mocks.scheduleNotificationAsync).toHaveBeenNthCalledWith(2, {
+        content: {
+          title: 'روعي',
+          body: 'آيتك الجديدة في ليا أنا مستنياك',
+        },
+        trigger: {
+          type: 'daily',
+          hour: 7,
+          minute: 15,
+          channelId: GRATITUDE_CHANNEL_ID,
+        },
+      });
+      expect(mocks.scheduleNotificationAsync).toHaveBeenNthCalledWith(3, {
+        content: {
+          title: 'روعي',
+          body: 'آيتك الجديدة في ليا أنا مستنياك',
+        },
+        trigger: {
+          type: 'monthly',
+          day: 1,
+          hour: 21,
+          minute: 45,
+          channelId: GRATITUDE_CHANNEL_ID,
+        },
+      });
+    });
   });
 
   describe('static generic copy guarantee (SET-04, T-06-03)', () => {
