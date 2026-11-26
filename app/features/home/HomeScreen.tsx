@@ -1,6 +1,6 @@
 import { localDateKey } from '@roi/shared';
 import { Link, useFocusEffect } from 'expo-router';
-import { Settings } from 'lucide-react-native';
+import { Pencil, Settings } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
@@ -277,11 +277,9 @@ export function HomeScreen() {
                 onPress={startEditing}
                 accessibilityRole="button"
                 accessibilityLabel={ar.homeEditAction}
-                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-3"
+                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card"
               >
-                <Text className="text-sm font-bold text-foreground">
-                  {ar.homeEditAction}
-                </Text>
+                <Icon as={Pencil} size={20} className="text-foreground" />
               </Pressable>
 
               <Link href={ROUTES.settings} asChild>
