@@ -98,7 +98,7 @@
 - [ ] **SET-03**: Local notifications fire for review, prayer, gratitude and the weekly verse
 - [ ] **SET-04**: Notification text is generic by default
 - [ ] **SET-05**: User can turn on a biometric app lock
-- [ ] **SET-06**: User can export all their data manually as a file
+- [x] **SET-06**: User can export all their data manually as a file
 
 ### Help & Teaching (HELP)
 
@@ -108,13 +108,13 @@
 
 ### Google Drive Sync (SYNC)
 
-- [ ] **SYNC-01**: After the first win, the app offers Google sign-in and a Drive permission with a plain explanation; the user can skip and re-offer it from Settings
-- [ ] **SYNC-02**: Data and recordings are saved only to the user's hidden `drive.appdata` folder
-- [ ] **SYNC-03**: Sync runs pull, merge, push on app open; an empty device never overwrites a backup
-- [ ] **SYNC-04**: Merge is per-record last-write-wins with tombstones; counters merge from event rows
-- [ ] **SYNC-05**: User can restore everything on a new device after signing in, with a preview first
-- [ ] **SYNC-06**: Background sync runs roughly daily as a best-effort bonus
-- [ ] **SYNC-07**: Nothing personal is ever sent to our servers
+- [x] **SYNC-01**: After the first win, the app offers Google sign-in and a Drive permission with a plain explanation; the user can skip and re-offer it from Settings
+- [x] **SYNC-02**: Data and recordings are saved only to the user's hidden `drive.appdata` folder
+- [x] **SYNC-03**: Sync runs pull, merge, push on app open; an empty device never overwrites a backup
+- [x] **SYNC-04**: Merge is per-record last-write-wins with tombstones; counters merge from event rows
+- [x] **SYNC-05**: User can restore everything on a new device after signing in, with a preview first
+- [x] **SYNC-06**: Background sync runs roughly daily as a best-effort bonus
+- [x] **SYNC-07**: Nothing personal is ever sent to our servers
 
 ### Backend (BE)
 
@@ -247,14 +247,14 @@
 | WDG-03 | Phase 6 | Pending |
 | WDG-04 | Phase 6 | Pending |
 | WDG-05 | Phase 6 | Pending |
-| SYNC-01 | Phase 7 | Pending |
-| SYNC-02 | Phase 7 | Pending |
-| SYNC-03 | Phase 7 | Pending |
-| SYNC-04 | Phase 7 | Pending |
-| SYNC-05 | Phase 7 | Pending |
-| SYNC-06 | Phase 7 | Pending |
-| SYNC-07 | Phase 7 | Pending |
-| SET-06 | Phase 7 | Pending |
+| SYNC-01 | Phase 7 | Complete |
+| SYNC-02 | Phase 7 | Complete |
+| SYNC-03 | Phase 7 | Complete |
+| SYNC-04 | Phase 7 | Complete |
+| SYNC-05 | Phase 7 | Complete |
+| SYNC-06 | Phase 7 | Complete |
+| SYNC-07 | Phase 7 | Complete |
+| SET-06 | Phase 7 | Complete |
 | HELP-01 | Phase 7 | Pending |
 | HELP-02 | Phase 7 | Pending |
 | HELP-03 | Phase 7 | Pending |
