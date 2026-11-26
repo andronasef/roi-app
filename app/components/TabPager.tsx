@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/immutability -- reanimated shared values */
 import { useEffect, useState, type ReactNode } from 'react';
 import {
+  Dimensions,
   InteractionManager,
   I18nManager,
   LayoutChangeEvent,
@@ -42,7 +43,10 @@ export function TabPager({
   onChange,
   pages,
 }: TabPagerProps) {
-  const [width, setWidth] = useState(0);
+  // Start from the window width (the pager is full width) so pages render on the
+  // first frame; onLayout corrects it if it differs. Starting at 0 rendered empty
+  // pages first and the content popped in a frame later (layout shift).
+  const [width, setWidth] = useState(() => Dimensions.get('window').width);
   const progress = useSharedValue(activeIndex);
   const startIndex = useSharedValue(activeIndex);
   const last = tabs.length - 1;

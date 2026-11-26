@@ -17,9 +17,8 @@ import {
   Star,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { InteractionManager, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
-import { Skeleton } from '../../components/Skeleton';
 import { TabPager } from '../../components/TabPager';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -368,7 +367,7 @@ function DailyArticleCard({
  * 4-tab ليا أنا screen (ME-01..ME-07, D-08..D-10, D-13):
  * الآيات (weekly + monthly + السجل) | أسماء الله | البركات | المفضلة
  */
-function LeyaanaContent() {
+export function LeyaanaScreen() {
   const { profile } = useProfile();
   const contentVersion = useContentVersion();
   const { colors } = useAppearance();
@@ -1039,36 +1038,6 @@ function LeyaanaContent() {
       />
 
       <CopiedToast visible={copiedVisible} />
-    </SafeAreaView>
-  );
-}
-
-/** Shows a shimmering skeleton while the screen slides in, then mounts the real content. */
-export function LeyaanaScreen() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const task = InteractionManager.runAfterInteractions(() => setReady(true));
-    return () => task.cancel();
-  }, []);
-  if (ready) return <LeyaanaContent />;
-  return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
-      <View className="flex-row items-center gap-2 px-6 py-4">
-        <BackButton />
-        <Text
-          accessibilityRole="header"
-          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-          className="text-start text-xl font-bold text-foreground"
-        >
-          {ar.leyaanaTitle}
-        </Text>
-      </View>
-      <Skeleton className="mx-6 h-11" />
-      <View className="gap-4 px-6 py-6">
-        <Skeleton className="h-40" />
-        <Skeleton className="h-40" />
-        <Skeleton className="h-32" />
-      </View>
     </SafeAreaView>
   );
 }
