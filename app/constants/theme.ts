@@ -49,9 +49,9 @@ export const FONT_FAMILIES = {
 export type ScriptureFontCandidate = keyof typeof FONT_FAMILIES.scripture;
 
 export const SCRIPTURE_FONT_OPTIONS = [
+  'plex',
   'amiri',
   'scheherazade',
-  'plex',
   'notoNaskh',
   'cairo',
   'tajawal',
@@ -59,7 +59,7 @@ export const SCRIPTURE_FONT_OPTIONS = [
   'markazi',
 ] as const;
 
-export const SCRIPTURE_FONT_DEFAULT: ScriptureFontCandidate = 'amiri';
+export const SCRIPTURE_FONT_DEFAULT: ScriptureFontCandidate = 'plex';
 
 export const SCRIPTURE_SIZES = [18, 20, 23, 27, 32] as const;
 

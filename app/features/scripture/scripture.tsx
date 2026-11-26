@@ -111,7 +111,7 @@ export function useScriptureSize(): ScriptureSizeContextValue {
   return ctx;
 }
 
-/** App-wide font (the chosen Amiri/Scheherazade); falls back to Amiri outside the provider. */
+/** App-wide font (the chosen Amiri/Scheherazade); falls back to the default (Plex) outside the provider. */
 export function useAppFont() {
   const ctx = useContext(ScriptureSizeContext);
   return FONT_FAMILIES.scripture[ctx?.fontCandidate ?? SCRIPTURE_FONT_DEFAULT];
