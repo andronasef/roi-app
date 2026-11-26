@@ -53,12 +53,14 @@ export const PRIVACY_POLICY_URL =
 const rawRateUrl = process.env.EXPO_PUBLIC_RATE_URL?.trim() ?? '';
 const rawShareUrl = process.env.EXPO_PUBLIC_SHARE_URL?.trim() ?? '';
 const rawSupportUrl = process.env.EXPO_PUBLIC_SUPPORT_URL?.trim() ?? '';
+const rawFeedbackUrl = process.env.EXPO_PUBLIC_FEEDBACK_URL?.trim() ?? '';
 
 export const SUPPORT_URLS = {
   whatsapp: 'https://wa.me/increasinglabs',
   rate: rawRateUrl || 'https://promote.increasinglabs.com/l/roi',
   share: rawShareUrl || 'https://promote.increasinglabs.com/l/roi',
   support: rawSupportUrl || 'https://forms.gle/DGKYCQwtfdtGcnTH6',
+  feedback: rawFeedbackUrl || 'https://userhq.increasinglabs.com/increasing-labs/roi',
 } as const;
 
 export const SPIKE_WIDGET_URL = `${SCHEME}://spike?from=widget`;

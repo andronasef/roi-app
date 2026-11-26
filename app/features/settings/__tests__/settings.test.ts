@@ -7,14 +7,26 @@ vi.mock('expo-linking', () => ({
   openURL: vi.fn(async () => true),
 }));
 
+vi.mock('expo-store-review', () => ({
+  isAvailableAsync: vi.fn(async () => true),
+  requestReview: vi.fn(async () => undefined),
+  storeUrl: vi.fn(() => null),
+}));
+
+vi.mock('react-native', () => ({
+  Platform: { OS: 'ios' },
+}));
+
 import { SUPPORT_URLS } from '../../../constants/app';
 import ar from '../../../locales/ar.json';
 import {
   buildShareMessage,
   formatAppVersionLabel,
   openSupportUrl,
+  requestAppReview,
   validateSettingsProfile,
   type LinkingAdapter,
+  type StoreReviewAdapter,
 } from '../support';
 
 describe('settings support helpers', () => {
@@ -131,13 +143,80 @@ describe('settings support helpers', () => {
     expect(screenSource).toContain('signInWithGoogleDriveScope');
     expect(screenSource).toContain('Share.share');
     expect(screenSource).toContain('openSupportUrl');
+    expect(screenSource).toContain('requestAppReview');
     expect(screenSource).toContain('formatAppVersionLabel');
     expect(screenSource).toContain('SUPPORT_URLS.rate');
-    expect(screenSource).toContain('SUPPORT_URLS.support');
+    expect(screenSource).toContain('SUPPORT_URLS.feedback');
     expect(screenSource).toContain('SUPPORT_URLS.whatsapp');
 
     // Privacy invariant (T-04-10): never pass user name, gender, or Google email to telemetry
     expect(screenSource).not.toMatch(/track\s*\([^)]*(name|gender|email)/i);
     expect(screenSource).not.toMatch(/reportError\s*\([^)]*(name|gender|email)/i);
+  });
+
+  it('triggers in-app store review on iOS and Android, and falls back to platform store URL when unavailable', async () => {
+    const iosStoreReview: StoreReviewAdapter = {
+      isAvailableAsync: vi.fn(async () => true),
+      requestReview: vi.fn(async () => undefined),
+      storeUrl: vi.fn(() => null),
+    };
+    const linkingSpy: LinkingAdapter = {
+      canOpenURL: vi.fn(async () => true),
+      openURL: vi.fn(async () => true),
+    };
+
+    const iosResult = await requestAppReview({
+      platform: 'ios',
+      storeReview: iosStoreReview,
+      linkingAdapter: linkingSpy,
+    });
+    expect(iosResult).toEqual({ ok: true, method: 'in_app', platform: 'ios' });
+    expect(iosStoreReview.requestReview).toHaveBeenCalledTimes(1);
+    expect(linkingSpy.openURL).not.toHaveBeenCalled();
+
+    const androidStoreReview: StoreReviewAdapter = {
+      isAvailableAsync: vi.fn(async () => true),
+      requestReview: vi.fn(async () => undefined),
+      storeUrl: vi.fn(() => null),
+    };
+    const androidResult = await requestAppReview({
+      platform: 'android',
+      storeReview: androidStoreReview,
+      linkingAdapter: linkingSpy,
+    });
+    expect(androidResult).toEqual({ ok: true, method: 'in_app', platform: 'android' });
+    expect(androidStoreReview.requestReview).toHaveBeenCalledTimes(1);
+
+    // Unavailable in-app review falls back to Android Play Store URL on Android
+    const unavailableAndroid: StoreReviewAdapter = {
+      isAvailableAsync: vi.fn(async () => false),
+      requestReview: vi.fn(async () => undefined),
+      storeUrl: vi.fn(() => null),
+    };
+    const androidFallback = await requestAppReview({
+      platform: 'android',
+      storeReview: unavailableAndroid,
+      linkingAdapter: linkingSpy,
+    });
+    expect(androidFallback).toEqual({ ok: true, method: 'store_url', platform: 'android' });
+    expect(linkingSpy.openURL).toHaveBeenLastCalledWith(
+      'https://play.google.com/store/apps/details?id=com.increasinglabs.roi',
+    );
+
+    // Unavailable in-app review falls back to iOS App Store / rate URL on iOS
+    const unavailableIos: StoreReviewAdapter = {
+      isAvailableAsync: vi.fn(async () => false),
+      requestReview: vi.fn(async () => undefined),
+      storeUrl: vi.fn(() => 'https://apps.apple.com/app/id123456789'),
+    };
+    const iosFallback = await requestAppReview({
+      platform: 'ios',
+      storeReview: unavailableIos,
+      linkingAdapter: linkingSpy,
+    });
+    expect(iosFallback).toEqual({ ok: true, method: 'store_url', platform: 'ios' });
+    expect(linkingSpy.openURL).toHaveBeenLastCalledWith(
+      'https://apps.apple.com/app/id123456789',
+    );
   });
 });

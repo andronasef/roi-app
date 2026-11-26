@@ -3,9 +3,9 @@ import { useFocusEffect } from 'expo-router';
 import {
   ExternalLink,
   Heart,
-  HelpCircle,
   Lock,
   MessageCircle,
+  MessageSquarePlus,
   Palette,
   Share2,
   ShieldCheck,
@@ -38,6 +38,7 @@ import {
   buildShareMessage,
   formatAppVersionLabel,
   openSupportUrl,
+  requestAppReview,
 } from './support';
 import {
   getLeyaanaReminderSettings,
@@ -103,28 +104,36 @@ export function SettingsScreen() {
     }, [refreshProfile]),
   );
 
-  // url null = share sheet; otherwise open the external link.
-  const runSupportAction = useCallback(async (url: string | null) => {
-    if (supportActionLockRef.current) {
-      return;
-    }
-    supportActionLockRef.current = true;
-    setIsRunningSupportAction(true);
-    setSupportNotice(null);
-
-    try {
-      if (url === null) {
-        await Share.share({ message: buildShareMessage(SUPPORT_URLS.share) });
-      } else if (!(await openSupportUrl(url)).ok) {
-        setSupportNotice('تعذر فتح الرابط دلوقتي — تأكد من الاتصال وحاول تاني');
+  // 'share' = share sheet; 'rate' = native in-app review (with platform store fallback); otherwise external URL.
+  const runSupportAction = useCallback(
+    async (action: { type: 'share' } | { type: 'rate' } | { type: 'url'; url: string }) => {
+      if (supportActionLockRef.current) {
+        return;
       }
-    } catch {
-      setSupportNotice('تعذر فتح نافذة المشاركة دلوقتي — جرّب تاني بعد شوية');
-    } finally {
-      supportActionLockRef.current = false;
-      setIsRunningSupportAction(false);
-    }
-  }, []);
+      supportActionLockRef.current = true;
+      setIsRunningSupportAction(true);
+      setSupportNotice(null);
+
+      try {
+        if (action.type === 'share') {
+          await Share.share({ message: buildShareMessage(SUPPORT_URLS.share) });
+        } else if (action.type === 'rate') {
+          const result = await requestAppReview({ fallbackRateUrl: SUPPORT_URLS.rate });
+          if (!result.ok) {
+            setSupportNotice('تعذر فتح صفحة التقييم دلوقتي — تأكد من الاتصال وحاول تاني');
+          }
+        } else if (!(await openSupportUrl(action.url)).ok) {
+          setSupportNotice('تعذر فتح الرابط دلوقتي — تأكد من الاتصال وحاول تاني');
+        }
+      } catch {
+        setSupportNotice('تعذر فتح نافذة المشاركة دلوقتي — جرّب تاني بعد شوية');
+      } finally {
+        supportActionLockRef.current = false;
+        setIsRunningSupportAction(false);
+      }
+    },
+    [],
+  );
 
   const appVersionLabel = formatAppVersionLabel(
     Constants.expoConfig?.version ?? '0.1.0',
@@ -144,31 +153,36 @@ export function SettingsScreen() {
       id: 'share',
       label: uiCopy('settingsShareCta', profile.gender),
       icon: Share2,
-      url: null,
+      action: { type: 'share' } as const,
+      external: false,
     },
     {
       id: 'rate',
       label: uiCopy('settingsRateCta', profile.gender),
       icon: Heart,
-      url: SUPPORT_URLS.rate,
+      action: { type: 'rate' } as const,
+      external: false,
     },
     {
-      id: 'help',
-      label: uiCopy('settingsHelpCta', profile.gender),
-      icon: HelpCircle,
-      url: SUPPORT_URLS.support,
+      id: 'feedback',
+      label: uiCopy('settingsFeedbackCta', profile.gender),
+      icon: MessageSquarePlus,
+      action: { type: 'url', url: SUPPORT_URLS.feedback } as const,
+      external: true,
     },
     {
       id: 'whatsapp',
       label: ar.settingsWhatsapp,
       icon: MessageCircle,
-      url: SUPPORT_URLS.whatsapp,
+      action: { type: 'url', url: SUPPORT_URLS.whatsapp } as const,
+      external: true,
     },
     {
       id: 'privacy',
       label: 'سياسة الخصوصية',
       icon: ShieldCheck,
-      url: PRIVACY_POLICY_URL,
+      action: { type: 'url', url: PRIVACY_POLICY_URL } as const,
+      external: true,
     },
   ] as const;
 
@@ -225,14 +239,16 @@ export function SettingsScreen() {
             key={row.id}
             icon={row.icon}
             label={row.label}
-            onPress={() => void runSupportAction(row.url)}
+            onPress={() => void runSupportAction(row.action)}
             disabled={isRunningSupportAction}
             trailing={
-              <Icon
-                as={ExternalLink}
-                size={16}
-                className="text-muted-foreground"
-              />
+              row.external ? (
+                <Icon
+                  as={ExternalLink}
+                  size={16}
+                  className="text-muted-foreground"
+                />
+              ) : null
             }
           />
         ))}

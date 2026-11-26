@@ -46,6 +46,7 @@
     },
     "android": {
       "package": "com.increasinglabs.roi",
+      "playStoreUrl": "https://play.google.com/store/apps/details?id=com.increasinglabs.roi",
       "googleServicesFile": "./google-services.json",
       "allowBackup": false,
       "adaptiveIcon": {

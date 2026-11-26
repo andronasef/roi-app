@@ -148,6 +148,10 @@ export const UI_COPY = {
     male: "اطلب مساعدة",
     female: "اطلبي مساعدة",
   },
+  settingsFeedbackCta: {
+    male: "بلّغ عن مشكلة أو اطلب ميزة جديدة",
+    female: "بلّغي عن مشكلة أو اطلبي ميزة جديدة",
+  },
   intercessionEmptyBody: {
     male: "أضف أول صلاة أو شخص بتصلي عشانه من زر أضف صلاة فوق عشان روعي يفتكر معاك",
     female:
