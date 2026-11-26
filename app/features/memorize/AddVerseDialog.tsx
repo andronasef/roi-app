@@ -371,7 +371,10 @@ export function AddVerseDialog({
                           style={COMPACT_VERSE}
                           className="text-start"
                         >
-                          {item.text}
+                          {personalize(
+                            { text: item.text, textFemale: item.textFemale },
+                            profile,
+                          )}
                         </Scripture>
                       </Pressable>
                     ))}
