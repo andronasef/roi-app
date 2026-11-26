@@ -10,6 +10,14 @@ import {
   ScrollView,
   View,
 } from 'react-native';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeOutDown,
+  FadeOutUp,
+  LinearTransition,
+  ReduceMotion,
+} from 'react-native-reanimated';
 import { SafeAreaView } from '@/components/SafeAreaView';
 
 import { Icon } from '../../components/ui/icon';
@@ -291,7 +299,11 @@ export function HomeScreen() {
         </View>
 
         {!introDismissed ? (
-          <View className="gap-4 rounded-2xl border border-border bg-card p-4">
+          <Animated.View
+            entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)}
+            exiting={FadeOutUp.duration(180).reduceMotion(ReduceMotion.System)}
+            className="gap-4 rounded-2xl border border-border bg-card p-4"
+          >
             <Text
               accessibilityRole="header"
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
@@ -312,9 +324,12 @@ export function HomeScreen() {
                 {uiCopy('homeIntroDismiss', profile.gender)}
               </Text>
             </Pressable>
-          </View>
+          </Animated.View>
         ) : null}
 
+        <Animated.View
+          layout={LinearTransition.duration(220).reduceMotion(ReduceMotion.System)}
+        >
         {draft ? (
           <View className="gap-3">
             {editError ? (
@@ -365,6 +380,7 @@ export function HomeScreen() {
               })}
           </View>
         )}
+        </Animated.View>
 
         {DEV_TOOLS_ENABLED ? (
           <View className="mt-2 flex-row flex-wrap justify-center gap-3">
@@ -392,14 +408,16 @@ export function HomeScreen() {
         ) : null}
       </ScrollView>
       {exitPromptVisible ? (
-        <View
+        <Animated.View
+          entering={FadeInDown.duration(180).reduceMotion(ReduceMotion.System)}
+          exiting={FadeOutDown.duration(160).reduceMotion(ReduceMotion.System)}
           pointerEvents="none"
           className="absolute bottom-6 self-center rounded-full bg-primary px-6 py-3 shadow-md"
         >
           <Text className="text-sm font-bold text-primary-foreground">
             {ar.homeBackExitHint}
           </Text>
-        </View>
+        </Animated.View>
       ) : null}
     </SafeAreaView>
   );

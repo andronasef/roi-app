@@ -1,6 +1,11 @@
 import { Bell } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  FadeOutUp,
+  ReduceMotion,
+} from 'react-native-reanimated';
 
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
@@ -64,7 +69,11 @@ export function ReminderPromptCard({
   };
 
   return (
-    <View className="gap-3 rounded-2xl border border-border bg-card p-4">
+    <Animated.View
+      entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)}
+      exiting={FadeOutUp.duration(180).reduceMotion(ReduceMotion.System)}
+      className="gap-3 rounded-2xl border border-border bg-card p-4"
+    >
       <View className="flex-row items-center gap-2">
         <Icon as={Bell} size={18} className="text-accent" />
         <Text className="flex-1 text-start text-base font-bold text-foreground">
@@ -107,6 +116,6 @@ export function ReminderPromptCard({
           </Text>
         </Pressable>
       </View>
-    </View>
+    </Animated.View>
   );
 }

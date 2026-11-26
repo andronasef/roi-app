@@ -26,6 +26,11 @@ import {
   useState,
 } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import Animated, {
+  FadeInDown,
+  FadeOutDown,
+  ReduceMotion,
+} from 'react-native-reanimated';
 
 import { TabPager } from '../../components/TabPager';
 import { SafeAreaView } from '@/components/SafeAreaView';
@@ -177,14 +182,16 @@ export function CopiedToast({ visible }: { visible: boolean }) {
     return null;
   }
   return (
-    <View
+    <Animated.View
+      entering={FadeInDown.duration(180).reduceMotion(ReduceMotion.System)}
+      exiting={FadeOutDown.duration(160).reduceMotion(ReduceMotion.System)}
       pointerEvents="none"
       className="absolute bottom-6 self-center rounded-full bg-primary px-6 py-3 shadow-md"
     >
       <Text className="text-sm font-bold text-primary-foreground">
         {ar.copiedToast}
       </Text>
-    </View>
+    </Animated.View>
   );
 }
 
