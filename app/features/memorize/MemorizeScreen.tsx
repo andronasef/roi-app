@@ -4,7 +4,6 @@ import {
   Flame,
   Headphones,
   Mic,
-  Minus,
   MoreVertical,
   Plus,
   Settings,
@@ -14,7 +13,6 @@ import { FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { SafeAreaView } from '@/components/SafeAreaView';
 import { BackButton } from '../../components/BackButton';
-import { ThemedSwitch } from '../../components/ThemedSwitch';
 import {
   Dialog,
   DialogContent,
@@ -28,10 +26,6 @@ import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import { db, deviceClock } from '../db/client';
-import {
-  ArabicTimePickerModal,
-  formatArabicTime12h,
-} from '../gratitude/ArabicPickers';
 import { ReminderPromptCard } from '../notifications/ReminderPromptCard';
 import { syncMemorizeReminderSchedule } from '../notifications/scheduler';
 import { useProfile } from '../profile/context';
@@ -85,11 +79,7 @@ export function MemorizeScreen() {
 
   const [addOpen, setAddOpen] = useState(false);
   const [editingVerse, setEditingVerse] = useState<MemVerseItem | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [timePickerOpen, setTimePickerOpen] = useState(false);
   const [promptPermissionDenied, setPromptPermissionDenied] = useState(false);
-  const [settingsPermissionDenied, setSettingsPermissionDenied] =
-    useState(false);
   const [menuTarget, setMenuTarget] = useState<MemVerseItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MemVerseItem | null>(null);
 
@@ -137,81 +127,21 @@ export function MemorizeScreen() {
     [items, searchQuery, activeFilter],
   );
 
-  const applyReminderSettings = useCallback(
-    async (
-      next: MemorizeToolSettings,
-      source: 'prompt' | 'settings',
-    ): Promise<boolean> => {
-      const syncResult = await syncMemorizeReminderSchedule({
-        enabled: next.reminderEnabled,
-        hour: next.reminderHour,
-        minute: next.reminderMinute,
-      });
-      if (!syncResult.ok) {
-        const reverted = { ...next, reminderEnabled: false };
-        setMemorizeToolSettings(db, deviceClock, reverted);
-        setSettings(reverted);
-        if (source === 'prompt') {
-          setPromptPermissionDenied(true);
-        } else {
-          setSettingsPermissionDenied(true);
-        }
-        return false;
-      }
-      const saved = setMemorizeToolSettings(db, deviceClock, next);
-      setSettings(saved);
-      if (source === 'prompt') {
-        setPromptPermissionDenied(false);
-      } else {
-        setSettingsPermissionDenied(false);
-      }
-      return true;
-    },
-    [],
-  );
-
+  // The prompt card only turns the reminder on; the rest lives on the settings page.
   const handleEnableFromPrompt = useCallback(async () => {
-    await applyReminderSettings(
-      { ...settings, reminderEnabled: true },
-      'prompt',
-    );
-  }, [applyReminderSettings, settings]);
-
-  const handleToggleReminderInSettings = useCallback(
-    async (enabled: boolean) => {
-      await applyReminderSettings(
-        { ...settings, reminderEnabled: enabled },
-        'settings',
-      );
-    },
-    [applyReminderSettings, settings],
-  );
-
-  const handleConfirmTime = useCallback(
-    async (hour: number, minute: number) => {
-      await applyReminderSettings(
-        { ...settings, reminderHour: hour, reminderMinute: minute },
-        'settings',
-      );
-    },
-    [applyReminderSettings, settings],
-  );
-
-  const handleStepDailyCap = useCallback(
-    (delta: number) => {
-      const nextCap = Math.max(1, Math.min(20, settings.dailyNewCap + delta));
-      if (nextCap === settings.dailyNewCap) {
-        return;
-      }
-      const saved = setMemorizeToolSettings(db, deviceClock, {
-        ...settings,
-        dailyNewCap: nextCap,
-      });
-      setSettings(saved);
-      void reload();
-    },
-    [reload, settings],
-  );
+    const next = { ...settings, reminderEnabled: true };
+    const syncResult = await syncMemorizeReminderSchedule({
+      enabled: true,
+      hour: next.reminderHour,
+      minute: next.reminderMinute,
+    });
+    if (!syncResult.ok) {
+      setPromptPermissionDenied(true);
+      return;
+    }
+    setPromptPermissionDenied(false);
+    setSettings(setMemorizeToolSettings(db, deviceClock, next));
+  }, [settings]);
 
   const handleToggleManualMemorized = useCallback(
     async (item: MemVerseItem) => {
@@ -416,7 +346,7 @@ export function MemorizeScreen() {
             <Icon as={Headphones} size={20} className="text-foreground" />
           </Pressable>
           <Pressable
-            onPress={() => setSettingsOpen(true)}
+            onPress={() => router.push(ROUTES.settingsMemorize)}
             accessibilityRole="button"
             accessibilityLabel="إعدادات حفظ الآيات"
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
@@ -553,89 +483,6 @@ export function MemorizeScreen() {
         existingLibraryVerseIds={existingLibraryVerseIds}
         editingVerse={editingVerse}
         onSaved={() => void reload()}
-      />
-
-      {/* Memorize Settings Dialog */}
-      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="text-start">إعدادات حفظ الآيات</DialogTitle>
-          </DialogHeader>
-
-          <View className="gap-4">
-            <View className="flex-row items-center justify-between gap-4 rounded-xl border border-border bg-card p-3">
-              <Text className="flex-1 text-start text-base font-bold text-foreground">
-                تذكير مراجعة الآيات
-              </Text>
-              <ThemedSwitch
-                value={settings.reminderEnabled}
-                onValueChange={(val) =>
-                  void handleToggleReminderInSettings(val)
-                }
-                accessibilityLabel="تذكير مراجعة الآيات"
-              />
-            </View>
-
-            {settingsPermissionDenied ? (
-              <Text className="text-start text-sm text-destructive">
-                {uiCopy('notificationDeniedError', profile.gender)}
-              </Text>
-            ) : null}
-
-            <Pressable
-              onPress={() => setTimePickerOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel="ميعاد المراجعة"
-              className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-border bg-card p-3"
-            >
-              <Text className="text-start text-base font-bold text-foreground">
-                ميعاد المراجعة
-              </Text>
-              <Text className="text-sm font-bold text-accent">
-                {formatArabicTime12h(
-                  settings.reminderHour,
-                  settings.reminderMinute,
-                )}
-              </Text>
-            </Pressable>
-
-            <View className="flex-row items-center justify-between gap-2 rounded-xl border border-border bg-card p-3">
-              <Text className="flex-1 text-start text-base font-bold text-foreground">
-                حد الآيات الجديدة يومياً
-              </Text>
-              <View className="flex-row items-center gap-2">
-                <Pressable
-                  onPress={() => handleStepDailyCap(-1)}
-                  accessibilityRole="button"
-                  accessibilityLabel="تقليل حد الآيات الجديدة"
-                  className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-muted"
-                >
-                  <Icon as={Minus} size={18} className="text-foreground" />
-                </Pressable>
-                <Text className="min-w-[28px] text-center text-base font-bold text-foreground">
-                  {toArabicDigits(settings.dailyNewCap)}
-                </Text>
-                <Pressable
-                  onPress={() => handleStepDailyCap(1)}
-                  accessibilityRole="button"
-                  accessibilityLabel="زيادة حد الآيات الجديدة"
-                  className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-muted"
-                >
-                  <Icon as={Plus} size={18} className="text-foreground" />
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        </DialogContent>
-      </Dialog>
-
-      <ArabicTimePickerModal
-        open={timePickerOpen}
-        onOpenChange={setTimePickerOpen}
-        hour={settings.reminderHour}
-        minute={settings.reminderMinute}
-        title="ميعاد المراجعة"
-        onConfirm={(hour, minute) => void handleConfirmTime(hour, minute)}
       />
 
       {/* Verse Overflow Menu Dialog */}

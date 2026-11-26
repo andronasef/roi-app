@@ -1,5 +1,5 @@
 import { formatArabicDate, hasMeaningfulText, localDateKey } from '@roi/shared';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { CalendarPlus, Maximize2, Plus, Settings } from 'lucide-react-native';
 import {
   useCallback,
@@ -19,31 +19,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../components/ui/dialog';
-import { ThemedSwitch } from '../../components/ThemedSwitch';
 import { BackButton } from '../../components/BackButton';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
+import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import { db, deviceClock } from '../db/client';
-import { syncGratitudeReminderSchedule } from '../notifications/scheduler';
 import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
-import {
-  ArabicDatePickerModal,
-  ArabicTimePickerModal,
-  formatArabicTime12h,
-} from './ArabicPickers';
+import { ArabicDatePickerModal } from './ArabicPickers';
 import { ExpandableGratitudeEditor } from './ExpandableGratitudeEditor';
-import {
-  appendGratitudeLine,
-  groupGratitudeByMonth,
-  type GratitudeReminderSettings,
-} from './models';
+import { appendGratitudeLine, groupGratitudeByMonth } from './models';
 import {
   getGratitudeLineByDate,
-  getGratitudeReminderSettings,
   listLiveGratitude,
-  setGratitudeReminderSettings,
   upsertGratitudeLine,
 } from './repository';
 
@@ -67,6 +56,7 @@ function yesterdayKey(nowMs: number): string {
  */
 export function GratitudeScreen() {
   const { profile } = useProfile();
+  const router = useRouter();
   const { prefill } = useLocalSearchParams<{ prefill?: string }>();
 
   const todayKey = localDateKey(new Date(deviceClock.now()));
@@ -87,14 +77,6 @@ export function GratitudeScreen() {
   const [editDate, setEditDate] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
-
-  // Reminder dialog state.
-  const [reminder, setReminder] = useState<GratitudeReminderSettings>(() =>
-    getGratitudeReminderSettings(db),
-  );
-  const [reminderOpen, setReminderOpen] = useState(false);
-  const [timeOpen, setTimeOpen] = useState(false);
-  const [permissionDenied, setPermissionDenied] = useState(false);
 
   const reloadRows = useCallback(() => setRows(listLiveGratitude(db)), []);
 
@@ -132,7 +114,6 @@ export function GratitudeScreen() {
   useFocusEffect(
     useCallback(() => {
       reloadRows();
-      setReminder(getGratitudeReminderSettings(db));
     }, [reloadRows]),
   );
 
@@ -174,18 +155,6 @@ export function GratitudeScreen() {
     reloadRows();
   };
 
-  const applyReminder = async (next: GratitudeReminderSettings) => {
-    const result = await syncGratitudeReminderSchedule(next);
-    if (!result.ok) {
-      // D-12: OS permission refused, keep the switch off and explain how to fix it.
-      setPermissionDenied(true);
-      next = { ...next, enabled: false };
-    } else {
-      setPermissionDenied(false);
-    }
-    setReminder(setGratitudeReminderSettings(db, deviceClock, next));
-  };
-
   const groups = groupGratitudeByMonth(rows, todayKey);
   const todayLabel = formatArabicDate(parseDateKey(todayKey));
   const editLabel = editDate ? formatArabicDate(parseDateKey(editDate)) : '';
@@ -218,7 +187,7 @@ export function GratitudeScreen() {
               <Icon as={CalendarPlus} size={18} className="text-foreground" />
             </Pressable>
             <Pressable
-              onPress={() => setReminderOpen(true)}
+              onPress={() => router.push(ROUTES.settingsGratitude)}
               accessibilityRole="button"
               accessibilityLabel="إعدادات دفتر الشكر"
               className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
@@ -441,57 +410,6 @@ export function GratitudeScreen() {
         </DialogContent>
       </Dialog>
 
-      {/* Nightly reminder dialog (D-11, D-12) */}
-      <Dialog open={reminderOpen} onOpenChange={setReminderOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
-              إعدادات دفتر الشكر
-            </DialogTitle>
-          </DialogHeader>
-          <View className="min-h-[44px] flex-row items-center justify-between gap-4">
-            <Text className="flex-1 text-start text-base text-foreground">
-              تذكير دفتر الشكر بالليل
-            </Text>
-            <ThemedSwitch
-              value={reminder.enabled}
-              onValueChange={(enabled) =>
-                void applyReminder({ ...reminder, enabled })
-              }
-              accessibilityRole="switch"
-              accessibilityLabel="تذكير دفتر الشكر بالليل"
-              accessibilityState={{ checked: reminder.enabled }}
-              className="min-h-[44px] min-w-[44px]"
-            />
-          </View>
-          <Pressable
-            onPress={() => setTimeOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel="ميعاد التذكير"
-            className="min-h-[44px] justify-center rounded-xl border border-border px-4 py-2"
-          >
-            <Text className="text-start text-base text-foreground">
-              ميعاد التذكير:{' '}
-              {formatArabicTime12h(reminder.hour, reminder.minute)}
-            </Text>
-          </Pressable>
-          {permissionDenied ? (
-            <Text className="text-start text-sm text-destructive">
-              {uiCopy('notificationDeniedError', profile.gender)}
-            </Text>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-
-      <ArabicTimePickerModal
-        open={timeOpen}
-        onOpenChange={setTimeOpen}
-        hour={reminder.hour}
-        minute={reminder.minute}
-        onConfirm={(hour, minute) =>
-          void applyReminder({ ...reminder, hour, minute })
-        }
-      />
     </View>
   );
 }

@@ -1,37 +1,84 @@
-import { ArrowDownUp } from 'lucide-react-native';
+import { ArrowDownUp, Bell, Clock } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 
+import { ThemedSwitch } from '../../components/ThemedSwitch';
+import { Text } from '../../components/ui/text';
 import ar from '../../locales/ar.json';
 import { db, deviceClock } from '../db/client';
+import {
+  ArabicTimePickerModal,
+  formatArabicTime12h,
+} from '../gratitude/ArabicPickers';
 import { PrayerSortDialog } from '../intercession/IntercessionDialogs';
 import { PRAYER_SORTS, type PrayerSort } from '../intercession/models';
 import {
   getDefaultIntercessionSort,
   setDefaultIntercessionSort,
 } from '../intercession/repository';
+import {
+  syncIntercessionReminderSchedule,
+  type DailyToolReminderSettings,
+} from '../notifications/scheduler';
+import { useProfile } from '../profile/context';
+import { uiCopy } from '../profile/ui-copy';
 import { SettingsGroup, SettingsPage, SettingsRow } from './SettingsLayout';
+import {
+  getIntercessionReminderSettings,
+  setIntercessionReminderSettings,
+} from './tool-reminders';
 
-/** تشفع: default prayer sort (kept in sync with the in-tool gear sheet, D-11). */
+/** تشفع: default prayer sort and the daily prayer reminder. */
 export function IntercessionSettings() {
+  const { profile } = useProfile();
   const [defaultSort, setDefaultSort] = useState<PrayerSort>(() =>
     getDefaultIntercessionSort(db),
   );
+  const [reminder, setReminder] = useState<DailyToolReminderSettings>(() =>
+    getIntercessionReminderSettings(db),
+  );
   const [sortOpen, setSortOpen] = useState(false);
+  const [timeOpen, setTimeOpen] = useState(false);
+  const [permissionDenied, setPermissionDenied] = useState(false);
 
   const handleChangeSort = useCallback((sort: PrayerSort) => {
     setDefaultSort(setDefaultIntercessionSort(db, deviceClock, sort));
   }, []);
 
+  const applyReminder = useCallback(async (next: DailyToolReminderSettings) => {
+    const result = await syncIntercessionReminderSchedule(next);
+    if (!result.ok) {
+      setPermissionDenied(true);
+      next = { ...next, enabled: false };
+    } else {
+      setPermissionDenied(false);
+    }
+    setReminder(setIntercessionReminderSettings(db, deviceClock, next));
+  }, []);
+
+  const toggle = (enabled: boolean) => void applyReminder({ ...reminder, enabled });
+
   return (
     <SettingsPage
       title="تشفع"
       overlays={
-        <PrayerSortDialog
-          open={sortOpen}
-          onOpenChange={setSortOpen}
-          selectedSort={defaultSort}
-          onSelectSort={handleChangeSort}
-        />
+        <>
+          <PrayerSortDialog
+            open={sortOpen}
+            onOpenChange={setSortOpen}
+            selectedSort={defaultSort}
+            onSelectSort={handleChangeSort}
+          />
+          <ArabicTimePickerModal
+            open={timeOpen}
+            onOpenChange={setTimeOpen}
+            hour={reminder.hour}
+            minute={reminder.minute}
+            title="ميعاد صلاة تشفع"
+            onConfirm={(hour, minute) =>
+              void applyReminder({ ...reminder, hour, minute })
+            }
+          />
+        </>
       }
     >
       <SettingsGroup>
@@ -42,6 +89,34 @@ export function IntercessionSettings() {
           onPress={() => setSortOpen(true)}
         />
       </SettingsGroup>
+
+      <SettingsGroup>
+        <SettingsRow
+          icon={Bell}
+          label="تذكير تشفع اليومي"
+          onPress={() => toggle(!reminder.enabled)}
+          trailing={
+            <ThemedSwitch
+              value={reminder.enabled}
+              onValueChange={toggle}
+              accessibilityRole="switch"
+              accessibilityLabel="تذكير تشفع اليومي"
+              accessibilityState={{ checked: reminder.enabled }}
+            />
+          }
+        />
+        <SettingsRow
+          icon={Clock}
+          label="ميعاد صلاة تشفع"
+          value={formatArabicTime12h(reminder.hour, reminder.minute)}
+          onPress={() => setTimeOpen(true)}
+        />
+      </SettingsGroup>
+      {permissionDenied ? (
+        <Text className="text-start text-sm text-destructive">
+          {uiCopy('notificationDeniedError', profile.gender)}
+        </Text>
+      ) : null}
     </SettingsPage>
   );
 }

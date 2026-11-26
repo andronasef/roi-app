@@ -112,6 +112,8 @@ describe('settings support helpers', () => {
       'AccountSettings',
       'AppearanceSettings',
       'ReadingSettings',
+      'LeyaanaSettings',
+      'MemorizeSettings',
       'IntercessionSettings',
       'GratitudeSettings',
     ]

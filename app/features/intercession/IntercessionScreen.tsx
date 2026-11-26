@@ -9,7 +9,7 @@ import {
   Search,
   Settings,
 } from 'lucide-react-native';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { TabPager } from '../../components/TabPager';
@@ -34,7 +34,6 @@ import {
 } from '../settings/tool-reminders';
 import {
   DeletePrayerDialog,
-  IntercessionSettingsDialog,
   MarkAnsweredDialog,
   PrayerFormDialog,
   PrayerMenuDialog,
@@ -58,7 +57,6 @@ import {
   listPrayersWithStats,
   logPrayerWithNote,
   markPrayerAnswered,
-  setDefaultIntercessionSort,
   togglePinPrayer,
   updatePrayer,
 } from './repository';
@@ -95,9 +93,8 @@ export function IntercessionScreen() {
   const [prayers, setPrayers] = useState<PrayerWithStats[]>(() =>
     listPrayersWithStats(db),
   );
-  const [defaultSort, setDefaultSort] = useState<PrayerSort>(() =>
-    getDefaultIntercessionSort(db),
-  );
+  // The default sort is edited on the settings page; adopt it when it changes there.
+  const defaultSortRef = useRef<PrayerSort>(getDefaultIntercessionSort(db));
   const [activeSort, setActiveSort] = useState<PrayerSort>(() =>
     getDefaultIntercessionSort(db),
   );
@@ -114,7 +111,6 @@ export function IntercessionScreen() {
     null,
   );
   const [sortOpen, setSortOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [menuTarget, setMenuTarget] = useState<PrayerWithStats | null>(null);
   const [answerTarget, setAnswerTarget] = useState<PrayerWithStats | null>(
     null,
@@ -131,7 +127,10 @@ export function IntercessionScreen() {
   const reload = useCallback(() => {
     setPrayers(listPrayersWithStats(db));
     const persistedDefault = getDefaultIntercessionSort(db);
-    setDefaultSort(persistedDefault);
+    if (persistedDefault !== defaultSortRef.current) {
+      defaultSortRef.current = persistedDefault;
+      setActiveSort(persistedDefault);
+    }
     setReminder(getIntercessionReminderSettings(db));
   }, []);
 
@@ -239,12 +238,6 @@ export function IntercessionScreen() {
     reload();
   }, [deleteTarget, reload]);
 
-  const handleChangeDefaultSort = useCallback((nextSort: PrayerSort) => {
-    const saved = setDefaultIntercessionSort(db, deviceClock, nextSort);
-    setDefaultSort(saved);
-    setActiveSort(saved);
-  }, []);
-
   const handleToggleSearch = useCallback(() => {
     setSearchOpen((prev) => {
       if (prev) {
@@ -322,7 +315,7 @@ export function IntercessionScreen() {
           </Pressable>
 
           <Pressable
-            onPress={() => setSettingsOpen(true)}
+            onPress={() => router.push(ROUTES.settingsIntercession)}
             accessibilityRole="button"
             accessibilityLabel="إعدادات تشفع"
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
@@ -592,13 +585,6 @@ export function IntercessionScreen() {
         onOpenChange={setSortOpen}
         selectedSort={activeSort}
         onSelectSort={setActiveSort}
-      />
-
-      <IntercessionSettingsDialog
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        defaultSort={defaultSort}
-        onChangeDefaultSort={handleChangeDefaultSort}
       />
 
       <PrayerMenuDialog

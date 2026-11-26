@@ -7,13 +7,14 @@ import {
 } from '@roi/shared';
 import { useAppearance } from '@/hooks/use-appearance';
 import * as Clipboard from 'expo-clipboard';
-import { Link, useFocusEffect } from 'expo-router';
+import { Link, useFocusEffect, useRouter } from 'expo-router';
 import {
   ArrowLeft,
   BookOpen,
   Copy,
   History,
   Plus,
+  Settings,
   Star,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -375,6 +376,7 @@ function DailyArticleCard({
  * الآيات (weekly + monthly + السجل) | أسماء الله | البركات | المفضلة
  */
 export function LeyaanaScreen() {
+  const router = useRouter();
   const { profile } = useProfile();
   const contentVersion = useContentVersion();
   const { colors } = useAppearance();
@@ -541,17 +543,31 @@ export function LeyaanaScreen() {
             {ar.leyaanaTitle}
           </Text>
         </View>
-        <Pressable
-          onPress={() => openCreatePersonalDialog(defaultKindForTab)}
-          accessibilityRole="button"
-          accessibilityLabel="أضف عنصر شخصي"
-          className="min-h-[44px] shrink-0 flex-row items-center gap-1 rounded-xl border border-border bg-card px-3 py-2"
-        >
-          <Text numberOfLines={1} textBreakStrategy="simple" className="text-sm font-bold text-foreground">
-            {ar.addPersonalItem}
-          </Text>
-          <Icon as={Plus} size={16} className="text-foreground" />
-        </Pressable>
+        <View className="shrink-0 flex-row items-center gap-1">
+          <Pressable
+            onPress={() => openCreatePersonalDialog(defaultKindForTab)}
+            accessibilityRole="button"
+            accessibilityLabel="أضف عنصر شخصي"
+            className="min-h-[44px] shrink-0 flex-row items-center gap-1 rounded-xl border border-border bg-card px-3 py-2"
+          >
+            <Text
+              numberOfLines={1}
+              textBreakStrategy="simple"
+              className="text-sm font-bold text-foreground"
+            >
+              {ar.addPersonalItem}
+            </Text>
+            <Icon as={Plus} size={16} className="text-foreground" />
+          </Pressable>
+          <Pressable
+            onPress={() => router.push(ROUTES.settingsLeyaana)}
+            accessibilityRole="button"
+            accessibilityLabel="إعدادات ليا أنا"
+            className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
+          >
+            <Icon as={Settings} size={20} className="text-foreground" />
+          </Pressable>
+        </View>
       </View>
 
       <TabPager
