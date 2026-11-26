@@ -1,0 +1,180 @@
+/* eslint-disable react-hooks/immutability -- reanimated shared values */
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  I18nManager,
+  LayoutChangeEvent,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  ReduceMotion,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+
+import { Text } from './ui/text';
+import { MAX_FONT_SIZE_MULTIPLIER } from '../constants/theme';
+
+export interface TabPagerProps {
+  tabs: readonly { id: string; label: string }[];
+  activeIndex: number;
+  onChange: (index: number) => void;
+  /** One element per tab; each page gets its own vertical ScrollView. */
+  pages: ReactNode[];
+}
+
+// Transforms are not mirrored by RN in RTL, so flip the sign ourselves.
+const SGN = I18nManager.isRTL ? -1 : 1;
+const DURATION = 260;
+
+/**
+ * Tab bar with a sliding indicator + pages that slide horizontally (tap or swipe).
+ * progress is the fractional active index.
+ */
+export function TabPager({
+  tabs,
+  activeIndex,
+  onChange,
+  pages,
+}: TabPagerProps) {
+  const [width, setWidth] = useState(0);
+  const progress = useSharedValue(activeIndex);
+  const startIndex = useSharedValue(activeIndex);
+  const last = tabs.length - 1;
+
+  useEffect(() => {
+    progress.value = withTiming(activeIndex, {
+      duration: DURATION,
+      reduceMotion: ReduceMotion.System,
+    });
+  }, [activeIndex, progress]);
+
+  const pan = Gesture.Pan()
+    .activeOffsetX([-12, 12])
+    .failOffsetY([-12, 12])
+    .onStart(() => {
+      startIndex.value = progress.value;
+    })
+    .onUpdate((e) => {
+      if (width === 0) return;
+      const next = startIndex.value - e.translationX / (width * SGN);
+      progress.value = Math.max(0, Math.min(last, next));
+    })
+    .onEnd((e) => {
+      if (width === 0) return;
+      const projected = progress.value - (e.velocityX * 0.15) / (width * SGN);
+      const target = Math.max(0, Math.min(last, Math.round(projected)));
+      progress.value = withTiming(target, {
+        duration: DURATION,
+        reduceMotion: ReduceMotion.System,
+      });
+      runOnJS(onChange)(target);
+    });
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: progress.value * (width / tabs.length) * SGN }],
+  }));
+
+  return (
+    <View className="flex-1">
+      <View
+        accessibilityRole="tablist"
+        className="flex-row border-b border-border bg-card"
+        onLayout={(e: LayoutChangeEvent) =>
+          setWidth(e.nativeEvent.layout.width)
+        }
+      >
+        {tabs.map((tab, i) => {
+          const isActive = activeIndex === i;
+          return (
+            <Pressable
+              key={tab.id}
+              onPress={() => onChange(i)}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected: isActive }}
+              className="min-h-[44px] flex-1 items-center justify-center px-1"
+            >
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                className={`text-center text-sm ${
+                  isActive
+                    ? 'font-bold text-foreground'
+                    : 'text-muted-foreground'
+                }`}
+              >
+                {tab.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+        {width > 0 ? (
+          <Animated.View
+            pointerEvents="none"
+            className="absolute bottom-0 h-0.5 bg-accent"
+            style={[{ start: 0, width: width / tabs.length }, indicatorStyle]}
+          />
+        ) : null}
+      </View>
+
+      <GestureDetector gesture={pan}>
+        <View className="flex-1 overflow-hidden bg-background">
+          {width > 0
+            ? pages.map((page, i) => (
+                <PagePanel
+                  key={tabs[i].id}
+                  index={i}
+                  width={width}
+                  progress={progress}
+                  active={i === activeIndex}
+                >
+                  {page}
+                </PagePanel>
+              ))
+            : null}
+        </View>
+      </GestureDetector>
+    </View>
+  );
+}
+
+function PagePanel({
+  index,
+  width,
+  progress,
+  active,
+  children,
+}: {
+  index: number;
+  width: number;
+  progress: { value: number };
+  active: boolean;
+  children: ReactNode;
+}) {
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: (index - progress.value) * width * SGN }],
+  }));
+  return (
+    <Animated.View
+      style={[
+        { position: 'absolute', top: 0, bottom: 0, start: 0, width },
+        style,
+      ]}
+      pointerEvents={active ? 'auto' : 'none'}
+      accessibilityElementsHidden={!active}
+      importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
+    >
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="gap-4 px-6 py-6"
+        keyboardShouldPersistTaps="handled"
+      >
+        {children}
+      </ScrollView>
+    </Animated.View>
+  );
+}

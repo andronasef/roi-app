@@ -1,11 +1,7 @@
 import { personalize } from '@roi/shared';
-import {
-  useFocusEffect,
-  useLocalSearchParams,
-  useRouter,
-} from 'expo-router';
-import { ArrowRight, Copy, Plus, Search, Star } from 'lucide-react-native';
-import { useColorScheme } from 'nativewind';
+import { useAppearance } from '@/hooks/use-appearance';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Copy, Plus, Search, Star } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { BackButton } from '../../components/BackButton';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ROUTES } from '@/constants/app';
@@ -28,6 +25,7 @@ import {
   DeletePersonalItemDialog,
   PersonalItemDialog,
   PersonalItemsSection,
+  SuggestExplainerDialog,
   SuggestSignInDialog,
   usePersonalSuggestion,
 } from '@/features/leyaana/PersonalItemDialog';
@@ -92,15 +90,14 @@ function loadBrowseItems(kind: BrowseKind): BrowseArticle[] {
  * Searchable compact list of Names of God or Blessings with full rich-text Dialog modal (ME-04, ME-05, ME-07).
  */
 export default function LeyaanaBrowseRoute() {
-  const router = useRouter();
   const params = useLocalSearchParams<{ kind?: string }>();
   const kind: BrowseKind =
     params.kind === 'blessing' ? 'blessing' : 'name_of_god';
 
   const { profile } = useProfile();
   const contentVersion = useContentVersion();
-  const { colorScheme } = useColorScheme();
-  const accentHex = colorScheme === 'dark' ? '#C2B26B' : '#8B7B3C';
+  const { colors } = useAppearance();
+  const accentHex = colors.accent;
 
   const [refreshTick, setRefreshTick] = useState(0);
   const [query, setQuery] = useState('');
@@ -154,14 +151,6 @@ export default function LeyaanaBrowseRoute() {
     }
     return searchNamesOfGod(personalRows, query);
   }, [personalRows, kind, query]);
-
-  const handleBack = useCallback(() => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace(ROUTES.leyaana);
-    }
-  }, [router]);
 
   const handleToggleFav = useCallback(
     (itemId: string) => {
@@ -255,14 +244,7 @@ export default function LeyaanaBrowseRoute() {
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
       <View className="flex-row items-center justify-between gap-3 px-6 py-4">
         <View className="flex-row items-center gap-3">
-          <Pressable
-            onPress={handleBack}
-            accessibilityRole="button"
-            accessibilityLabel="ارجع لليا أنا"
-            className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card"
-          >
-            <Icon as={ArrowRight} size={20} className="text-foreground" />
-          </Pressable>
+          <BackButton fallback={ROUTES.leyaana} label="ارجع لليا أنا" />
           <Text
             accessibilityRole="header"
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
@@ -291,7 +273,7 @@ export default function LeyaanaBrowseRoute() {
             value={query}
             onChangeText={setQuery}
             placeholder={searchPlaceholder}
-            placeholderTextColor="#7A7060"
+            placeholderClassName="text-muted-foreground"
             accessibilityLabel={searchPlaceholder}
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="min-h-[44px] flex-1 py-2 text-start text-base text-foreground"
@@ -541,6 +523,12 @@ export default function LeyaanaBrowseRoute() {
         item={deletingPersonalItem}
         gender={profile.gender}
         onConfirmDelete={handleConfirmDeletePersonal}
+      />
+
+      <SuggestExplainerDialog
+        item={suggestion.explainerItem}
+        onCancel={() => suggestion.setExplainerItem(null)}
+        onConfirm={suggestion.confirmExplainer}
       />
 
       <SuggestSignInDialog

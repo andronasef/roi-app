@@ -1,11 +1,12 @@
 import { personalize } from '@roi/shared';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { ArrowRight, Copy, History, Star } from 'lucide-react-native';
-import { useColorScheme } from 'nativewind';
+import { useAppearance } from '@/hooks/use-appearance';
+import { useFocusEffect } from 'expo-router';
+import { Copy, History, Star } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackButton } from '../../components/BackButton';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ROUTES } from '@/constants/app';
@@ -27,7 +28,10 @@ import {
   toggleFavorite,
   type VerseAssignmentRow,
 } from '@/features/leyaana/assignments';
-import { formatVerseForCopy, needsRecipientPrompt } from '@/features/leyaana/copy';
+import {
+  formatVerseForCopy,
+  needsRecipientPrompt,
+} from '@/features/leyaana/copy';
 import { useProfile } from '@/features/profile/context';
 import { uiCopy } from '@/features/profile/ui-copy';
 import { Scripture } from '@/features/scripture/scripture';
@@ -39,11 +43,10 @@ import ar from '@/locales/ar.json';
  * Lists past weekly & monthly assigned verse snapshots newest-first, surviving content edits/soft-deletes (ME-03).
  */
 export default function LeyaanaHistoryRoute() {
-  const router = useRouter();
   const { profile } = useProfile();
   const contentVersion = useContentVersion();
-  const { colorScheme } = useColorScheme();
-  const accentHex = colorScheme === 'dark' ? '#C2B26B' : '#8B7B3C';
+  const { colors } = useAppearance();
+  const accentHex = colors.accent;
 
   const [refreshTick, setRefreshTick] = useState(0);
   const [copyDialogVerse, setCopyDialogVerse] =
@@ -72,14 +75,6 @@ export default function LeyaanaHistoryRoute() {
     return new Set(listLiveFavoriteIds(db));
   }, [refreshTick, contentVersion]);
 
-  const handleBack = useCallback(() => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace(ROUTES.leyaana);
-    }
-  }, [router]);
-
   const handleCopy = useCallback(
     (row: VerseAssignmentRow) => {
       const target: CopyVerseTarget = {
@@ -101,14 +96,7 @@ export default function LeyaanaHistoryRoute() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
       <View className="flex-row items-center gap-3 px-6 py-4">
-        <Pressable
-          onPress={handleBack}
-          accessibilityRole="button"
-          accessibilityLabel="ارجع لليا أنا"
-          className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card"
-        >
-          <Icon as={ArrowRight} size={20} className="text-foreground" />
-        </Pressable>
+        <BackButton fallback={ROUTES.leyaana} label="ارجع لليا أنا" />
         <Text
           accessibilityRole="header"
           maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
@@ -142,9 +130,11 @@ export default function LeyaanaHistoryRoute() {
             favoriteId('public', 'verse', item.verseId),
           );
           const badge =
-            item.periodType === 'weekly'
-              ? ar.weeklyVerseBadge
-              : ar.monthlyVerseBadge;
+            item.periodType === 'daily'
+              ? ar.dailyVerseBadge
+              : item.periodType === 'weekly'
+                ? ar.weeklyVerseBadge
+                : ar.monthlyVerseBadge;
           const periodRange = formatPeriodBadge(
             item.periodType,
             item.periodKey,

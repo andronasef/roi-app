@@ -1,12 +1,6 @@
 import { formatArabicDate, localDateKey } from '@roi/shared';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import {
-  ArrowRight,
-  CalendarPlus,
-  Maximize2,
-  Plus,
-  Settings,
-} from 'lucide-react-native';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { CalendarPlus, Maximize2, Plus, Settings } from 'lucide-react-native';
 import {
   useCallback,
   useEffect,
@@ -14,13 +8,7 @@ import {
   useState,
   type ComponentRef,
 } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  Switch,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -31,9 +19,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../components/ui/dialog';
+import { ThemedSwitch } from '../../components/ThemedSwitch';
+import { BackButton } from '../../components/BackButton';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
-import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import { db, deviceClock } from '../db/client';
 import { syncGratitudeReminderSchedule } from '../notifications/scheduler';
@@ -77,7 +66,6 @@ function yesterdayKey(nowMs: number): string {
  * past-day entry and the opt-in nightly reminder (GRT-01..GRT-04, D-07..D-12).
  */
 export function GratitudeScreen() {
-  const router = useRouter();
   const { profile } = useProfile();
   const { prefill } = useLocalSearchParams<{ prefill?: string }>();
 
@@ -207,16 +195,7 @@ export function GratitudeScreen() {
       <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
         <View className="flex-row items-center justify-between border-b border-border px-4 py-3">
           <View className="flex-row items-center gap-1">
-            <Pressable
-              onPress={() =>
-                router.canGoBack() ? router.back() : router.replace(ROUTES.home)
-              }
-              accessibilityRole="button"
-              accessibilityLabel="ارجع للشاشة الرئيسية"
-              className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
-            >
-              <Icon as={ArrowRight} size={22} className="text-foreground" />
-            </Pressable>
+            <BackButton className="" />
             <Text
               accessibilityRole="header"
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
@@ -474,7 +453,7 @@ export function GratitudeScreen() {
             <Text className="flex-1 text-start text-base text-foreground">
               تذكير دفتر الشكر بالليل
             </Text>
-            <Switch
+            <ThemedSwitch
               value={reminder.enabled}
               onValueChange={(enabled) =>
                 void applyReminder({ ...reminder, enabled })

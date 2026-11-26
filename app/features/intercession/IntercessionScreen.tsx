@@ -1,11 +1,6 @@
-import {
-  formatArabicDate,
-  localDateKey,
-  toArabicDigits,
-} from '@roi/shared';
+import { formatArabicDate, localDateKey, toArabicDigits } from '@roi/shared';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
-  ArrowRight,
   ArrowUpDown,
   CheckCircle2,
   MoreVertical,
@@ -15,9 +10,12 @@ import {
   Settings,
 } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
+
+import { TabPager } from '../../components/TabPager';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackButton } from '../../components/BackButton';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
@@ -58,7 +56,10 @@ import {
 
 type IntercessionTab = 'prayers' | 'people';
 
-function formatSinceDate(sinceLocalDate: string | null, createdAt: number): string {
+function formatSinceDate(
+  sinceLocalDate: string | null,
+  createdAt: number,
+): string {
   if (sinceLocalDate) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(sinceLocalDate);
     if (match) {
@@ -73,6 +74,11 @@ function formatSinceDate(sinceLocalDate: string | null, createdAt: number): stri
 /**
  * Full 2-tab تشفع (Intercession) screen (INT-01..INT-06, D-01..D-06).
  */
+const INTERCESSION_TABS = [
+  { id: 'prayers', label: 'الصلوات' },
+  { id: 'people', label: 'الأشخاص' },
+] as const;
+
 export function IntercessionScreen() {
   const router = useRouter();
   const { profile } = useProfile();
@@ -95,8 +101,9 @@ export function IntercessionScreen() {
   const [editingPrayer, setEditingPrayer] = useState<PrayerWithStats | null>(
     null,
   );
-  const [prayNoteTarget, setPrayNoteTarget] =
-    useState<PrayerWithStats | null>(null);
+  const [prayNoteTarget, setPrayNoteTarget] = useState<PrayerWithStats | null>(
+    null,
+  );
   const [sortOpen, setSortOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [menuTarget, setMenuTarget] = useState<PrayerWithStats | null>(null);
@@ -130,10 +137,7 @@ export function IntercessionScreen() {
     [prayers],
   );
 
-  const counted = useMemo(
-    () => countedPrayers(activePrayers),
-    [activePrayers],
-  );
+  const counted = useMemo(() => countedPrayers(activePrayers), [activePrayers]);
   const remainingToday = useMemo(
     () =>
       counted.filter((prayer) => prayer.lastPrayedLocalDate !== todayKey)
@@ -240,14 +244,7 @@ export function IntercessionScreen() {
       {/* Top Header Bar */}
       <View className="flex-row items-center justify-between border-b border-border px-4 py-3">
         <View className="flex-row items-center gap-1">
-          <Pressable
-            onPress={() => router.back()}
-            accessibilityRole="button"
-            accessibilityLabel="ارجع للشاشة الرئيسية"
-            className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
-          >
-            <Icon as={ArrowRight} size={22} className="text-foreground" />
-          </Pressable>
+          <BackButton className="" />
           <Text
             accessibilityRole="header"
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
@@ -306,79 +303,36 @@ export function IntercessionScreen() {
         </View>
       </View>
 
-      {/* 2-Tab Bar */}
-      <View className="flex-row border-b border-border bg-card">
-        <Pressable
-          onPress={() => setActiveTab('prayers')}
-          accessibilityRole="tab"
-          accessibilityLabel="الصلوات"
-          accessibilityState={{ selected: activeTab === 'prayers' }}
-          className={`min-h-[44px] flex-1 items-center justify-center ${
-            activeTab === 'prayers' ? 'border-b-2 border-accent' : ''
-          }`}
-        >
-          <Text
-            className={`text-sm ${
-              activeTab === 'prayers'
-                ? 'font-bold text-foreground'
-                : 'text-muted-foreground'
-            }`}
-          >
-            الصلوات
-          </Text>
-        </Pressable>
+      <TabPager
+        tabs={INTERCESSION_TABS}
+        activeIndex={INTERCESSION_TABS.findIndex((t) => t.id === activeTab)}
+        onChange={(i) => setActiveTab(INTERCESSION_TABS[i].id)}
+        pages={[
+          <View key="prayers" className="gap-4">
+            {/* Collapsible Search Bar */}
+            {searchOpen ? (
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="ابحث في الصلوات أو الأسماء..."
+                accessibilityLabel="ابحث في الصلوات أو الأسماء"
+                className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
+              />
+            ) : null}
 
-        <Pressable
-          onPress={() => setActiveTab('people')}
-          accessibilityRole="tab"
-          accessibilityLabel="الأشخاص"
-          accessibilityState={{ selected: activeTab === 'people' }}
-          className={`min-h-[44px] flex-1 items-center justify-center ${
-            activeTab === 'people' ? 'border-b-2 border-accent' : ''
-          }`}
-        >
-          <Text
-            className={`text-sm ${
-              activeTab === 'people'
-                ? 'font-bold text-foreground'
-                : 'text-muted-foreground'
-            }`}
-          >
-            الأشخاص
-          </Text>
-        </Pressable>
-      </View>
+            {/* Primary CTA */}
+            <Pressable
+              onPress={handleOpenCreate}
+              accessibilityRole="button"
+              accessibilityLabel="أضف صلاة"
+              className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
+            >
+              <Icon as={Plus} size={18} className="text-primary-foreground" />
+              <Text className="text-sm font-bold text-primary-foreground">
+                أضف صلاة
+              </Text>
+            </Pressable>
 
-      <ScrollView
-        className="flex-1 bg-background"
-        contentContainerClassName="gap-4 px-6 py-4 pb-16"
-      >
-        {/* Collapsible Search Bar */}
-        {searchOpen ? (
-          <TextInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder="ابحث في الصلوات أو الأسماء..."
-            accessibilityLabel="ابحث في الصلوات أو الأسماء"
-            className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
-          />
-        ) : null}
-
-        {/* Primary CTA */}
-        <Pressable
-          onPress={handleOpenCreate}
-          accessibilityRole="button"
-          accessibilityLabel="أضف صلاة"
-          className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
-        >
-          <Icon as={Plus} size={18} className="text-primary-foreground" />
-          <Text className="text-sm font-bold text-primary-foreground">
-            أضف صلاة
-          </Text>
-        </Pressable>
-
-        {activeTab === 'prayers' ? (
-          <>
             {/* Daily Progress Header */}
             {counted.length > 0 ? (
               <View className="flex-row items-center justify-between rounded-2xl border border-border bg-card p-4">
@@ -508,49 +462,76 @@ export function IntercessionScreen() {
                 );
               })
             )}
-          </>
-        ) : peopleGroups.length === 0 ? (
-          <View className="items-center gap-2 rounded-2xl border border-border bg-card p-6 py-8">
-            <Text
-              maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-              className="text-center text-xl font-bold text-foreground"
-            >
-              {searchOpen && searchQuery.trim()
-                ? 'مفيش نتائج مطابقة'
-                : 'مفيش أشخاص لسه'}
-            </Text>
-            <Text className="text-center text-base text-muted-foreground">
-              {searchOpen && searchQuery.trim()
-                ? uiCopy('intercessionSearchEmptyBody', profile.gender)
-                : 'لما تضيف صلاة وتكتب اسم الشخص، هتلاقيهم متجمعين هنا بالترتيب'}
-            </Text>
-          </View>
-        ) : (
-          peopleGroups.map((group) => (
+          </View>,
+          <View key="people" className="gap-4">
+            {/* Collapsible Search Bar */}
+            {searchOpen ? (
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="ابحث في الصلوات أو الأسماء..."
+                accessibilityLabel="ابحث في الصلوات أو الأسماء"
+                className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
+              />
+            ) : null}
+
+            {/* Primary CTA */}
             <Pressable
-              key={group.personName}
-              onPress={() =>
-                router.push({
-                  pathname: ROUTES.intercessionPerson,
-                  params: { name: group.personName },
-                })
-              }
+              onPress={handleOpenCreate}
               accessibilityRole="button"
-              accessibilityLabel={`${group.personName} — ${toArabicDigits(group.activeCount)} صلوات`}
-              className="min-h-[44px] flex-row items-center justify-between rounded-2xl border border-border bg-card p-4"
+              accessibilityLabel="أضف صلاة"
+              className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
             >
-              <Text className="text-start text-base font-bold text-foreground">
-                {group.personName}
+              <Icon as={Plus} size={18} className="text-primary-foreground" />
+              <Text className="text-sm font-bold text-primary-foreground">
+                أضف صلاة
               </Text>
-              <View className="rounded-lg bg-muted px-3 py-1">
-                <Text className="text-sm font-bold text-foreground">
-                  {toArabicDigits(group.activeCount)}
+            </Pressable>
+
+            {peopleGroups.length === 0 ? (
+              <View className="items-center gap-2 rounded-2xl border border-border bg-card p-6 py-8">
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                  className="text-center text-xl font-bold text-foreground"
+                >
+                  {searchOpen && searchQuery.trim()
+                    ? 'مفيش نتائج مطابقة'
+                    : 'مفيش أشخاص لسه'}
+                </Text>
+                <Text className="text-center text-base text-muted-foreground">
+                  {searchOpen && searchQuery.trim()
+                    ? uiCopy('intercessionSearchEmptyBody', profile.gender)
+                    : 'لما تضيف صلاة وتكتب اسم الشخص، هتلاقيهم متجمعين هنا بالترتيب'}
                 </Text>
               </View>
-            </Pressable>
-          ))
-        )}
-      </ScrollView>
+            ) : (
+              peopleGroups.map((group) => (
+                <Pressable
+                  key={group.personName}
+                  onPress={() =>
+                    router.push({
+                      pathname: ROUTES.intercessionPerson,
+                      params: { name: group.personName },
+                    })
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`${group.personName} — ${toArabicDigits(group.activeCount)} صلوات`}
+                  className="min-h-[44px] flex-row items-center justify-between rounded-2xl border border-border bg-card p-4"
+                >
+                  <Text className="text-start text-base font-bold text-foreground">
+                    {group.personName}
+                  </Text>
+                  <View className="rounded-lg bg-muted px-3 py-1">
+                    <Text className="text-sm font-bold text-foreground">
+                      {toArabicDigits(group.activeCount)}
+                    </Text>
+                  </View>
+                </Pressable>
+              ))
+            )}
+          </View>,
+        ]}
+      />
 
       <PrayerFormDialog
         open={formOpen}
