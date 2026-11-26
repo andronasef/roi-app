@@ -97,14 +97,14 @@
 - [ ] **SET-02**: Per-tool settings as listed in PROJECT.md (weekly-verse day/time; review time and new-verse cap; prayer reminder time and default sort; gratitude time)
 - [ ] **SET-03**: Local notifications fire for review, prayer, gratitude and the weekly verse
 - [ ] **SET-04**: Notification text is generic by default
-- [ ] **SET-05**: User can turn on a biometric app lock
+- [x] **SET-05**: User can turn on a biometric app lock
 - [x] **SET-06**: User can export all their data manually as a file
 
 ### Help & Teaching (HELP)
 
-- [ ] **HELP-01**: Each tool shows a one-line purpose and 3–4 coach marks once
-- [ ] **HELP-02**: Each tool has teaching empty states
-- [ ] **HELP-03**: Each tool has a permanent (?) button opening a detailed help page with FAQ shortcuts
+- [x] **HELP-01**: Each tool shows a one-line purpose and 3–4 coach marks once
+- [x] **HELP-02**: Each tool has teaching empty states
+- [x] **HELP-03**: Each tool has a permanent (?) button opening a detailed help page with FAQ shortcuts
 
 ### Google Drive Sync (SYNC)
 
@@ -139,7 +139,7 @@
 ### Privacy & Release (REL)
 
 - [ ] **REL-01**: Analytics uses a closed list of generic events and never logs prayer text, names or verse content; crash reports are scrubbed
-- [ ] **REL-02**: A privacy policy and store privacy disclosures are published, matching each SDK's real data use
+- [x] **REL-02**: A privacy policy and store privacy disclosures are published, matching each SDK's real data use
   - Must disclose: Bible search in the personal-verse editor sends only the typed search query to `api.biblesupersearch.com` (user-initiated, no personal data).
 - [ ] **REL-03**: The app passes App Review and Google Play review (review notes, privacy manifests, Play 12-tester / 14-day rule)
 - [ ] **REL-04**: The Google OAuth consent screen is "In production" and verified on a store-installed build
@@ -255,11 +255,11 @@
 | SYNC-06 | Phase 7 | Complete |
 | SYNC-07 | Phase 7 | Complete |
 | SET-06 | Phase 7 | Complete |
-| HELP-01 | Phase 7 | Pending |
-| HELP-02 | Phase 7 | Pending |
-| HELP-03 | Phase 7 | Pending |
-| SET-05 | Phase 7 | Pending |
-| REL-02 | Phase 7 | Pending |
+| HELP-01 | Phase 7 | Complete |
+| HELP-02 | Phase 7 | Complete |
+| HELP-03 | Phase 7 | Complete |
+| SET-05 | Phase 7 | Complete |
+| REL-02 | Phase 7 | Complete |
 | REL-03 | Phase 7 | Pending |
 | REL-04 | Phase 7 | Pending |
 | REL-05 | Phase 7 | Pending |

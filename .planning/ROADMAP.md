@@ -251,7 +251,7 @@ Plans:
   9. On a build installed from the stores' own testing tracks, Google sign-in works with the OAuth consent screen set to "In production".
   10. The app passes App Review and Google Play review and a user can download and use it from both stores.
 
-**Plans:** 5/8 plans executed
+**Plans:** 7/8 plans executed
 
 Plans:
 **Wave 1**
@@ -266,8 +266,8 @@ Plans:
 - [x] 07-05-PLAN.md — Per-tool Teaching Layers (`SpotlightTour`, `TeachingEmptyState`, `ToolHelpButton`, `ToolHelpScreen`, `/help/[tool]`)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 07-06-PLAN.md — Wire `AppLockGate`, Drive sync, `.zip` backup, Biometric App Lock row, and Privacy Policy link into `_layout.tsx`, `OnboardingFlow.tsx`, `AccountSettings.tsx`, and `SettingsScreen.tsx`
-- [ ] 07-07-PLAN.md — Wire `ToolHelpButton`, `SpotlightTour`, and `TeachingEmptyState` into all 4 tool screens (`leyaana`, `memorize`, `intercession`, `gratitude`)
+- [x] 07-06-PLAN.md — Wire `AppLockGate`, Drive sync, `.zip` backup, Biometric App Lock row, and Privacy Policy link into `_layout.tsx`, `OnboardingFlow.tsx`, `AccountSettings.tsx`, and `SettingsScreen.tsx`
+- [x] 07-07-PLAN.md — Wire `ToolHelpButton`, `SpotlightTour`, and `TeachingEmptyState` into all 4 tool screens (`leyaana`, `memorize`, `intercession`, `gratitude`)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 07-08-PLAN.md — Native privacy manifest audit, full verification, Android `.aab` / iOS Archive readiness, Privacy Policy, Store Disclosures, and Release Runbook
@@ -296,4 +296,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 | 4. Onboarding, Personalization & Identity | 7/7 | Complete    | 2026-11-26 |
 | 5. Intercession & Gratitude | 0/TBD | Not started | - |
 | 6. Memorization, Daily Loop & Widgets | 0/TBD | Not started | - |
-| 7. Drive Backup, Teaching Layers & Store Release | 5/8 | In Progress | - |
+| 7. Drive Backup, Teaching Layers & Store Release | 7/8 | In Progress | - |
