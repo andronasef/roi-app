@@ -117,6 +117,15 @@ export function useAppFont() {
   return FONT_FAMILIES.scripture[ctx?.fontCandidate ?? SCRIPTURE_FONT_DEFAULT];
 }
 
+/**
+ * App-wide text scale from the same size slider (1 at the default step).
+ * Verses use the absolute size; every other Text multiplies its class size by this.
+ */
+export function useTextScale(): number {
+  const ctx = useContext(ScriptureSizeContext);
+  return ctx ? ctx.size / SCRIPTURE_SIZES[SCRIPTURE_STEP_DEFAULT] : 1;
+}
+
 export interface ScriptureProps extends TextProps {
   bold?: boolean;
   candidate?: ScriptureFontCandidate;

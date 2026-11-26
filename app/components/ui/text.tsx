@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 import { Slot } from '@rn-primitives/slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
-import { useAppFont } from '@/features/scripture/scripture';
+import { useAppFont, useTextScale } from '@/features/scripture/scripture';
 import { Platform, Text as RNText, type Role } from 'react-native';
 
 const textVariants = cva(
@@ -63,6 +63,30 @@ const ARIA_LEVEL: Partial<Record<TextVariant, string>> = {
   h4: '4',
 };
 
+// Tailwind default sizes at NativeWind's 14px rem: [fontSize, lineHeight].
+const SIZES: Record<string, [number, number]> = {
+  xs: [10.5, 14], sm: [12.25, 17.5], base: [14, 21], lg: [15.75, 24.5],
+  xl: [17.5, 24.5], '2xl': [21, 28], '3xl': [26.25, 31.5], '4xl': [31.5, 35],
+};
+// leading-* used in the app: number = × fontSize, string = fixed px.
+const LEADING: Record<string, number | string> = {
+  none: 1, snug: 1.375, '5': '17.5', '7': '24.5',
+};
+
+/** Scaled fontSize/lineHeight for the final (twMerged) class list; null at scale 1. */
+function scaledSize(classes: string, scale: number) {
+  if (scale === 1) return null;
+  const size = SIZES[/\btext-(xs|sm|base|lg|[234]?xl)\b/.exec(classes)?.[1] ?? 'base'];
+  if (!size) return null;
+  const fontSize = size[0] * scale;
+  const leading = LEADING[/\bleading-(\w+)\b/.exec(classes)?.[1] ?? ''];
+  const lineHeight =
+    typeof leading === 'number' ? fontSize * leading
+    : typeof leading === 'string' ? Number(leading) * scale
+    : size[1] * scale;
+  return { fontSize, lineHeight };
+}
+
 const TextClassContext = React.createContext<string | undefined>(undefined);
 
 function Text({
@@ -78,6 +102,8 @@ function Text({
   const textClass = React.useContext(TextClassContext);
   const Component = asChild ? Slot : RNText;
   const font = useAppFont();
+  const scale = useTextScale();
+  const classes = cn(textVariants({ variant }), textClass, className);
   // Amiri/Scheherazade ship only Regular+Bold; Android won't map weights onto family names.
   const isBold =
     variant === 'h1' || variant === 'h2' || variant === 'h3' || variant === 'h4' ||
@@ -85,11 +111,15 @@ function Text({
     /\bfont-(medium|semibold|bold|extrabold|black)\b/.test(`${className ?? ''} ${textClass ?? ''}`);
   return (
     <Component
-      className={cn(textVariants({ variant }), textClass, className)}
+      className={classes}
       role={variant ? ROLE[variant] : undefined}
       aria-level={variant ? ARIA_LEVEL[variant] : undefined}
       {...props}
-      style={[{ fontFamily: isBold ? font.bold : font.regular, fontWeight: 'normal' }, props.style]}
+      style={[
+        { fontFamily: isBold ? font.bold : font.regular, fontWeight: 'normal' },
+        scaledSize(classes ?? '', scale),
+        props.style,
+      ]}
     />
   );
 }
