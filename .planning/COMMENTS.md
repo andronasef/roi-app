@@ -29,3 +29,7 @@ Feedback from Andrew after testing on device. Not yet prioritized or scheduled.
 ## Dialogs / pop-ups (app-wide)
 - **Pop-ups are too tight:** every pop-up shrinks to exactly fit its content, so it feels cramped on a phone. Give dialogs a consistent responsive size: a sensible minimum width and padding, and a max width on tablets, so they look right across devices.
 - **Tall pop-ups:** a dialog with a lot of content should grow (up to most of the screen height) and scroll its body. Action buttons stay pinned and always visible at the bottom; they must never be cut off. Audit every existing pop-up for this.
+
+## Carried over from the old post-S7 notes
+- **First-time explainer for «اقترح للكل»:** on the first tap, explain what suggesting does (others can see this verse/name/blessing too), worded for the item type.
+- **iOS back button:** was unreliable in the Phase 4 simulator UAT; re-check on device.

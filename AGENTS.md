@@ -8,6 +8,3 @@
 
 2. **Smooth Tabs (Any Tab-Like UI)**
    - Any tabbed / segmented view must use the shared `app/components/TabPager.tsx`: sliding underline indicator + horizontally sliding pages (tap or swipe, RTL-aware). Never ship instant/static tab switching with conditional rendering.
-
-3. **Post-Phase 7 (`S7`, formerly `S9` — final phase) Follow-Up Reminder**
-   - Immediately upon completing **Phase 7 (`S7`, the final phase)**, read `.planning/POST-S9-NOTES.md` and present all queued product, UX, and bug-fix items to the user for review and prioritization.
