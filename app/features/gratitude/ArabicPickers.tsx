@@ -117,11 +117,7 @@ function StepperColumn({
 }: StepperColumnProps) {
   return (
     <View className="flex-1 items-center gap-2">
-      <Text
-        numberOfLines={1}
-        ellipsizeMode="clip"
-        className="text-sm text-muted-foreground"
-      >
+      <Text className="w-full text-center text-sm text-muted-foreground">
         {label}
       </Text>
       <Pressable
@@ -137,9 +133,8 @@ function StepperColumn({
       <View className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-muted px-2 py-2">
         <Text
           numberOfLines={1}
-          ellipsizeMode="clip"
           maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-          className="text-center text-base font-bold text-foreground"
+          className="w-full text-center text-base font-bold text-foreground"
         >
           {valueDisplay}
         </Text>
