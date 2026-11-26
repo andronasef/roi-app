@@ -116,6 +116,15 @@ function Text({
     /\bfont-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)\b/g,
     '',
   );
+  // On Android Fabric, Yoga rounds shrink-wrapped Text width to the pixel grid,
+  // which can be <1px narrower than StaticLayout needs and cause numberOfLines={1}
+  // button labels to break at spaces and drop the last word.
+  const resolvedChildren =
+    Platform.OS === 'android' &&
+    props.numberOfLines === 1 &&
+    typeof props.children === 'string'
+      ? props.children.replace(/ /g, '\u00A0')
+      : props.children;
   return (
     <Component
       className={resolvedClasses}
@@ -128,7 +137,9 @@ function Text({
         scaledSize(classes ?? '', scale),
         props.style,
       ]}
-    />
+    >
+      {resolvedChildren}
+    </Component>
   );
 }
 
