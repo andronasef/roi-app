@@ -151,3 +151,7 @@ Reply "approved" when all are true:
 ## Build result
 Android (2026-11-26, Gradle 9.4.1, `bun run build:android:aab`): **BUILD SUCCESSFUL in 12m 57s**. Artifact `app/android/app/build/outputs/bundle/release/app-release.aab` (86.5 MB), signed with the upload key (`jarsigner -verify`: jar verified). Upload-key SHA-1 for the OAuth Android client: `07:97:59:92:06:86:1E:74:64:D0:17:21:5E:9C:3A:B8:AC:FA:97:05`. Add the Play App Signing SHA-1 separately once the app exists in Play Console.
 iOS: `xcodebuild -version` = Xcode 27.0 (27A266a); prebuild output verified (Info.plist `NSFaceIDUsageDescription`, `PrivacyInfo.xcprivacy`, background modes `fetch`+`processing`). The archive itself is an owner step (signing identities). Note `ios/Pods` was cleared by the prebuild; run `cd app/ios && pod install` before archiving.
+
+## Post-first-upload reminder (owner request)
+
+After the FIRST `.aab` upload to Play (v1 tag): copy the Play App Signing SHA-1 (Play Console > Test and release > App integrity > App signing) and create a second Google OAuth Android client (package `com.increasinglabs.roi`, name `Roi Android - Play signing`). Otherwise store builds fail sign-in with `DEVELOPER_ERROR` (code 10).

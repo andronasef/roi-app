@@ -129,6 +129,8 @@ Recent decisions affecting current work:
 - [Phase 2 End-of-Phase]: Run Firebase Release triggers (consent switch, `spike_test` in DebugView/Realtime, Test Crash + relaunch, Sentinel `E_UNCAUGHT` scrub + relaunch) and confirm in Firebase Console
 - [Phase 2 End-of-Phase]: Complete human verification of `01-REVIEW-FIX.md` (`WR-01`, `WR-02`, `WR-03`, `WR-06`, and `WR-05` cleanup decision)
 
+- [Post-v1 / After FIRST Play upload]: Create the second Google OAuth **Android client** for Play App Signing: Play Console > Test and release > App integrity > App signing > copy "App signing key certificate" SHA-1, then Google Cloud > Google Auth Platform > Clients > Create client (Android, package `com.increasinglabs.roi`, name `Roi Android - Play signing`). Without it store-installed builds fail Google Sign-In with DEVELOPER_ERROR (code 10). Upload-key client (SHA-1 in RELEASE-RUNBOOK.md) is separate. Owner asked to be reminded right after tagging v1 / first upload.
+
 ### Blockers/Concerns
 
 - [Phase 1 / Carried to Phase 2 End]: `FND-09` Release run, `REL-01` Release Crashlytics console proof, and `AD_ID` / `AdSupport` audit open until end-of-Phase-2 Release pass (see `01-SPIKE-DECISIONS.md` & `01-VERIFICATION.md`)
