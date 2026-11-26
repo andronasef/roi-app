@@ -42,6 +42,7 @@
       "./plugins/with-firebase-configure",
       "./plugins/with-utf8-pods",
       "./plugins/with-xcode27-devlauncher",
+      "./plugins/with-ios-scene",
       [
         "expo-build-properties",
         {
