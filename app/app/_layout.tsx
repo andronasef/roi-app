@@ -4,8 +4,8 @@ import { PortalHost } from '@rn-primitives/portal';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack } from 'expo-router';
 import { colorScheme, vars } from 'nativewind';
-import { useEffect } from 'react';
-import { Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AppState, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import migrations from '@/drizzle/migrations';
@@ -13,14 +13,54 @@ import { useAppearance } from '@/hooks/use-appearance';
 import { SCREEN_OPTIONS } from '@/constants/navigation';
 import { ERROR_CODES } from '@/constants/telemetry';
 import { db } from '@/features/db/client';
+import type { SyncDatabase } from '@/features/db/events';
 import { ProfileProvider } from '@/features/profile/context';
 import { ScriptureSizeProvider } from '@/features/scripture/scripture';
+import { AppLockGate } from '@/features/security/AppLockGate';
 import { ContentGate } from '@/features/sync/ContentGate';
+import { registerDailyDriveSyncTask } from '@/features/sync/background-sync';
+import { runDriveSync } from '@/features/sync/drive-sync';
 import ar from '@/locales/ar.json';
-import { getThemePreference } from '@/services/storage';
+import { getDriveInitialSyncDone, getThemePreference } from '@/services/storage';
 import { installGlobalErrorScrubber, reportError } from '@/services/telemetry';
 
 installGlobalErrorScrubber();
+
+/**
+ * Silent pull -> merge -> push Drive sync on app open and every foreground (SYNC-03/SYNC-06).
+ * Skips until the first sync/restore has run (`drive_initial_sync_done`), so an empty device
+ * can never overwrite a remote backup. Failures are swallowed; local data is the source of truth.
+ */
+function DriveSyncEffects() {
+  const runningRef = useRef(false);
+
+  useEffect(() => {
+    const sync = async () => {
+      if (runningRef.current || !getDriveInitialSyncDone()) {
+        return;
+      }
+      runningRef.current = true;
+      try {
+        await runDriveSync(db as unknown as SyncDatabase);
+      } catch {
+        // Offline / auth failure: retried on the next foreground.
+      } finally {
+        runningRef.current = false;
+      }
+    };
+
+    void sync();
+    void registerDailyDriveSyncTask();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void sync();
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  return null;
+}
 
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
@@ -57,7 +97,10 @@ export default function RootLayout() {
         <ScriptureSizeProvider>
           <ContentGate>
             <ProfileProvider>
-              <Stack screenOptions={SCREEN_OPTIONS} />
+              <AppLockGate>
+                <Stack screenOptions={SCREEN_OPTIONS} />
+              </AppLockGate>
+              <DriveSyncEffects />
             </ProfileProvider>
           </ContentGate>
           <PortalHost />
