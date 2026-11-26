@@ -5,7 +5,15 @@ import ar from '@/locales/ar.json';
 import * as DialogPrimitive from '@rn-primitives/dialog';
 import { X } from 'lucide-react-native';
 import * as React from 'react';
-import { Platform, Text, View, type GestureResponderEvent, type ViewProps } from 'react-native';
+import {
+  Platform,
+  ScrollView,
+  Text,
+  useWindowDimensions,
+  View,
+  type GestureResponderEvent,
+  type ViewProps,
+} from 'react-native';
 import { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { FullWindowOverlay as RNFullWindowOverlay } from 'react-native-screens';
 
@@ -71,19 +79,34 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   portalHost?: string;
 }) {
+  // Every dialog gets the same responsive size: near full width on a phone (never
+  // shrink-wrapped to its content), capped on tablets, and at most 85% of the screen
+  // tall. A taller body scrolls while the DialogFooter stays pinned and visible.
+  const { width, height } = useWindowDimensions();
+  const items = React.Children.toArray(children);
+  const isFooter = (c: React.ReactNode) =>
+    React.isValidElement(c) && c.type === DialogFooter;
   return (
     <DialogPortal hostName={portalHost}>
       <DialogOverlay>
         <DialogPrimitive.Content
           className={cn(
-            'bg-background border-border z-50 mx-auto flex w-full max-w-[calc(100%-2rem)] flex-col gap-4 rounded-lg border p-6 shadow-lg shadow-black/5 sm:max-w-lg',
+            'bg-background border-border z-50 mx-auto flex flex-col gap-4 rounded-lg border p-6 shadow-lg shadow-black/5',
             Platform.select({
               web: 'animate-in fade-in-0 zoom-in-95 duration-200',
             }),
             className
           )}
-          {...props}>
-          <>{children}</>
+          {...props}
+          style={[{ width: Math.min(width - 32, 520), maxHeight: height * 0.85 }, props.style]}>
+          <ScrollView
+            style={{ flexGrow: 0, flexShrink: 1 }}
+            contentContainerClassName="gap-4"
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
+            {items.filter((c) => !isFooter(c))}
+          </ScrollView>
+          {items.filter(isFooter)}
           <DialogPrimitive.Close
             accessibilityRole="button"
             accessibilityLabel={ar.close}

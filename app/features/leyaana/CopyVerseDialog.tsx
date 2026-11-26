@@ -1,6 +1,6 @@
 import { personalize } from '@roi/shared';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import {
   Dialog,
@@ -80,151 +80,145 @@ export function CopyVerseDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85%] rounded-2xl border border-border bg-background p-6">
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerClassName="gap-4"
-        >
-          <DialogHeader>
-            <DialogTitle
-              maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-              className="pe-6 text-start text-xl font-bold leading-snug text-foreground"
-            >
-              {uiCopy('leyaanaCopyQuestion', profile.gender)}
-            </DialogTitle>
-          </DialogHeader>
+      <DialogContent className="rounded-2xl border border-border bg-background p-6">
+        <DialogHeader>
+          <DialogTitle
+            maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+            className="pe-6 text-start text-xl font-bold leading-snug text-foreground"
+          >
+            {uiCopy('leyaanaCopyQuestion', profile.gender)}
+          </DialogTitle>
+        </DialogHeader>
 
-          <View className="gap-3">
-            <Pressable
-              onPress={handleCopyForSelf}
-              accessibilityRole="button"
-              accessibilityLabel="ليا أنا"
-              className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
-            >
-              <Text className="text-sm font-bold text-foreground">ليا أنا</Text>
-            </Pressable>
+        <View className="gap-3">
+          <Pressable
+            onPress={handleCopyForSelf}
+            accessibilityRole="button"
+            accessibilityLabel="ليا أنا"
+            className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
+          >
+            <Text className="text-sm font-bold text-foreground">ليا أنا</Text>
+          </Pressable>
 
-            <Pressable
-              onPress={() => setMode('recipient')}
-              accessibilityRole="button"
-              accessibilityLabel="هبعتها لحد"
-              accessibilityState={{ selected: mode === 'recipient' }}
-              className={`min-h-[44px] w-full items-center justify-center rounded-xl border px-4 py-3 ${
+          <Pressable
+            onPress={() => setMode('recipient')}
+            accessibilityRole="button"
+            accessibilityLabel="هبعتها لحد"
+            accessibilityState={{ selected: mode === 'recipient' }}
+            className={`min-h-[44px] w-full items-center justify-center rounded-xl border px-4 py-3 ${
+              mode === 'recipient'
+                ? 'border-primary bg-primary'
+                : 'border-border bg-card'
+            }`}
+          >
+            <Text
+              className={`text-sm font-bold ${
                 mode === 'recipient'
-                  ? 'border-primary bg-primary'
-                  : 'border-border bg-card'
+                  ? 'text-primary-foreground'
+                  : 'text-foreground'
               }`}
             >
-              <Text
-                className={`text-sm font-bold ${
-                  mode === 'recipient'
-                    ? 'text-primary-foreground'
-                    : 'text-foreground'
+              هبعتها لحد
+            </Text>
+          </Pressable>
+        </View>
+
+        {mode === 'recipient' ? (
+          <View className="gap-4 pt-1">
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel="نوع الشخص"
+              className="flex-row gap-3"
+            >
+              <Pressable
+                onPress={() => setRecipientGender('male')}
+                accessibilityRole="radio"
+                accessibilityLabel="ولد"
+                accessibilityState={{ selected: recipientGender === 'male' }}
+                className={`min-h-[44px] flex-1 items-center justify-center rounded-xl border px-4 py-3 ${
+                  recipientGender === 'male'
+                    ? 'border-primary bg-primary'
+                    : 'border-border bg-card'
                 }`}
               >
-                هبعتها لحد
-              </Text>
-            </Pressable>
-          </View>
-
-          {mode === 'recipient' ? (
-            <View className="gap-4 pt-1">
-              <View
-                accessibilityRole="radiogroup"
-                accessibilityLabel="نوع الشخص"
-                className="flex-row gap-3"
-              >
-                <Pressable
-                  onPress={() => setRecipientGender('male')}
-                  accessibilityRole="radio"
-                  accessibilityLabel="ولد"
-                  accessibilityState={{ selected: recipientGender === 'male' }}
-                  className={`min-h-[44px] flex-1 items-center justify-center rounded-xl border px-4 py-3 ${
+                <Text
+                  className={`text-sm font-bold ${
                     recipientGender === 'male'
-                      ? 'border-primary bg-primary'
-                      : 'border-border bg-card'
+                      ? 'text-primary-foreground'
+                      : 'text-foreground'
                   }`}
                 >
-                  <Text
-                    className={`text-sm font-bold ${
-                      recipientGender === 'male'
-                        ? 'text-primary-foreground'
-                        : 'text-foreground'
-                    }`}
-                  >
-                    ولد
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={() => setRecipientGender('female')}
-                  accessibilityRole="radio"
-                  accessibilityLabel="بنت"
-                  accessibilityState={{
-                    selected: recipientGender === 'female',
-                  }}
-                  className={`min-h-[44px] flex-1 items-center justify-center rounded-xl border px-4 py-3 ${
-                    recipientGender === 'female'
-                      ? 'border-primary bg-primary'
-                      : 'border-border bg-card'
-                  }`}
-                >
-                  <Text
-                    className={`text-sm font-bold ${
-                      recipientGender === 'female'
-                        ? 'text-primary-foreground'
-                        : 'text-foreground'
-                    }`}
-                  >
-                    بنت
-                  </Text>
-                </Pressable>
-              </View>
-
-              <TextInput
-                value={recipientName}
-                onChangeText={setRecipientName}
-                placeholder="اسم الشخص (اختياري)"
-                placeholderClassName="text-muted-foreground"
-                accessibilityLabel="اسم الشخص (اختياري)"
-                autoCapitalize="words"
-                className="min-h-[44px] rounded-xl border border-input bg-card p-4 text-start text-base text-foreground"
-              />
-
-              <View className="gap-2 rounded-2xl border border-border bg-card p-4">
-                <Scripture className="text-start">{previewText}</Scripture>
-                <Text className="text-start text-sm text-muted-foreground">
-                  {verse.ref}
+                  ولد
                 </Text>
-              </View>
+              </Pressable>
 
               <Pressable
-                onPress={handleCopyForRecipient}
-                accessibilityRole="button"
-                accessibilityLabel="انسخ الآية"
-                className="min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-6 py-4"
+                onPress={() => setRecipientGender('female')}
+                accessibilityRole="radio"
+                accessibilityLabel="بنت"
+                accessibilityState={{
+                  selected: recipientGender === 'female',
+                }}
+                className={`min-h-[44px] flex-1 items-center justify-center rounded-xl border px-4 py-3 ${
+                  recipientGender === 'female'
+                    ? 'border-primary bg-primary'
+                    : 'border-border bg-card'
+                }`}
               >
-                <Text className="text-sm font-bold text-primary-foreground">
-                  انسخ الآية
+                <Text
+                  className={`text-sm font-bold ${
+                    recipientGender === 'female'
+                      ? 'text-primary-foreground'
+                      : 'text-foreground'
+                  }`}
+                >
+                  بنت
                 </Text>
               </Pressable>
             </View>
-          ) : null}
 
-          <DialogFooter>
+            <TextInput
+              value={recipientName}
+              onChangeText={setRecipientName}
+              placeholder="اسم الشخص (اختياري)"
+              placeholderClassName="text-muted-foreground"
+              accessibilityLabel="اسم الشخص (اختياري)"
+              autoCapitalize="words"
+              className="min-h-[44px] rounded-xl border border-input bg-card p-4 text-start text-base text-foreground"
+            />
+
+            <View className="gap-2 rounded-2xl border border-border bg-card p-4">
+              <Scripture className="text-start">{previewText}</Scripture>
+              <Text className="text-start text-sm text-muted-foreground">
+                {verse.ref}
+              </Text>
+            </View>
+
             <Pressable
-              onPress={() => onOpenChange(false)}
+              onPress={handleCopyForRecipient}
               accessibilityRole="button"
-              accessibilityLabel="إغلاق النافذة"
-              className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
+              accessibilityLabel="انسخ الآية"
+              className="min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-6 py-4"
             >
-              <Text className="text-sm font-bold text-foreground">
-                إغلاق النافذة
+              <Text className="text-sm font-bold text-primary-foreground">
+                انسخ الآية
               </Text>
             </Pressable>
-          </DialogFooter>
-        </ScrollView>
+          </View>
+        ) : null}
+
+        <DialogFooter>
+          <Pressable
+            onPress={() => onOpenChange(false)}
+            accessibilityRole="button"
+            accessibilityLabel="إغلاق النافذة"
+            className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
+          >
+            <Text className="text-sm font-bold text-foreground">
+              إغلاق النافذة
+            </Text>
+          </Pressable>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

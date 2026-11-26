@@ -47,7 +47,7 @@ export function ColorPickerDialog({ open, initial, onClose, onPick }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="w-[340px] max-w-full">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle className="text-start">
             {ar.customColorTitle}

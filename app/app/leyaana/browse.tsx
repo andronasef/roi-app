@@ -3,7 +3,7 @@ import { useAppearance } from '@/hooks/use-appearance';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Copy, Plus, Search, Star } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { FlatList, Pressable, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -383,123 +383,114 @@ export default function LeyaanaBrowseRoute() {
         }}
       >
         {selectedItem ? (
-          <DialogContent className="max-h-[85%] rounded-2xl border border-border bg-background p-6">
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              contentContainerClassName="gap-4"
-            >
-              <DialogHeader>
-                <DialogTitle
-                  maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                  className="pe-6 text-start text-xl font-bold leading-snug text-foreground"
-                >
-                  {selectedItem.title}
-                </DialogTitle>
-              </DialogHeader>
-
-              {selectedItem.verseRef ? (
-                <Text className="text-start text-sm font-bold text-accent">
-                  {selectedItem.verseRef}
-                </Text>
-              ) : null}
-
-              <Pressable
-                onLongPress={() => handleCopyItem(selectedItem)}
-                accessibilityRole="button"
-                accessibilityLabel={`${selectedItem.title} — ${uiCopy('leyaanaLongPressHint', profile.gender)}`}
+          <DialogContent className="rounded-2xl border border-border bg-background p-6">
+            <DialogHeader>
+              <DialogTitle
+                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                className="pe-6 text-start text-xl font-bold leading-snug text-foreground"
               >
-                {selectedItem.source === 'personal' ? (
-                  <Text className="text-start text-base leading-7 text-foreground">
-                    {selectedItem.text}
-                  </Text>
-                ) : (
-                  <MarkdownBody
-                    markdown={personalize(
-                      {
-                        text: selectedItem.text,
-                        textFemale: selectedItem.textFemale,
-                      },
-                      profile,
-                    )}
-                  />
-                )}
-              </Pressable>
+                {selectedItem.title}
+              </DialogTitle>
+            </DialogHeader>
 
-              <View className="flex-row items-center justify-between gap-2 border-t border-border pt-3">
-                <Pressable
-                  onPress={() => handleToggleSelectedFav(selectedItem)}
-                  accessibilityRole="button"
-                  accessibilityLabel={
+            {selectedItem.verseRef ? (
+              <Text className="text-start text-sm font-bold text-accent">
+                {selectedItem.verseRef}
+              </Text>
+            ) : null}
+
+            <Pressable
+              onLongPress={() => handleCopyItem(selectedItem)}
+              accessibilityRole="button"
+              accessibilityLabel={`${selectedItem.title} — ${uiCopy('leyaanaLongPressHint', profile.gender)}`}
+            >
+              {selectedItem.source === 'personal' ? (
+                <Text className="text-start text-base leading-7 text-foreground">
+                  {selectedItem.text}
+                </Text>
+              ) : (
+                <MarkdownBody
+                  markdown={personalize(
+                    {
+                      text: selectedItem.text,
+                      textFemale: selectedItem.textFemale,
+                    },
+                    profile,
+                  )}
+                />
+              )}
+            </Pressable>
+
+            <View className="flex-row items-center justify-between gap-2 border-t border-border pt-3">
+              <Pressable
+                onPress={() => handleToggleSelectedFav(selectedItem)}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  favoriteIds.has(
+                    favoriteId(selectedItem.source, kind, selectedItem.id),
+                  )
+                    ? 'إزالة من المفضلة'
+                    : 'أضف للمفضلة'
+                }
+                accessibilityState={{
+                  selected: favoriteIds.has(
+                    favoriteId(selectedItem.source, kind, selectedItem.id),
+                  ),
+                }}
+                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-4"
+              >
+                <Icon
+                  as={Star}
+                  size={20}
+                  color={
                     favoriteIds.has(
                       favoriteId(selectedItem.source, kind, selectedItem.id),
                     )
-                      ? 'إزالة من المفضلة'
-                      : 'أضف للمفضلة'
+                      ? accentHex
+                      : undefined
                   }
-                  accessibilityState={{
-                    selected: favoriteIds.has(
+                  fill={
+                    favoriteIds.has(
                       favoriteId(selectedItem.source, kind, selectedItem.id),
-                    ),
-                  }}
-                  className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-4"
-                >
-                  <Icon
-                    as={Star}
-                    size={20}
-                    color={
-                      favoriteIds.has(
-                        favoriteId(selectedItem.source, kind, selectedItem.id),
-                      )
-                        ? accentHex
-                        : undefined
-                    }
-                    fill={
-                      favoriteIds.has(
-                        favoriteId(selectedItem.source, kind, selectedItem.id),
-                      )
-                        ? accentHex
-                        : 'transparent'
-                    }
-                    className={
-                      favoriteIds.has(
-                        favoriteId(selectedItem.source, kind, selectedItem.id),
-                      )
-                        ? 'text-accent'
-                        : 'text-muted-foreground'
-                    }
-                  />
-                </Pressable>
+                    )
+                      ? accentHex
+                      : 'transparent'
+                  }
+                  className={
+                    favoriteIds.has(
+                      favoriteId(selectedItem.source, kind, selectedItem.id),
+                    )
+                      ? 'text-accent'
+                      : 'text-muted-foreground'
+                  }
+                />
+              </Pressable>
 
-                <Pressable
-                  onPress={() => handleCopyItem(selectedItem)}
-                  accessibilityRole="button"
-                  accessibilityLabel={copyA11yLabel}
-                  className="min-h-[44px] flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3"
-                >
-                  <Icon
-                    as={Copy}
-                    size={18}
-                    className="text-primary-foreground"
-                  />
-                  <Text className="text-sm font-bold text-primary-foreground">
-                    {copyA11yLabel}
-                  </Text>
-                </Pressable>
-              </View>
+              <Pressable
+                onPress={() => handleCopyItem(selectedItem)}
+                accessibilityRole="button"
+                accessibilityLabel={copyA11yLabel}
+                className="min-h-[44px] flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3"
+              >
+                <Icon as={Copy} size={18} className="text-primary-foreground" />
+                <Text className="text-sm font-bold text-primary-foreground">
+                  {copyA11yLabel}
+                </Text>
+              </Pressable>
+            </View>
 
-              <DialogFooter>
-                <Pressable
-                  onPress={() => setSelectedItem(null)}
-                  accessibilityRole="button"
-                  accessibilityLabel="إغلاق النافذة"
-                  className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
-                >
-                  <Text className="text-sm font-bold text-foreground">
-                    إغلاق النافذة
-                  </Text>
-                </Pressable>
-              </DialogFooter>
-            </ScrollView>
+            <DialogFooter>
+              <Pressable
+                onPress={() => setSelectedItem(null)}
+                accessibilityRole="button"
+                accessibilityLabel="إغلاق النافذة"
+                className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
+              >
+                <Text className="text-sm font-bold text-foreground">
+                  إغلاق النافذة
+                </Text>
+              </Pressable>
+            </DialogFooter>
           </DialogContent>
         ) : null}
       </Dialog>
