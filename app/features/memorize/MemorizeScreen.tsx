@@ -1,6 +1,7 @@
 import { personalize, toArabicDigits } from '@roi/shared';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
+  BookOpen,
   Flame,
   Headphones,
   Mic,
@@ -8,7 +9,7 @@ import {
   Plus,
   Settings,
 } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { SafeAreaView } from '@/components/SafeAreaView';
@@ -26,6 +27,9 @@ import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import { db, deviceClock } from '../db/client';
+import { ToolEmptyState } from '../help/ToolEmptyState';
+import { ToolHelpButton } from '../help/ToolHelpButton';
+import { ToolTour } from '../help/ToolTour';
 import { ReminderPromptCard } from '../notifications/ReminderPromptCard';
 import { syncMemorizeReminderSchedule } from '../notifications/scheduler';
 import { useProfile } from '../profile/context';
@@ -84,6 +88,15 @@ export function MemorizeScreen() {
   const [promptPermissionDenied, setPromptPermissionDenied] = useState(false);
   const [menuTarget, setMenuTarget] = useState<MemVerseItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MemVerseItem | null>(null);
+  const tourRefs = {
+    'memorize-add': useRef<View>(null),
+    'memorize-review': useRef<View>(null),
+    'memorize-playlist': useRef<View>(null),
+  };
+  const openAddVerse = () => {
+    setEditingVerse(null);
+    setAddOpen(true);
+  };
 
   const reload = useCallback(async () => {
     const now = new Date(deviceClock.now());
@@ -178,7 +191,7 @@ export function MemorizeScreen() {
       />
 
       {/* 2x2 Stats Grid */}
-      <View className="gap-2">
+      <View ref={tourRefs['memorize-review']} collapsable={false} className="gap-2">
         <View className="flex-row gap-2">
           <View className="flex-1 gap-1 rounded-2xl border border-border bg-card p-4">
             <Text
@@ -254,34 +267,20 @@ export function MemorizeScreen() {
           </Pressable>
         ) : null}
 
-        <Pressable
-          onPress={() => {
-            setEditingVerse(null);
-            setAddOpen(true);
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="أضف آية"
-          className={`min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl px-4 py-3 active:opacity-80 ${
-            items.length === 0
-              ? 'bg-primary'
-              : 'border border-border bg-card'
-          }`}
-        >
-          <Icon
-            as={Plus}
-            size={18}
-            className={
-              items.length === 0 ? 'text-primary-foreground' : 'text-foreground'
-            }
-          />
-          <Text
-            className={`text-sm font-bold ${
-              items.length === 0 ? 'text-primary-foreground' : 'text-foreground'
-            }`}
-          >
-            أضف آية
-          </Text>
-        </Pressable>
+        {/* When empty, the teaching empty state below carries the single primary add CTA. */}
+        {items.length > 0 ? (
+          <View ref={tourRefs['memorize-add']} collapsable={false}>
+            <Pressable
+              onPress={openAddVerse}
+              accessibilityRole="button"
+              accessibilityLabel="أضف آية"
+              className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 active:opacity-80"
+            >
+              <Icon as={Plus} size={18} className="text-foreground" />
+              <Text className="text-sm font-bold text-foreground">أضف آية</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
 
       {/* Search & 5 Filter Chips */}
@@ -344,7 +343,10 @@ export function MemorizeScreen() {
         </View>
 
         <View className="flex-row items-center gap-1">
+          <ToolHelpButton tool="memorize" className="" />
           <Pressable
+            ref={tourRefs['memorize-playlist']}
+            collapsable={false}
             onPress={() => router.push(ROUTES.memorizePlaylist)}
             accessibilityRole="button"
             accessibilityLabel="قائمة التسجيلات الصوتية"
@@ -371,16 +373,12 @@ export function MemorizeScreen() {
         ItemSeparatorComponent={() => <View className="h-4" />}
         ListEmptyComponent={
           items.length === 0 ? (
-            <View className="items-center gap-2 rounded-2xl border border-border bg-card p-6 py-8">
-              <Text
-                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                className="text-center text-xl font-bold text-foreground"
-              >
-                مفيش آيات في الحفظ لسه
-              </Text>
-              <Text className="text-center text-base text-muted-foreground">
-                {uiCopy('memorizeEmptyBody', profile.gender)}
-              </Text>
+            <View ref={tourRefs['memorize-add']} collapsable={false}>
+              <ToolEmptyState
+                tool="memorize"
+                icon={BookOpen}
+                onPress={openAddVerse}
+              />
             </View>
           ) : (
             <View className="items-center gap-3 rounded-2xl border border-border bg-card p-6 py-8">
@@ -478,6 +476,8 @@ export function MemorizeScreen() {
           );
         }}
       />
+
+      <ToolTour tool="memorize" targetRefs={tourRefs} />
 
       <AddVerseDialog
         open={addOpen}

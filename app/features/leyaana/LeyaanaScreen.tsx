@@ -17,7 +17,14 @@ import {
   Settings,
   Star,
 } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { TabPager } from '../../components/TabPager';
@@ -30,6 +37,9 @@ import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import ar from '../../locales/ar.json';
 import { db, deviceClock } from '../db/client';
+import { ToolEmptyState } from '../help/ToolEmptyState';
+import { ToolHelpButton } from '../help/ToolHelpButton';
+import { ToolTour } from '../help/ToolTour';
 import { ReminderPromptCard } from '../notifications/ReminderPromptCard';
 import { syncLeyaanaReminderSchedules } from '../notifications/scheduler';
 import { readOrCreateVerseSeed } from '../profile/repository';
@@ -217,6 +227,9 @@ interface PeriodVerseCardProps {
   accentHex: string;
   onToggleFavorite: () => void;
   onCopy: () => void;
+  /** Tour targets (card + star), only passed for the daily verse. */
+  cardRef?: RefObject<View | null>;
+  starRef?: RefObject<View | null>;
 }
 
 function PeriodVerseCard({
@@ -228,6 +241,8 @@ function PeriodVerseCard({
   accentHex,
   onToggleFavorite,
   onCopy,
+  cardRef,
+  starRef,
 }: PeriodVerseCardProps) {
   const periodRange = formatPeriodBadge(
     assignment.periodType,
@@ -235,7 +250,11 @@ function PeriodVerseCard({
   );
 
   return (
-    <View className="gap-4 rounded-2xl border border-border bg-card p-6">
+    <View
+      ref={cardRef}
+      collapsable={false}
+      className="gap-4 rounded-2xl border border-border bg-card p-6"
+    >
       <View className="flex-row flex-wrap items-center justify-between gap-2">
         <Text className="text-start text-sm font-bold text-accent">
           {badgeLabel}
@@ -263,6 +282,8 @@ function PeriodVerseCard({
         </Text>
         <View className="flex-row items-center gap-1">
           <Pressable
+            ref={starRef}
+            collapsable={false}
             onPress={onToggleFavorite}
             accessibilityRole="button"
             accessibilityLabel={isStarred ? 'إزالة من المفضلة' : 'أضف للمفضلة'}
@@ -399,6 +420,11 @@ export function LeyaanaScreen() {
     );
   const [reminderPermissionDenied, setReminderPermissionDenied] =
     useState(false);
+  const tourRefs = {
+    'leyaana-card': useRef<View>(null),
+    'leyaana-star': useRef<View>(null),
+    'leyaana-browse': useRef<View>(null),
+  };
   const { copiedVisible, copyTextToClipboard } = useCopiedToast();
   const suggestion = usePersonalSuggestion(profile.gender);
 
@@ -559,6 +585,7 @@ export function LeyaanaScreen() {
             </Text>
             <Icon as={Plus} size={16} className="text-foreground" />
           </Pressable>
+          <ToolHelpButton tool="leyaana" className="" />
           <Pressable
             onPress={() => router.push(ROUTES.settingsLeyaana)}
             accessibilityRole="button"
@@ -571,6 +598,7 @@ export function LeyaanaScreen() {
       </View>
 
       <TabPager
+        tabBarRef={tourRefs['leyaana-browse']}
         tabs={TABS}
         activeIndex={TABS.findIndex((t) => t.id === activeTab)}
         onChange={(i) => setActiveTab(TABS[i].id)}
@@ -603,6 +631,8 @@ export function LeyaanaScreen() {
                   favoriteId('public', 'verse', snapshot.dailyVerse.verseId),
                 )}
                 accentHex={accentHex}
+                cardRef={tourRefs['leyaana-card']}
+                starRef={tourRefs['leyaana-star']}
                 onToggleFavorite={() =>
                   handleToggleFavorite(
                     'public',
@@ -896,19 +926,11 @@ export function LeyaanaScreen() {
             </ScrollView>
 
             {filteredFavorites.length === 0 ? (
-              <View className="items-center gap-3 rounded-2xl border border-border bg-card p-6">
-                <Icon as={Star} size={28} className="text-accent" />
-                <Text
-                  accessibilityRole="header"
-                  maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                  className="text-center text-xl font-bold text-foreground"
-                >
-                  {ar.emptyFavoritesTitle}
-                </Text>
-                <Text className="text-center text-base text-muted-foreground">
-                  {uiCopy('leyaanaEmptyFavoritesBody', profile.gender)}
-                </Text>
-              </View>
+              <ToolEmptyState
+                tool="leyaana"
+                icon={Star}
+                onPress={() => setActiveTab('verses')}
+              />
             ) : (
               <View className="gap-4">
                 {filteredFavorites.map((item) => {
@@ -1093,6 +1115,7 @@ export function LeyaanaScreen() {
       />
 
       <CopiedToast visible={copiedVisible} />
+      <ToolTour tool="leyaana" targetRefs={tourRefs} />
     </SafeAreaView>
   );
 }

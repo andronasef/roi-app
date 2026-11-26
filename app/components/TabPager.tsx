@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/immutability -- reanimated shared values */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import {
   Dimensions,
   InteractionManager,
@@ -27,6 +27,8 @@ export interface TabPagerProps {
   onChange: (index: number) => void;
   /** One element per tab; each page gets its own vertical ScrollView. */
   pages: ReactNode[];
+  /** Optional handle on the tab strip (used as a SpotlightTour target). */
+  tabBarRef?: RefObject<View | null>;
 }
 
 // Transforms are not mirrored by RN in RTL, so flip the sign ourselves.
@@ -42,6 +44,7 @@ export function TabPager({
   activeIndex,
   onChange,
   pages,
+  tabBarRef,
 }: TabPagerProps) {
   // Start from the window width (the pager is full width) so pages render on the
   // first frame; onLayout corrects it if it differs. Starting at 0 rendered empty
@@ -101,6 +104,8 @@ export function TabPager({
   return (
     <View className="flex-1">
       <View
+        ref={tabBarRef}
+        collapsable={false}
         accessibilityRole="tablist"
         className="flex-row border-b border-border bg-card"
         onLayout={(e: LayoutChangeEvent) =>
