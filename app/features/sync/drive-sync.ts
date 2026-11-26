@@ -139,6 +139,13 @@ export function decompressBackupSnapshot(bytes: Uint8Array): BackupSnapshotV1 {
   return parsed.data;
 }
 
+// Drive allows same-name files; pick the newest so every device converges on one file.
+function findBackupFile(files: DriveAppDataFile[]): DriveAppDataFile | undefined {
+  return files
+    .filter((f) => f.name === DRIVE_BACKUP_FILENAME)
+    .sort((a, b) => (b.modifiedTime ?? '').localeCompare(a.modifiedTime ?? ''))[0];
+}
+
 function remoteAudioFileName(recordingId: string): string | null {
   const candidate = `${recordingId}.m4a`;
   return SAFE_RECORDING_FILENAME_RE.test(candidate) ? candidate : null;
@@ -171,7 +178,7 @@ export async function inspectRemoteDriveBackup(
   deps?: DriveSyncDeps,
 ): Promise<DriveBackupPreview | null> {
   const files = await listAppDataFiles(deps?.auth, deps?.fetchImpl);
-  const remoteFile = files.find((f) => f.name === DRIVE_BACKUP_FILENAME);
+  const remoteFile = findBackupFile(files);
   if (!remoteFile) {
     return null;
   }
@@ -183,7 +190,21 @@ export async function inspectRemoteDriveBackup(
  * Enforces the SYNC-03 empty/uninitialized device guard: if a remote backup exists and
  * `drive_initial_sync_done` is false, returns `needs_restore_preview` without overwriting remote.
  */
-export async function runDriveSync(
+export function runDriveSync(
+  db: SyncDatabase,
+  deps?: DriveSyncDeps,
+): Promise<DriveSyncResult> {
+  // One run at a time across every caller (foreground, settings, background task): concurrent
+  // runs would each POST a new backup file and overwrite each other's merge.
+  inflight ??= doRunDriveSync(db, deps).finally(() => {
+    inflight = null;
+  });
+  return inflight;
+}
+
+let inflight: Promise<DriveSyncResult> | null = null;
+
+async function doRunDriveSync(
   db: SyncDatabase,
   deps?: DriveSyncDeps,
 ): Promise<DriveSyncResult> {
@@ -198,7 +219,7 @@ export async function runDriveSync(
   const trackEvent = deps?.trackEvent ?? defaultTrackEvent;
 
   const files = await listAppDataFiles(deps?.auth, deps?.fetchImpl);
-  const remoteFile = files.find((f) => f.name === DRIVE_BACKUP_FILENAME);
+  const remoteFile = findBackupFile(files);
 
   if (remoteFile && !(await stateStore.getDriveInitialSyncDone())) {
     const preview = await downloadBackupPreviewFromFile(remoteFile, deps);
@@ -294,7 +315,7 @@ export async function restoreFromDriveBackup(
   // The preview may be minutes old; re-read the remote file so rows another device uploaded
   // meanwhile are merged instead of overwritten. The preview is only a fallback.
   const files = await listAppDataFiles(deps?.auth, deps?.fetchImpl);
-  const remoteFile = files.find((f) => f.name === DRIVE_BACKUP_FILENAME);
+  const remoteFile = findBackupFile(files);
   const remoteSnapshot = remoteFile
     ? decompressBackupSnapshot(
         await downloadAppDataBytes(remoteFile.id, deps?.auth, deps?.fetchImpl),
