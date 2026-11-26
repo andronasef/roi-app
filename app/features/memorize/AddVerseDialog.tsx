@@ -356,6 +356,7 @@ export function AddVerseDialog({
                             ),
                           );
                           setCustomRef(item.ref);
+                          setCustomCategory('');
                           setCustomSearch('');
                           setCustomError(null);
                         }}
