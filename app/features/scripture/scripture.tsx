@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { Text, View, type TextProps } from 'react-native';
 
+import { useAppearance } from '@/hooks/use-appearance';
 import {
   FONT_FAMILIES,
   MAX_FONT_SIZE_MULTIPLIER,
@@ -64,9 +65,7 @@ export function ScriptureSizeProvider({ children }: { children: ReactNode }) {
   const [fontCandidate, setFontCandidateState] =
     useState<ScriptureFontCandidate>(() => {
       const stored = getScriptureFont();
-      return isScriptureFontCandidate(stored)
-        ? stored
-        : SCRIPTURE_FONT_DEFAULT;
+      return isScriptureFontCandidate(stored) ? stored : SCRIPTURE_FONT_DEFAULT;
     });
 
   const setStep = useCallback((nextStep: number) => {
@@ -82,7 +81,8 @@ export function ScriptureSizeProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ScriptureSizeContextValue>(() => {
     const size =
-      SCRIPTURE_SIZES[clampStep(step)] ?? SCRIPTURE_SIZES[SCRIPTURE_STEP_DEFAULT];
+      SCRIPTURE_SIZES[clampStep(step)] ??
+      SCRIPTURE_SIZES[SCRIPTURE_STEP_DEFAULT];
     const lineHeight = Math.round(size * SCRIPTURE_LINE_HEIGHT);
     return {
       step,
@@ -109,6 +109,12 @@ export function useScriptureSize(): ScriptureSizeContextValue {
     );
   }
   return ctx;
+}
+
+/** App-wide font (the chosen Amiri/Scheherazade); falls back to Amiri outside the provider. */
+export function useAppFont() {
+  const ctx = useContext(ScriptureSizeContext);
+  return FONT_FAMILIES.scripture[ctx?.fontCandidate ?? SCRIPTURE_FONT_DEFAULT];
 }
 
 export interface ScriptureProps extends TextProps {
@@ -148,6 +154,10 @@ export function Scripture({
 
 export function ScriptureSizeSlider() {
   const { step, setStep } = useScriptureSize();
+  const font = useAppFont();
+  const { colors } = useAppearance();
+  const accentColor = colors.accent;
+  const trackColor = colors.border;
   const accessibilityValueText = `${toArabicDigits(step + 1)} ${ar.scriptureSizeOutOf}`;
 
   return (
@@ -158,7 +168,7 @@ export function ScriptureSizeSlider() {
       <Text
         aria-hidden
         className="text-sm text-muted-foreground"
-        style={{ fontFamily: FONT_FAMILIES.ui.regular }}
+        style={{ fontFamily: font.regular }}
       >
         أ
       </Text>
@@ -172,15 +182,15 @@ export function ScriptureSizeSlider() {
           onValueChange={(value) => setStep(Math.round(value))}
           accessibilityLabel={ar.scriptureSizeLabel}
           accessibilityValue={{ text: accessibilityValueText }}
-          minimumTrackTintColor="#8A7A3B"
-          maximumTrackTintColor="#D5CEC0"
-          thumbTintColor="#8A7A3B"
+          minimumTrackTintColor={accentColor}
+          maximumTrackTintColor={trackColor}
+          thumbTintColor={accentColor}
         />
       </View>
       <Text
         aria-hidden
         className="text-2xl text-foreground"
-        style={{ fontFamily: FONT_FAMILIES.ui.bold }}
+        style={{ fontFamily: font.bold }}
       >
         أ
       </Text>

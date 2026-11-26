@@ -2,6 +2,7 @@ import { cn } from '@/lib/utils';
 import { Slot } from '@rn-primitives/slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
+import { useAppFont } from '@/features/scripture/scripture';
 import { Platform, Text as RNText, type Role } from 'react-native';
 
 const textVariants = cva(
@@ -76,12 +77,19 @@ function Text({
   }) {
   const textClass = React.useContext(TextClassContext);
   const Component = asChild ? Slot : RNText;
+  const font = useAppFont();
+  // Amiri/Scheherazade ship only Regular+Bold; Android won't map weights onto family names.
+  const isBold =
+    variant === 'h1' || variant === 'h2' || variant === 'h3' || variant === 'h4' ||
+    variant === 'large' ||
+    /\bfont-(medium|semibold|bold|extrabold|black)\b/.test(`${className ?? ''} ${textClass ?? ''}`);
   return (
     <Component
       className={cn(textVariants({ variant }), textClass, className)}
       role={variant ? ROLE[variant] : undefined}
       aria-level={variant ? ARIA_LEVEL[variant] : undefined}
       {...props}
+      style={[{ fontFamily: isBold ? font.bold : font.regular, fontWeight: 'normal' }, props.style]}
     />
   );
 }

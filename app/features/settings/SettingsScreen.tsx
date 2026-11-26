@@ -1,12 +1,12 @@
 import Constants from 'expo-constants';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import {
-  ArrowRight,
   CheckCircle2,
   ExternalLink,
   Heart,
   HelpCircle,
   MessageCircle,
+  Plus,
   Share2,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -17,7 +17,6 @@ import {
   Pressable,
   ScrollView,
   Share,
-  Switch,
   TextInput,
   View,
 } from 'react-native';
@@ -31,9 +30,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../components/ui/dialog';
+import { ThemedSwitch } from '../../components/ThemedSwitch';
+import { BackButton } from '../../components/BackButton';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
-import { ROUTES, SUPPORT_URLS } from '../../constants/app';
+import { SUPPORT_URLS } from '../../constants/app';
 import {
   MAX_FONT_SIZE_MULTIPLIER,
   type ThemePreference,
@@ -67,7 +68,22 @@ import { syncGratitudeReminderSchedule } from '../notifications/scheduler';
 import { useProfile } from '../profile/context';
 import type { Gender } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
-import { Scripture, ScriptureSizeSlider } from '../scripture/scripture';
+import {
+  Scripture,
+  ScriptureSizeSlider,
+  useScriptureSize,
+} from '../scripture/scripture';
+import {
+  ACCENTS,
+  accentOf,
+  CUSTOM_ACCENT,
+  hslColor,
+  PRESET_IDS,
+  PRESETS,
+} from '../../constants/appearance';
+import { useAppearance } from '../../hooks/use-appearance';
+import { ColorPickerDialog } from './ColorPickerDialog';
+import { type ScriptureFontCandidate } from '../../constants/theme';
 import {
   buildShareMessage,
   formatAppVersionLabel,
@@ -81,6 +97,11 @@ const THEME_OPTIONS_UI: readonly { value: ThemePreference; label: string }[] = [
   { value: 'dark', label: ar.themeDark },
 ] as const;
 
+const FONT_UI: readonly { value: ScriptureFontCandidate; label: string }[] = [
+  { value: 'amiri', label: ar.fontAmiri },
+  { value: 'scheherazade', label: ar.fontScheherazade },
+];
+
 const SCRIPTURE_PREVIEW_SAMPLE = 'اَلرَّبُّ رَاعِيَّ فَلاَ يُعْوِزُنِي شَيْءٌ.';
 
 /**
@@ -92,8 +113,18 @@ const SCRIPTURE_PREVIEW_SAMPLE = 'اَلرَّبُّ رَاعِيَّ فَلاَ
  * - About footer with Arabic-Indic app version
  */
 export function SettingsScreen() {
-  const router = useRouter();
   const { theme, setTheme } = useThemePreference();
+  const {
+    preset,
+    setPreset,
+    accent,
+    setAccent,
+    custom,
+    setCustomAccent,
+    isDark,
+  } = useAppearance();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const { fontCandidate, setFontCandidate } = useScriptureSize();
   const { profile, updateProfile, refreshProfile } = useProfile();
 
   const [nameInput, setNameInput] = useState<string>(profile.name);
@@ -158,28 +189,17 @@ export function SettingsScreen() {
     setDefaultSort(setDefaultIntercessionSort(db, deviceClock, sort));
   }, []);
 
-  const applyReminder = useCallback(
-    async (next: GratitudeReminderSettings) => {
-      const result = await syncGratitudeReminderSchedule(next);
-      if (!result.ok) {
-        // D-12: OS permission refused, keep the switch off and explain.
-        setPermissionDenied(true);
-        next = { ...next, enabled: false };
-      } else {
-        setPermissionDenied(false);
-      }
-      setReminder(setGratitudeReminderSettings(db, deviceClock, next));
-    },
-    [],
-  );
-
-  const handleBack = useCallback(() => {
-    if (router.canGoBack()) {
-      router.back();
+  const applyReminder = useCallback(async (next: GratitudeReminderSettings) => {
+    const result = await syncGratitudeReminderSchedule(next);
+    if (!result.ok) {
+      // D-12: OS permission refused, keep the switch off and explain.
+      setPermissionDenied(true);
+      next = { ...next, enabled: false };
     } else {
-      router.replace(ROUTES.home);
+      setPermissionDenied(false);
     }
-  }, [router]);
+    setReminder(setGratitudeReminderSettings(db, deviceClock, next));
+  }, []);
 
   const handleSaveProfile = useCallback(() => {
     const validation = validateSettingsProfile(nameInput, genderInput);
@@ -315,14 +335,7 @@ export function SettingsScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View className="flex-row items-center gap-3 px-6 py-4">
-          <Pressable
-            onPress={handleBack}
-            accessibilityRole="button"
-            accessibilityLabel="ارجع للشاشة الرئيسية"
-            className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card"
-          >
-            <Icon as={ArrowRight} size={20} className="text-foreground" />
-          </Pressable>
+          <BackButton />
           <Text
             accessibilityRole="header"
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
@@ -389,6 +402,166 @@ export function SettingsScreen() {
 
               <View className="gap-2 border-t border-border pt-4">
                 <Text className="text-start text-sm font-bold text-foreground">
+                  {ar.presetLabel}
+                </Text>
+                <View
+                  accessibilityRole="radiogroup"
+                  accessibilityLabel={ar.presetLabel}
+                  className="flex-row gap-2"
+                >
+                  {PRESET_IDS.map((id) => {
+                    const isSelected = preset === id;
+                    return (
+                      <Pressable
+                        key={id}
+                        onPress={() => setPreset(id)}
+                        accessibilityRole="radio"
+                        accessibilityLabel={PRESETS[id].label}
+                        accessibilityState={{ checked: isSelected }}
+                        className={`min-h-[44px] flex-1 items-center justify-center rounded-xl border px-3 py-2 ${
+                          isSelected
+                            ? 'border-accent bg-accent'
+                            : 'border-border bg-background'
+                        }`}
+                      >
+                        <Text
+                          className={`text-sm font-bold ${
+                            isSelected
+                              ? 'text-accent-foreground'
+                              : 'text-foreground'
+                          }`}
+                        >
+                          {PRESETS[id].label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View className="gap-2 border-t border-border pt-4">
+                <Text className="text-start text-sm font-bold text-foreground">
+                  {ar.accentLabel}
+                </Text>
+                <View
+                  accessibilityRole="radiogroup"
+                  accessibilityLabel={ar.accentLabel}
+                  className="flex-row gap-3"
+                >
+                  {ACCENTS.map((a) => {
+                    const isSelected = accent === a.id;
+                    return (
+                      <Pressable
+                        key={a.id}
+                        onPress={() => setAccent(a.id)}
+                        accessibilityRole="radio"
+                        accessibilityLabel={a.label}
+                        accessibilityState={{ checked: isSelected }}
+                        className={`h-11 w-11 items-center justify-center rounded-full border-2 ${
+                          isSelected
+                            ? 'border-foreground'
+                            : 'border-transparent'
+                        }`}
+                      >
+                        <View
+                          className="h-8 w-8 rounded-full"
+                          style={{
+                            backgroundColor: hslColor(
+                              a[isDark ? 'dark' : 'light'],
+                            ),
+                          }}
+                        />
+                      </Pressable>
+                    );
+                  })}
+                  <Pressable
+                    onPress={() => setPickerOpen(true)}
+                    accessibilityRole="radio"
+                    accessibilityLabel={ar.accentCustom}
+                    accessibilityState={{ checked: accent === CUSTOM_ACCENT }}
+                    className={`h-11 w-11 items-center justify-center rounded-full border-2 ${
+                      accent === CUSTOM_ACCENT
+                        ? 'border-foreground'
+                        : 'border-transparent'
+                    }`}
+                  >
+                    {accent === CUSTOM_ACCENT ? (
+                      <View
+                        className="h-8 w-8 items-center justify-center rounded-full"
+                        style={{
+                          backgroundColor: hslColor(
+                            accentOf(CUSTOM_ACCENT, custom)[
+                              isDark ? 'dark' : 'light'
+                            ],
+                          ),
+                        }}
+                      >
+                        <Icon
+                          as={Plus}
+                          size={16}
+                          className="text-accent-foreground"
+                        />
+                      </View>
+                    ) : (
+                      <View className="h-8 w-8 items-center justify-center rounded-full border-2 border-dashed border-muted-foreground">
+                        <Icon
+                          as={Plus}
+                          size={16}
+                          className="text-muted-foreground"
+                        />
+                      </View>
+                    )}
+                  </Pressable>
+                </View>
+                <ColorPickerDialog
+                  open={pickerOpen}
+                  initial={custom}
+                  onClose={() => setPickerOpen(false)}
+                  onPick={setCustomAccent}
+                />
+              </View>
+
+              <View className="gap-2 border-t border-border pt-4">
+                <Text className="text-start text-sm font-bold text-foreground">
+                  {ar.fontLabel}
+                </Text>
+                <View
+                  accessibilityRole="radiogroup"
+                  accessibilityLabel={ar.fontLabel}
+                  className="flex-row gap-2"
+                >
+                  {FONT_UI.map((option) => {
+                    const isSelected = fontCandidate === option.value;
+                    return (
+                      <Pressable
+                        key={option.value}
+                        onPress={() => setFontCandidate(option.value)}
+                        accessibilityRole="radio"
+                        accessibilityLabel={option.label}
+                        accessibilityState={{ checked: isSelected }}
+                        className={`min-h-[44px] flex-1 items-center justify-center rounded-xl border px-3 py-2 ${
+                          isSelected
+                            ? 'border-primary bg-primary'
+                            : 'border-border bg-background'
+                        }`}
+                      >
+                        <Text
+                          className={`text-base font-bold ${
+                            isSelected
+                              ? 'text-primary-foreground'
+                              : 'text-foreground'
+                          }`}
+                        >
+                          {option.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View className="gap-2 border-t border-border pt-4">
+                <Text className="text-start text-sm font-bold text-foreground">
                   {ar.scriptureSizeLabel}
                 </Text>
                 <ScriptureSizeSlider />
@@ -431,8 +604,11 @@ export function SettingsScreen() {
                       setProfileSavedNotice(false);
                     }
                   }}
-                  placeholder={uiCopy('onboarding2NamePlaceholder', genderInput)}
-                  placeholderTextColor="#7A7060"
+                  placeholder={uiCopy(
+                    'onboarding2NamePlaceholder',
+                    genderInput,
+                  )}
+                  placeholderClassName="text-muted-foreground"
                   autoCapitalize="words"
                   returnKeyType="done"
                   accessibilityLabel={ar.settingsNameLabel}
@@ -519,11 +695,7 @@ export function SettingsScreen() {
               <View className="gap-3 border-t border-border pt-4">
                 {isGoogleConnected ? (
                   <View className="flex-row items-center gap-3 rounded-xl border border-border bg-background p-4">
-                    <Icon
-                      as={CheckCircle2}
-                      size={20}
-                      className="text-accent"
-                    />
+                    <Icon as={CheckCircle2} size={20} className="text-accent" />
                     <View className="flex-1 gap-1">
                       <Text className="text-start text-sm font-bold text-accent">
                         {ar.settingsGoogleConnected}
@@ -608,7 +780,7 @@ export function SettingsScreen() {
                 <Text className="flex-1 text-start text-base text-foreground">
                   تذكير دفتر الشكر بالليل
                 </Text>
-                <Switch
+                <ThemedSwitch
                   value={reminder.enabled}
                   onValueChange={(enabled) =>
                     void applyReminder({ ...reminder, enabled })

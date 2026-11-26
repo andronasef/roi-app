@@ -91,7 +91,8 @@ describe('static repository guards', () => {
       devDependencies?: Record<string, string>;
     };
     const declaredAdminTw =
-      adminPkg.dependencies?.tailwindcss ?? adminPkg.devDependencies?.tailwindcss;
+      adminPkg.dependencies?.tailwindcss ??
+      adminPkg.devDependencies?.tailwindcss;
     const adminRequire = createRequire(adminPkgPath);
 
     if (declaredAdminTw) {
@@ -99,7 +100,9 @@ describe('static repository guards', () => {
         declaredAdminTw.replace(/^[~^]/, '').split('.')[0],
       );
       const adminTwPkgPath = adminRequire.resolve('tailwindcss/package.json');
-      const adminTwPkg = JSON.parse(fs.readFileSync(adminTwPkgPath, 'utf8')) as {
+      const adminTwPkg = JSON.parse(
+        fs.readFileSync(adminTwPkgPath, 'utf8'),
+      ) as {
         version: string;
       };
       expect(Number(adminTwPkg.version.split('.')[0])).toBe(expectedMajor);
@@ -177,5 +180,63 @@ describe('static repository guards', () => {
       });
 
     expect(trackedSecrets).toEqual([]);
+  });
+
+  it('registers every home tool in the Homepage Editor registry', () => {
+    const registry = fs.readFileSync(
+      path.join(APP_ROOT, 'features/home/registry.ts'),
+      'utf8',
+    );
+    const repo = fs.readFileSync(
+      path.join(APP_ROOT, 'features/profile/repository.ts'),
+      'utf8',
+    );
+    const ids = /HOME_TOOL_IDS = \[([^\]]+)\]/
+      .exec(repo)![1]!
+      .split(',')
+      .map((x) => x.trim().replace(/['"]/g, ''))
+      .filter(Boolean);
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) expect(registry).toMatch(new RegExp(`\\b${id}\\s*:`));
+  });
+});
+
+describe('theme colour guards', () => {
+  it('BASE in constants/appearance.ts matches the :root / .dark:root triples in global.css', async () => {
+    const { BASE } = await import('../constants/appearance');
+    const css = fs.readFileSync(path.join(APP_ROOT, 'global.css'), 'utf8');
+    const block = (selector: string) => {
+      const body = css.split(selector)[1]!.split('}')[0]!;
+      return Object.fromEntries(
+        [...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [
+          m[1],
+          m[2]!.trim(),
+        ]),
+      );
+    };
+    expect(BASE.light).toEqual(block(':root {'));
+    expect(BASE.dark).toEqual(block('.dark:root {'));
+  });
+
+  it('screens use theme tokens, not hard-coded hex colours', () => {
+    // Widgets run in a separate runtime; the colour picker shows raw colours by design.
+    const allow = [
+      path.join('features', 'widgets') + path.sep,
+      path.join('features', 'settings', 'ColorPickerDialog.tsx'),
+    ];
+    const offenders = APP_SOURCE_DIRS.flatMap((d) =>
+      walkSourceFiles(path.join(APP_ROOT, d)),
+    )
+      .filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__'))
+      .filter(
+        (f) => !allow.some((a) => path.relative(APP_ROOT, f).startsWith(a)),
+      )
+      .flatMap((f) =>
+        [...fs.readFileSync(f, 'utf8').matchAll(/['"](#[0-9A-Fa-f]{3,8})['"]/g)]
+          // Pure black is only used for shadows, which are theme-agnostic.
+          .filter((m) => !/^#0{3}(0{3})?$/.test(m[1]!))
+          .map((m) => `${path.relative(APP_ROOT, f)}: ${m[1]}`),
+      );
+    expect(offenders).toEqual([]);
   });
 });

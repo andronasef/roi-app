@@ -1,4 +1,5 @@
 import { personalize, toArabicDigits } from '@roi/shared';
+import { useAppearance } from '@/hooks/use-appearance';
 import { asc, isNull } from 'drizzle-orm';
 import {
   BookOpen,
@@ -10,7 +11,6 @@ import {
   Star,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useColorScheme } from 'nativewind';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -125,8 +125,8 @@ function loadFavoriteIdSet(): Set<string> {
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const { profile, updateProfile } = useProfile();
   const contentVersion = useContentVersion();
-  const { colorScheme } = useColorScheme();
-  const accentHex = colorScheme === 'dark' ? '#C2B26B' : '#8B7B3C';
+  const { colors } = useAppearance();
+  const accentHex = colors.accent;
 
   const [step, setStep] = useState<OnboardingStep>(1);
   const [nameInput, setNameInput] = useState<string>(() => profile.name);
@@ -365,7 +365,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       'onboarding2NamePlaceholder',
                       effectiveGender,
                     )}
-                    placeholderTextColor="#7A7060"
+                    placeholderClassName="text-muted-foreground"
                     autoCapitalize="words"
                     returnKeyType="done"
                     accessibilityLabel="الاسم"
@@ -470,7 +470,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       value={searchQuery}
                       onChangeText={setSearchQuery}
                       placeholder="ابحث في الآيات..."
-                      placeholderTextColor="#7A7060"
+                      placeholderClassName="text-muted-foreground"
                       accessibilityLabel="ابحث في الآيات"
                       maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                       className="min-h-[44px] flex-1 py-2 text-start text-base text-foreground"

@@ -3,11 +3,13 @@ import '../global.css';
 import { PortalHost } from '@rn-primitives/portal';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack } from 'expo-router';
-import { colorScheme } from 'nativewind';
+import { colorScheme, vars } from 'nativewind';
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import migrations from '@/drizzle/migrations';
+import { useAppearance } from '@/hooks/use-appearance';
 import { ERROR_CODES } from '@/constants/telemetry';
 import { db } from '@/features/db/client';
 import { ProfileProvider } from '@/features/profile/context';
@@ -15,15 +17,13 @@ import { ScriptureSizeProvider } from '@/features/scripture/scripture';
 import { ContentGate } from '@/features/sync/ContentGate';
 import ar from '@/locales/ar.json';
 import { getThemePreference } from '@/services/storage';
-import {
-  installGlobalErrorScrubber,
-  reportError,
-} from '@/services/telemetry';
+import { installGlobalErrorScrubber, reportError } from '@/services/telemetry';
 
 installGlobalErrorScrubber();
 
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
+  const { vars: themeVars } = useAppearance();
 
   useEffect(() => {
     colorScheme.set(getThemePreference());
@@ -50,13 +50,18 @@ export default function RootLayout() {
   }
 
   return (
-    <ScriptureSizeProvider>
-      <ContentGate>
-        <ProfileProvider>
-          <Stack screenOptions={{ headerShown: false }} />
-        </ProfileProvider>
-      </ContentGate>
-      <PortalHost />
-    </ScriptureSizeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      {/* vars() only takes effect on NativeWind-interop'd components (RN View), not on GestureHandlerRootView. */}
+      <View style={[{ flex: 1 }, vars(themeVars)]}>
+        <ScriptureSizeProvider>
+          <ContentGate>
+            <ProfileProvider>
+              <Stack screenOptions={{ headerShown: false }} />
+            </ProfileProvider>
+          </ContentGate>
+          <PortalHost />
+        </ScriptureSizeProvider>
+      </View>
+    </GestureHandlerRootView>
   );
 }

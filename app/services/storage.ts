@@ -1,6 +1,16 @@
 import { createMMKV } from 'react-native-mmkv';
 
 import {
+  ACCENT_DEFAULT,
+  ACCENTS,
+  CUSTOM_ACCENT,
+  CUSTOM_ACCENT_DEFAULT,
+  PRESET_DEFAULT,
+  PRESET_IDS,
+  type AccentId,
+  type PresetId,
+} from '../constants/appearance';
+import {
   THEME_DEFAULT,
   THEME_OPTIONS,
   type ThemePreference,
@@ -16,6 +26,10 @@ export const STORAGE_KEYS = {
   TELEMETRY_CONSENT: 'pref.telemetry_consent',
   ONBOARDING_COMPLETED: 'pref.onboarding_completed',
   HOME_INTRO_DISMISSED: 'pref.home_intro_dismissed',
+  THEME_PRESET: 'pref.theme_preset',
+  ACCENT: 'pref.accent',
+  ACCENT_CUSTOM: 'pref.accent_custom',
+  SUGGEST_EXPLAINER_SEEN: 'pref.suggest_explainer_seen',
   GRATITUDE_NOTIFICATION_ID: 'notif.gratitude_id',
 } as const;
 
@@ -64,6 +78,14 @@ export function setOnboardingCompleted(completed: boolean): void {
   storage.set(STORAGE_KEYS.ONBOARDING_COMPLETED, completed);
 }
 
+export function getSuggestExplainerSeen(): boolean {
+  return storage.getBoolean(STORAGE_KEYS.SUGGEST_EXPLAINER_SEEN) ?? false;
+}
+
+export function setSuggestExplainerSeen(seen: boolean): void {
+  storage.set(STORAGE_KEYS.SUGGEST_EXPLAINER_SEEN, seen);
+}
+
 export function getHomeIntroDismissed(): boolean {
   return storage.getBoolean(STORAGE_KEYS.HOME_INTRO_DISMISSED) ?? false;
 }
@@ -82,4 +104,22 @@ export function setGratitudeNotificationId(id: string | null): void {
     return;
   }
   storage.set(STORAGE_KEYS.GRATITUDE_NOTIFICATION_ID, id);
+}
+
+export function getThemePreset(): PresetId {
+  const v = storage.getString(STORAGE_KEYS.THEME_PRESET);
+  return (PRESET_IDS as readonly string[]).includes(v ?? '') ? (v as PresetId) : PRESET_DEFAULT;
+}
+
+export function getAccent(): AccentId {
+  const v = storage.getString(STORAGE_KEYS.ACCENT);
+  return v === CUSTOM_ACCENT || ACCENTS.some((a) => a.id === v)
+    ? (v as AccentId)
+    : ACCENT_DEFAULT;
+}
+
+/** User-picked accent as an HSL triple ("h s% l%"). */
+export function getAccentCustom(): string {
+  const v = storage.getString(STORAGE_KEYS.ACCENT_CUSTOM);
+  return v && /^\d+ \d+% \d+%$/.test(v) ? v : CUSTOM_ACCENT_DEFAULT;
 }

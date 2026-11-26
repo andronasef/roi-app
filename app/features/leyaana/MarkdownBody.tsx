@@ -1,23 +1,11 @@
-import { useColorScheme } from 'nativewind';
 import { useMemo, type ReactNode } from 'react';
 import { Text, View, type TextStyle } from 'react-native';
 import { Renderer, useMarkdown, type MarkedStyles } from 'react-native-marked';
 
-import { FONT_FAMILIES, MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
-
-const LIGHT_PALETTE = {
-  foreground: '#2C2721',
-  mutedForeground: '#6B6358',
-  muted: '#E9E3D8',
-  border: '#DAD2C3',
-} as const;
-
-const DARK_PALETTE = {
-  foreground: '#ECE5D4',
-  mutedForeground: '#B4AC9C',
-  muted: '#322F29',
-  border: '#433E37',
-} as const;
+import type { ThemeColors } from '../../constants/appearance';
+import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
+import { useAppearance } from '../../hooks/use-appearance';
+import { useAppFont } from '../scripture/scripture';
 
 /**
  * Custom RTL warm-paper Markdown renderer:
@@ -67,11 +55,13 @@ export class RoiMarkdownRenderer extends Renderer {
   }
 }
 
-function buildMarkedStyles(isDark: boolean): MarkedStyles {
-  const palette = isDark ? DARK_PALETTE : LIGHT_PALETTE;
+function buildMarkedStyles(
+  palette: ThemeColors,
+  font: { regular: string; bold: string },
+): MarkedStyles {
 
   const baseText: TextStyle = {
-    fontFamily: FONT_FAMILIES.ui.regular,
+    fontFamily: font.regular,
     fontSize: 16,
     lineHeight: 26,
     color: palette.foreground,
@@ -79,7 +69,7 @@ function buildMarkedStyles(isDark: boolean): MarkedStyles {
   };
 
   const headingText: TextStyle = {
-    fontFamily: FONT_FAMILIES.ui.bold,
+    fontFamily: font.bold,
     fontWeight: 'normal',
     fontSize: 20,
     lineHeight: 28,
@@ -94,7 +84,7 @@ function buildMarkedStyles(isDark: boolean): MarkedStyles {
     text: baseText,
     strong: {
       ...baseText,
-      fontFamily: FONT_FAMILIES.ui.bold,
+      fontFamily: font.bold,
       fontWeight: 'normal',
     },
     em: {
@@ -143,14 +133,14 @@ export interface MarkdownBodyProps {
 
 /** Render Arabic RTL Markdown subset without nested FlatLists via useMarkdown(). */
 export function MarkdownBody({ markdown }: MarkdownBodyProps) {
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === 'dark';
+  const { isDark, colors } = useAppearance();
 
   const renderer = useMemo(
     () => new RoiMarkdownRenderer({ selectable: true }),
     [],
   );
-  const styles = useMemo(() => buildMarkedStyles(isDark), [isDark]);
+  const font = useAppFont();
+  const styles = useMemo(() => buildMarkedStyles(colors, font), [colors, font]);
   const elements = useMarkdown(markdown, {
     colorScheme: isDark ? 'dark' : 'light',
     renderer,
