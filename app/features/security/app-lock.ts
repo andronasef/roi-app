@@ -1,0 +1,81 @@
+import * as LocalAuthentication from 'expo-local-authentication';
+
+import { storage, STORAGE_KEYS } from '../../services/storage';
+
+export type LockTimeoutSec = 0 | 60 | 300;
+
+export const LOCK_TIMEOUT_OPTIONS: ReadonlyArray<{
+  value: LockTimeoutSec;
+  label: string;
+}> = [
+  { value: 0, label: 'فوراً' },
+  { value: 60, label: 'بعد دقيقة' },
+  { value: 300, label: 'بعد ٥ دقائق' },
+];
+
+export interface LockSettings {
+  enabled: boolean;
+  timeoutSec: LockTimeoutSec;
+}
+
+export function getLockSettings(): LockSettings {
+  const enabled = storage.getBoolean(STORAGE_KEYS.LOCK_ENABLED) ?? false;
+  const rawTimeout = storage.getNumber(STORAGE_KEYS.LOCK_TIMEOUT_SEC);
+  const timeoutSec: LockTimeoutSec =
+    rawTimeout === 60 || rawTimeout === 300 ? rawTimeout : 0;
+  return { enabled, timeoutSec };
+}
+
+export function setLockEnabled(enabled: boolean): void {
+  storage.set(STORAGE_KEYS.LOCK_ENABLED, enabled);
+}
+
+export function setLockTimeoutSec(timeoutSec: LockTimeoutSec): void {
+  storage.set(STORAGE_KEYS.LOCK_TIMEOUT_SEC, timeoutSec);
+}
+
+export function recordBackgroundTimestamp(now = Date.now()): void {
+  storage.set(STORAGE_KEYS.LAST_BACKGROUND_AT, now);
+}
+
+export function getLastBackgroundTimestamp(): number {
+  return storage.getNumber(STORAGE_KEYS.LAST_BACKGROUND_AT) ?? 0;
+}
+
+export function shouldLockOnForeground(
+  enabled: boolean,
+  timeoutSec: LockTimeoutSec,
+  lastBackgroundAt: number,
+  now = Date.now(),
+): boolean {
+  if (!enabled) return false;
+  if (timeoutSec === 0) return true;
+  return now - lastBackgroundAt >= timeoutSec * 1000;
+}
+
+export type BiometricVerifyResult =
+  | { ok: true }
+  | { ok: false; reason: 'not_enrolled' | 'cancelled' | 'failed' };
+
+export async function verifyBiometricOrPasscode(
+  promptMessage: string,
+): Promise<BiometricVerifyResult> {
+  const hasHardware = await LocalAuthentication.hasHardwareAsync();
+  const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+  if (!hasHardware && !isEnrolled) {
+    return { ok: false, reason: 'not_enrolled' };
+  }
+  const result = await LocalAuthentication.authenticateAsync({
+    promptMessage,
+    fallbackLabel: 'استخدام رمز الموبايل',
+    cancelLabel: 'إلغاء',
+    disableDeviceFallback: false,
+  });
+  if (result.success) {
+    return { ok: true };
+  }
+  return {
+    ok: false,
+    reason: result.error === 'user_cancel' ? 'cancelled' : 'failed',
+  };
+}

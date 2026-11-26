@@ -1,0 +1,114 @@
+import { Lock } from 'lucide-react-native';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Pressable, View } from 'react-native';
+
+import { SafeAreaView } from '../../components/SafeAreaView';
+import { Icon } from '../../components/ui/icon';
+import { Text } from '../../components/ui/text';
+import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
+import { useProfile } from '../profile/context';
+import { uiCopy } from '../profile/ui-copy';
+import {
+  getLastBackgroundTimestamp,
+  getLockSettings,
+  recordBackgroundTimestamp,
+  shouldLockOnForeground,
+  verifyBiometricOrPasscode,
+} from './app-lock';
+
+/**
+ * Biometric / device-passcode lock gate wrapping the root navigator.
+ *
+ * Keeps children mounted underneath so Expo Router continues processing
+ * incoming widget deep links while locked; reveals the target screen on unlock.
+ */
+export function AppLockGate({ children }: { children: ReactNode }) {
+  const { profile } = useProfile();
+  const [locked, setLocked] = useState(() => getLockSettings().enabled);
+  const isAuthenticatingRef = useRef(false);
+
+  const unlock = useCallback(async () => {
+    if (isAuthenticatingRef.current) return;
+    isAuthenticatingRef.current = true;
+    try {
+      const result = await verifyBiometricOrPasscode('افتح قفل روعي');
+      if (result.ok) {
+        setLocked(false);
+      }
+    } finally {
+      isAuthenticatingRef.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (getLockSettings().enabled) {
+      void unlock();
+    }
+  }, [unlock]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (isAuthenticatingRef.current) return;
+      if (nextState === 'background') {
+        recordBackgroundTimestamp(Date.now());
+        return;
+      }
+      if (nextState === 'active') {
+        const { enabled, timeoutSec } = getLockSettings();
+        if (
+          shouldLockOnForeground(
+            enabled,
+            timeoutSec,
+            getLastBackgroundTimestamp(),
+            Date.now(),
+          )
+        ) {
+          setLocked(true);
+          void unlock();
+        }
+      }
+    });
+    return () => subscription.remove();
+  }, [unlock]);
+
+  return (
+    <View className="flex-1">
+      {children}
+      {locked ? (
+        <SafeAreaView
+          edges={['top', 'bottom']}
+          accessibilityViewIsModal
+          className="absolute inset-0 z-50 flex-1 items-center justify-center bg-background px-6"
+        >
+          <View className="w-full max-w-sm items-center gap-8">
+            <View className="h-16 w-16 items-center justify-center rounded-full border border-border bg-card">
+              <Icon as={Lock} size={28} className="text-accent" />
+            </View>
+            <View className="items-center gap-2">
+              <Text
+                accessibilityRole="header"
+                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                className="text-center text-3xl font-bold text-foreground"
+              >
+                روعي مقفول
+              </Text>
+              <Text className="text-center text-base text-muted-foreground">
+                {uiCopy('appLockBody', profile.gender)}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => void unlock()}
+              accessibilityRole="button"
+              accessibilityLabel="افتح التطبيق"
+              className="min-h-[44px] min-w-[200px] items-center justify-center rounded-xl bg-primary px-6 py-4 active:opacity-80"
+            >
+              <Text className="text-base font-bold text-primary-foreground">
+                افتح التطبيق
+              </Text>
+            </Pressable>
+          </View>
+        </SafeAreaView>
+      ) : null}
+    </View>
+  );
+}
