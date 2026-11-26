@@ -1,7 +1,6 @@
-import Constants from 'expo-constants';
-import { useFocusEffect } from 'expo-router';
+import Constants from "expo-constants";
+import { useFocusEffect } from "expo-router";
 import {
-  BookOpenText,
   ExternalLink,
   Heart,
   HelpCircle,
@@ -9,34 +8,34 @@ import {
   Palette,
   Share2,
   UserRound,
-} from 'lucide-react-native';
-import { useCallback, useRef, useState } from 'react';
-import { Share } from 'react-native';
+} from "lucide-react-native";
+import { useCallback, useRef, useState } from "react";
+import { Share } from "react-native";
 
-import { Icon } from '../../components/ui/icon';
-import { Text } from '../../components/ui/text';
-import { ROUTES, SUPPORT_URLS } from '../../constants/app';
-import { PRESETS } from '../../constants/appearance';
-import { useAppearance } from '../../hooks/use-appearance';
-import { useThemePreference } from '../../hooks/use-theme-preference';
-import ar from '../../locales/ar.json';
-import { db } from '../db/client';
-import { getGoogleAccountStatus } from '../google/auth';
-import { formatArabicTime12h } from '../gratitude/ArabicPickers';
-import { getGratitudeReminderSettings } from '../gratitude/repository';
-import { HOME_REGISTRY } from '../home/registry';
-import { PRAYER_SORTS } from '../intercession/models';
-import { getDefaultIntercessionSort } from '../intercession/repository';
-import { useProfile } from '../profile/context';
-import { uiCopy } from '../profile/ui-copy';
-import { useScriptureSize } from '../scripture/scripture';
-import { FONT_UI, THEME_OPTIONS_UI } from './options';
-import { SettingsGroup, SettingsPage, SettingsRow } from './SettingsLayout';
+import { Icon } from "../../components/ui/icon";
+import { Text } from "../../components/ui/text";
+import { ROUTES, SUPPORT_URLS } from "../../constants/app";
+import { PRESETS } from "../../constants/appearance";
+import { useAppearance } from "../../hooks/use-appearance";
+import { useThemePreference } from "../../hooks/use-theme-preference";
+import ar from "../../locales/ar.json";
+import { db } from "../db/client";
+import { getGoogleAccountStatus } from "../google/auth";
+import { formatArabicTime12h } from "../gratitude/ArabicPickers";
+import { getGratitudeReminderSettings } from "../gratitude/repository";
+import { HOME_REGISTRY } from "../home/registry";
+import { PRAYER_SORTS } from "../intercession/models";
+import { getDefaultIntercessionSort } from "../intercession/repository";
+import { useProfile } from "../profile/context";
+import { uiCopy } from "../profile/ui-copy";
+import { useScriptureSize } from "../scripture/scripture";
+import { FONT_UI, THEME_OPTIONS_UI } from "./options";
+import { SettingsGroup, SettingsPage, SettingsRow } from "./SettingsLayout";
 import {
   buildShareMessage,
   formatAppVersionLabel,
   openSupportUrl,
-} from './support';
+} from "./support";
 
 function readToolSummaries() {
   const reminder = getGratitudeReminderSettings(db);
@@ -96,10 +95,10 @@ export function SettingsScreen() {
       if (url === null) {
         await Share.share({ message: buildShareMessage(SUPPORT_URLS.share) });
       } else if (!(await openSupportUrl(url)).ok) {
-        setSupportNotice('تعذر فتح الرابط دلوقتي — تأكد من الاتصال وحاول تاني');
+        setSupportNotice("تعذر فتح الرابط دلوقتي — تأكد من الاتصال وحاول تاني");
       }
     } catch {
-      setSupportNotice('تعذر فتح نافذة المشاركة دلوقتي — جرّب تاني بعد شوية');
+      setSupportNotice("تعذر فتح نافذة المشاركة دلوقتي — جرّب تاني بعد شوية");
     } finally {
       supportActionLockRef.current = false;
       setIsRunningSupportAction(false);
@@ -107,7 +106,7 @@ export function SettingsScreen() {
   }, []);
 
   const appVersionLabel = formatAppVersionLabel(
-    Constants.expoConfig?.version ?? '0.1.0',
+    Constants.expoConfig?.version ?? "0.1.0",
   );
 
   const accountValue = [
@@ -115,31 +114,31 @@ export function SettingsScreen() {
     googleConnected ? ar.settingsGoogleConnected : null,
   ]
     .filter(Boolean)
-    .join(' • ');
+    .join(" • ");
   const themeLabel = THEME_OPTIONS_UI.find((o) => o.value === theme)?.label;
   const fontLabel = FONT_UI.find((o) => o.value === fontCandidate)?.label;
 
   const supportRows = [
     {
-      id: 'share',
-      label: uiCopy('settingsShareCta', profile.gender),
+      id: "share",
+      label: uiCopy("settingsShareCta", profile.gender),
       icon: Share2,
       url: null,
     },
     {
-      id: 'rate',
-      label: uiCopy('settingsRateCta', profile.gender),
+      id: "rate",
+      label: uiCopy("settingsRateCta", profile.gender),
       icon: Heart,
       url: SUPPORT_URLS.rate,
     },
     {
-      id: 'help',
-      label: uiCopy('settingsHelpCta', profile.gender),
+      id: "help",
+      label: uiCopy("settingsHelpCta", profile.gender),
       icon: HelpCircle,
       url: SUPPORT_URLS.support,
     },
     {
-      id: 'whatsapp',
+      id: "whatsapp",
       label: ar.settingsWhatsapp,
       icon: MessageCircle,
       url: SUPPORT_URLS.whatsapp,
@@ -148,27 +147,20 @@ export function SettingsScreen() {
 
   return (
     <SettingsPage title={ar.settingsTitle} isRoot>
-      <SettingsGroup>
+      <SettingsGroup title={ar.settingsGeneralSection}>
         <SettingsRow
           icon={UserRound}
           label={ar.settingsAccountSection}
           value={accountValue || undefined}
           href={ROUTES.settingsAccount}
         />
-      </SettingsGroup>
-
-      <SettingsGroup title={ar.settingsAppearanceSection}>
         <SettingsRow
           icon={Palette}
-          label={ar.settingsAppearance}
-          value={[themeLabel, PRESETS[preset].label].filter(Boolean).join(' • ')}
+          label={ar.settingsAppearanceSection}
+          value={[themeLabel, PRESETS[preset].label, fontLabel]
+            .filter(Boolean)
+            .join(" • ")}
           href={ROUTES.settingsAppearance}
-        />
-        <SettingsRow
-          icon={BookOpenText}
-          label={ar.settingsReading}
-          value={fontLabel}
-          href={ROUTES.settingsReading}
         />
       </SettingsGroup>
 

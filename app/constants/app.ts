@@ -22,7 +22,6 @@ export const ROUTES = {
   settings: '/settings',
   settingsAccount: '/settings/account',
   settingsAppearance: '/settings/appearance',
-  settingsReading: '/settings/reading',
   settingsIntercession: '/settings/intercession',
   settingsGratitude: '/settings/gratitude',
   leyaana: '/leyaana',
