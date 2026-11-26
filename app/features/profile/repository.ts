@@ -5,6 +5,7 @@ import { cleanText, uuidv7 } from '@roi/shared';
 import { SETTINGS_KEYS } from '../../constants/app';
 import type { Clock, SyncDatabase } from '../db/events';
 import { settings } from '../db/schema';
+import { pushAllWidgets } from '../widgets/update';
 import {
   clampRect,
   MAX_COLS,
@@ -302,6 +303,7 @@ export function saveUserProfile(
     SETTINGS_KEYS.USER_PROFILE,
     JSON.stringify(validated),
   );
+  void pushAllWidgets(db).catch(() => {});
   return validated;
 }
 

@@ -1,16 +1,65 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { localDateKey, monthKey, NAME_TOKEN, weekKey } from '@roi/shared';
+import Database from 'better-sqlite3';
+import { drizzle } from 'drizzle-orm/better-sqlite3';
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../../services/telemetry', () => ({
+  track: vi.fn(),
+}));
+
+vi.mock('react-native-android-widget', () => ({
+  FlexWidget: () => null,
+  TextWidget: () => null,
+  requestWidgetUpdate: vi.fn(async () => {}),
+}));
+
+import { SETTINGS_KEYS } from '../../../constants/app';
+import type { Clock, SyncDatabase } from '../../db/events';
+import * as schema from '../../db/schema';
+import {
+  gratitudeId,
+  gratitudeLines,
+  prayers,
+  settings,
+  verseAssignments,
+} from '../../db/schema';
+import { addCustomMemVerse } from '../../memorize/repository';
+import { buildWidgetSnapshots } from '../snapshot';
 
 const APP_ROOT = path.resolve(__dirname, '../../..');
+const DRIZZLE_DIR = path.resolve(APP_ROOT, 'drizzle');
 
-function extractPushSpikeWidgetParams(source: string): string[] {
+function openTestDb() {
+  const sqlite = new Database(':memory:');
+  const db = drizzle(sqlite, { schema });
+  migrate(db, { migrationsFolder: DRIZZLE_DIR });
+  return db as unknown as SyncDatabase;
+}
+
+function createClock(start = Date.UTC(2026, 10, 26, 10, 0, 0)): Clock {
+  let now = start;
+  return {
+    now: () => (now += 1_000),
+    rand: (n) => {
+      const buf = new Uint8Array(n);
+      for (let i = 0; i < n; i += 1) {
+        buf[i] = (i * 17 + 7) & 0xff;
+      }
+      return buf;
+    },
+  };
+}
+
+function extractExportedFnParams(source: string, fnName: string): string[] {
   const fnMatch =
     source.match(
-      /export\s+(?:async\s+)?function\s+pushSpikeWidget\s*\(([^)]*)\)/,
+      new RegExp(`export\\s+(?:async\\s+)?function\\s+${fnName}\\s*\\(([^)]*)\\)`),
     ) ??
     source.match(
-      /export\s+const\s+pushSpikeWidget\s*=\s*(?:async\s+)?\(([^)]*)\)\s*=>/,
+      new RegExp(`export\\s+const\\s+${fnName}\\s*=\\s*(?:async\\s+)?\\(([^)]*)\\)\\s*=>`),
     );
   expect(fnMatch).not.toBeNull();
   const rawParams = (fnMatch?.[1] ?? '').trim();
@@ -67,7 +116,7 @@ describe('widget wiring and scheme invariants', () => {
     expect(iosWidgetSource).toContain('from=widget');
   });
 
-  it('exposes pushSpikeWidget with matching name and 1-parameter arity on Android and iOS', () => {
+  it('exposes pushSpikeWidget and pushAllWidgets with matching arity on Android and iOS', () => {
     const androidUpdate = fs.readFileSync(
       path.join(APP_ROOT, 'features', 'widgets', 'update.ts'),
       'utf8',
@@ -77,7 +126,191 @@ describe('widget wiring and scheme invariants', () => {
       'utf8',
     );
 
-    expect(extractPushSpikeWidgetParams(androidUpdate)).toHaveLength(1);
-    expect(extractPushSpikeWidgetParams(iosUpdate)).toHaveLength(1);
+    expect(extractExportedFnParams(androidUpdate, 'pushSpikeWidget')).toHaveLength(1);
+    expect(extractExportedFnParams(iosUpdate, 'pushSpikeWidget')).toHaveLength(1);
+    expect(extractExportedFnParams(androidUpdate, 'pushAllWidgets')).toHaveLength(1);
+    expect(extractExportedFnParams(iosUpdate, 'pushAllWidgets')).toHaveLength(1);
+  });
+
+  it('ships all 4 iOS and 4 Android warm-paper widgets with deep-links and click whitelisting', () => {
+    const appJson = JSON.parse(
+      fs.readFileSync(path.join(APP_ROOT, 'app.json'), 'utf8'),
+    ) as { expo: { scheme: string } };
+    const tools = [
+      ['LeyaanaWidget', 'leyaana'],
+      ['MemorizeWidget', 'memorize'],
+      ['IntercessionWidget', 'intercession'],
+      ['GratitudeWidget', 'gratitude'],
+    ] as const;
+
+    for (const [widgetName, route] of tools) {
+      const iosSrc = fs.readFileSync(
+        path.join(APP_ROOT, 'features', 'widgets', 'ios', `${widgetName}.tsx`),
+        'utf8',
+      );
+      const androidSrc = fs.readFileSync(
+        path.join(APP_ROOT, 'features', 'widgets', 'android', `${widgetName}.tsx`),
+        'utf8',
+      );
+
+      expect(iosSrc).toContain('#FAF5EB');
+      expect(iosSrc).toContain(`${appJson.expo.scheme}://${route}?from=widget`);
+      expect(androidSrc).toContain('#FAF5EB');
+      expect(androidSrc).toContain('${SCHEME}://' + `${route}?from=widget`);
+      expect(androidSrc).toContain('OPEN_URI');
+    }
+
+    const taskHandlerSrc = fs.readFileSync(
+      path.join(APP_ROOT, 'features', 'widgets', 'android', 'task-handler.tsx'),
+      'utf8',
+    );
+    expect(taskHandlerSrc).toContain('CYCLE_LEYAANA');
+    expect(taskHandlerSrc).toContain('CYCLE_MEMORIZE');
+    expect(taskHandlerSrc).toContain('useNewConnection: true');
+    expect(taskHandlerSrc).toContain('closeAsync');
+  });
+});
+
+describe('buildWidgetSnapshots', () => {
+  it('returns Egyptian Arabic empty-state copy when database has no user data', async () => {
+    const db = openTestDb();
+    const now = new Date(Date.UTC(2026, 10, 26, 10, 0, 0));
+
+    const snapshots = await buildWidgetSnapshots(db, now);
+
+    expect(snapshots.leyaana.daily).toBeNull();
+    expect(snapshots.leyaana.weekly).toBeNull();
+    expect(snapshots.leyaana.monthly).toBeNull();
+    expect(snapshots.leyaana.emptyText).toBe('افتح ليا أنا عشان تقرأ آيتك');
+
+    expect(snapshots.memorize.dueCount).toBe(0);
+    expect(snapshots.memorize.verses).toEqual([]);
+    expect(snapshots.memorize.emptyText).toBe('ضيف أول آية في حفظ الآيات');
+
+    expect(snapshots.intercession.prayers).toEqual([]);
+    expect(snapshots.intercession.remainingCount).toBe(0);
+    expect(snapshots.intercession.emptyText).toBe('أضف صلاة في تشفع عشان تظهر هنا');
+
+    expect(snapshots.gratitude.writtenToday).toBe(false);
+    expect(snapshots.gratitude.statusLabel).toBe('النهاردة');
+    expect(snapshots.gratitude.line).toBeNull();
+    expect(snapshots.gratitude.emptyText).toBe('اكتب سطر شكر النهاردة في روعي');
+  });
+
+  it('builds personalized direct-content snapshots for all 4 widgets', async () => {
+    const db = openTestDb();
+    const nowMs = Date.UTC(2026, 10, 26, 10, 0, 0);
+    const now = new Date(nowMs);
+    const clock = createClock(nowMs);
+    const todayKey = localDateKey(now);
+
+    db.insert(settings)
+      .values({
+        id: SETTINGS_KEYS.USER_PROFILE,
+        value: JSON.stringify({ name: 'مريم', gender: 'female' }),
+        createdAt: nowMs,
+        updatedAt: nowMs,
+        deletedAt: null,
+      })
+      .run();
+
+    db.insert(verseAssignments)
+      .values([
+        {
+          id: 'va-daily',
+          periodType: 'daily',
+          periodKey: todayKey,
+          verseId: 'v-1',
+          ref: 'مزمور ٢٣: ١',
+          text: `الرب راعي يا ${NAME_TOKEN}`,
+          textFemale: `الرب راعيكي يا ${NAME_TOKEN}`,
+          assignedAt: nowMs,
+          createdAt: nowMs,
+          updatedAt: nowMs,
+          deletedAt: null,
+        },
+        {
+          id: 'va-weekly',
+          periodType: 'weekly',
+          periodKey: weekKey(now, 6),
+          verseId: 'v-2',
+          ref: 'إشعياء ٤١: ١٠',
+          text: `لا تخف يا ${NAME_TOKEN}`,
+          textFemale: `لا تخافي يا ${NAME_TOKEN}`,
+          assignedAt: nowMs,
+          createdAt: nowMs,
+          updatedAt: nowMs,
+          deletedAt: null,
+        },
+        {
+          id: 'va-monthly',
+          periodType: 'monthly',
+          periodKey: monthKey(now),
+          verseId: 'v-3',
+          ref: 'فيلبي ٤: ١٣',
+          text: `أستطيع كل شيء يا ${NAME_TOKEN}`,
+          textFemale: `تستطيعين كل شيء يا ${NAME_TOKEN}`,
+          assignedAt: nowMs,
+          createdAt: nowMs,
+          updatedAt: nowMs,
+          deletedAt: null,
+        },
+      ])
+      .run();
+
+    await addCustomMemVerse(db, clock, {
+      ref: 'يوحنا ٣: ١٦',
+      text: 'لأنه هكذا أحب الله العالم',
+      category: 'محبة',
+    });
+
+    for (let i = 1; i <= 6; i += 1) {
+      db.insert(prayers)
+        .values({
+          id: `prayer-${i}`,
+          body: `صلاة رقم ${i}`,
+          personName: `شخص ${i}`,
+          sinceLocalDate: todayKey,
+          pinnedAt: null,
+          answeredAt: null,
+          outcome: null,
+          createdAt: nowMs + i,
+          updatedAt: nowMs + i,
+          deletedAt: null,
+        })
+        .run();
+    }
+
+    db.insert(gratitudeLines)
+      .values({
+        id: gratitudeId(todayKey),
+        localDate: todayKey,
+        body: 'أشكرك يا رب على سلامك اليوم',
+        createdAt: nowMs,
+        updatedAt: nowMs,
+        deletedAt: null,
+      })
+      .run();
+
+    const snapshots = await buildWidgetSnapshots(db, now);
+
+    expect(snapshots.leyaana.daily?.text).toBe('الرب راعيكي يا مريم');
+    expect(snapshots.leyaana.weekly?.text).toBe('لا تخافي يا مريم');
+    expect(snapshots.leyaana.monthly?.text).toBe('تستطيعين كل شيء يا مريم');
+
+    expect(snapshots.memorize.dueCount).toBe(1);
+    expect(snapshots.memorize.dueCountArabic).toBe('١');
+    expect(snapshots.memorize.dueLabel).toBe('١ للمراجعة');
+    expect(snapshots.memorize.verses).toHaveLength(1);
+    expect(snapshots.memorize.verses[0]?.ref).toBe('يوحنا ٣: ١٦');
+
+    expect(snapshots.intercession.prayers).toHaveLength(5);
+    expect(snapshots.intercession.remainingCount).toBe(6);
+    expect(snapshots.intercession.remainingCountArabic).toBe('٦');
+    expect(snapshots.intercession.prayers[0]?.personName).toMatch(/^شخص /);
+
+    expect(snapshots.gratitude.writtenToday).toBe(true);
+    expect(snapshots.gratitude.statusLabel).toBe('اتكتب النهاردة ✓');
+    expect(snapshots.gratitude.line).toBe('أشكرك يا رب على سلامك اليوم');
   });
 });

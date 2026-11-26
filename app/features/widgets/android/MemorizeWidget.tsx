@@ -1,7 +1,7 @@
 import { FlexWidget, TextWidget, type WidgetInfo, type WidgetRepresentation } from 'react-native-android-widget';
 
-import { SCHEME } from '@/constants/app';
-import { FONT_FAMILIES } from '@/constants/theme';
+import { SCHEME } from '../../../constants/app';
+import { FONT_FAMILIES } from '../../../constants/theme';
 import type { MemorizeWidgetSnapshot } from '../snapshot';
 
 export interface MemorizeWidgetProps extends MemorizeWidgetSnapshot {

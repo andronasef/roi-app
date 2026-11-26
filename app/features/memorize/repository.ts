@@ -17,6 +17,7 @@ import {
   type SyncDatabase,
 } from '../db/events';
 import { memVerses, reviewEvents, settings } from '../db/schema';
+import { pushAllWidgets } from '../widgets/update';
 import {
   computeForgivingStreak,
   customVerseInputSchema,
@@ -178,6 +179,7 @@ export async function addLibraryMemVerse(
   if (!inserted) {
     throw new Error(`Failed to read inserted mem_verse ${id}`);
   }
+  void pushAllWidgets(db).catch(() => {});
   return inserted;
 }
 
@@ -219,6 +221,7 @@ export async function addCustomMemVerse(
   if (!inserted) {
     throw new Error(`Failed to read inserted custom mem_verse ${id}`);
   }
+  void pushAllWidgets(db).catch(() => {});
   return inserted;
 }
 
@@ -249,7 +252,11 @@ export async function updateCustomMemVerse(
     )
     .run();
 
-  return getMemVerseById(db, id, new Date(nowMs));
+  const updated = await getMemVerseById(db, id, new Date(nowMs));
+  if (updated) {
+    void pushAllWidgets(db).catch(() => {});
+  }
+  return updated;
 }
 
 /** Tombstone a memorized verse using softDelete(). */
@@ -259,6 +266,7 @@ export function deleteMemVerse(
   id: string,
 ): void {
   softDelete(db, clock, memVerses, id);
+  void pushAllWidgets(db).catch(() => {});
 }
 
 /** Toggle manual memorized override for a verse (MEM-09). */
@@ -286,7 +294,9 @@ export async function toggleManualMemorized(
     .where(and(eq(memVerses.id, id), isNull(memVerses.deletedAt)))
     .run();
 
-  return getMemVerseById(db, id, new Date(nowMs));
+  const updated = await getMemVerseById(db, id, new Date(nowMs));
+  void pushAllWidgets(db).catch(() => {});
+  return updated;
 }
 
 /**
@@ -332,7 +342,9 @@ export async function reviewVerse(
     logReview(db, clock, id, grade);
   });
 
-  return getMemVerseById(db, id, now);
+  const updated = await getMemVerseById(db, id, now);
+  void pushAllWidgets(db).catch(() => {});
+  return updated;
 }
 
 /** Attach a recitation recording metadata entry to a memorized verse (MEM-08). */

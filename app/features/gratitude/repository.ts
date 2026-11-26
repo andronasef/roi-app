@@ -5,6 +5,7 @@ import { SETTINGS_KEYS } from '../../constants/app';
 import { track } from '../../services/telemetry';
 import { softDelete, type Clock, type SyncDatabase } from '../db/events';
 import { gratitudeId, gratitudeLines, settings } from '../db/schema';
+import { pushAllWidgets } from '../widgets/update';
 import {
   DEFAULT_GRATITUDE_REMINDER,
   gratitudeReminderSchema,
@@ -27,6 +28,7 @@ export function upsertGratitudeLine(
   const text = cleanText(body);
   if (text === '') {
     softDelete(db, clock, gratitudeLines, id);
+    void pushAllWidgets(db).catch(() => {});
     return;
   }
 
@@ -51,6 +53,7 @@ export function upsertGratitudeLine(
   } catch {
     // Best-effort telemetry; never pass gratitude text.
   }
+  void pushAllWidgets(db).catch(() => {});
 }
 
 /** Live (non-tombstoned) gratitude rows, newest day first. */

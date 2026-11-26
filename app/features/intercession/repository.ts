@@ -11,6 +11,7 @@ import {
   type SyncDatabase,
 } from '../db/events';
 import { prayerEvents, prayers, settings } from '../db/schema';
+import { pushAllWidgets } from '../widgets/update';
 import type {
   PrayerEventRow,
   PrayerRow,
@@ -171,6 +172,7 @@ export function createPrayer(
     .run();
 
   const row = db.select().from(prayers).where(eq(prayers.id, id)).get()!;
+  void pushAllWidgets(db).catch(() => {});
   return {
     ...row,
     prayedCount: 0,
@@ -214,13 +216,16 @@ export function updatePrayer(
     .where(and(eq(prayers.id, validated.id), isNull(prayers.deletedAt)))
     .run();
 
-  return (
+  const updated =
     db
       .select()
       .from(prayers)
       .where(and(eq(prayers.id, validated.id), isNull(prayers.deletedAt)))
-      .get() ?? null
-  );
+      .get() ?? null;
+  if (updated) {
+    void pushAllWidgets(db).catch(() => {});
+  }
+  return updated;
 }
 
 /**
@@ -272,6 +277,7 @@ export function logPrayerWithNote(
   } catch {
     // Telemetry is best-effort and may be uninitialized in unit tests.
   }
+  void pushAllWidgets(db).catch(() => {});
   return eventId;
 }
 
@@ -299,6 +305,7 @@ export function logBatchPrayed(
   } catch {
     // Telemetry is best-effort and may be uninitialized in unit tests.
   }
+  void pushAllWidgets(db).catch(() => {});
   return ids;
 }
 
@@ -333,13 +340,16 @@ export function markPrayerAnswered(
     .where(and(eq(prayers.id, prayerId), isNull(prayers.deletedAt)))
     .run();
 
-  return (
+  const updated =
     db
       .select()
       .from(prayers)
       .where(and(eq(prayers.id, prayerId), isNull(prayers.deletedAt)))
-      .get() ?? null
-  );
+      .get() ?? null;
+  if (updated) {
+    void pushAllWidgets(db).catch(() => {});
+  }
+  return updated;
 }
 
 /**
@@ -369,13 +379,16 @@ export function reopenPrayer(
     .where(and(eq(prayers.id, prayerId), isNull(prayers.deletedAt)))
     .run();
 
-  return (
+  const updated =
     db
       .select()
       .from(prayers)
       .where(and(eq(prayers.id, prayerId), isNull(prayers.deletedAt)))
-      .get() ?? null
-  );
+      .get() ?? null;
+  if (updated) {
+    void pushAllWidgets(db).catch(() => {});
+  }
+  return updated;
 }
 
 /**
@@ -403,6 +416,7 @@ export function deletePrayer(
       softDelete(syncTx, clock, prayerEvents, event.id);
     }
   });
+  void pushAllWidgets(db).catch(() => {});
 }
 
 /**

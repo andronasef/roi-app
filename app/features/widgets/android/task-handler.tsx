@@ -2,7 +2,7 @@ import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite';
 import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
 
-import { DB_NAME, SETTINGS_KEYS } from '@/constants/app';
+import { DB_NAME, SETTINGS_KEYS } from '../../../constants/app';
 import type { SyncDatabase } from '../../db/events';
 import * as schema from '../../db/schema';
 import { buildWidgetSnapshots, type LeyaanaWidgetSnapshot } from '../snapshot';
