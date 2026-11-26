@@ -112,13 +112,50 @@
           "enableAndroid": false,
           "widgets": [
             {
-              "name": "RoiSpike",
-              "displayName": "روعي",
-              "description": "روعي",
+              "name": "LeyaanaWidget",
+              "displayName": "ليا أنا",
+              "description": "آية اليوم والأسبوع والشهر من ليا أنا",
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",
-                  "systemMedium"
+                  "systemMedium",
+                  "systemLarge"
+                ]
+              }
+            },
+            {
+              "name": "MemorizeWidget",
+              "displayName": "حفظ الآيات",
+              "description": "آيات للمراجعة من حفظ الآيات",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge"
+                ]
+              }
+            },
+            {
+              "name": "IntercessionWidget",
+              "displayName": "تشفع",
+              "description": "صلوات تشفع اليومية",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge"
+                ]
+              }
+            },
+            {
+              "name": "GratitudeWidget",
+              "displayName": "دفتر الشكر",
+              "description": "سطر شكر النهاردة",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge"
                 ]
               }
             }
@@ -134,12 +171,47 @@
           ],
           "widgets": [
             {
-              "name": "RoiSpike",
-              "label": "روعي",
-              "minWidth": "180dp",
+              "name": "LeyaanaWidget",
+              "label": "ليا أنا",
+              "description": "آية اليوم والأسبوع والشهر من ليا أنا",
+              "minWidth": "110dp",
               "minHeight": "110dp",
               "targetCellWidth": 3,
               "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "MemorizeWidget",
+              "label": "حفظ الآيات",
+              "description": "آيات للمراجعة من حفظ الآيات",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "IntercessionWidget",
+              "label": "تشفع",
+              "description": "صلوات تشفع اليومية",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "GratitudeWidget",
+              "label": "دفتر الشكر",
+              "description": "سطر شكر النهاردة",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 1800000
             }
           ]
