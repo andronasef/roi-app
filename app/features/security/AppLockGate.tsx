@@ -26,6 +26,8 @@ import {
 export function AppLockGate({ children }: { children: ReactNode }) {
   const { profile } = useProfile();
   const [locked, setLocked] = useState(() => getLockSettings().enabled);
+  // Neutral cover while the app is not active so the OS app-switcher snapshot shows no content.
+  const [covered, setCovered] = useState(false);
   const isAuthenticatingRef = useRef(false);
   // Set on a real 'background' stay; iOS notification shade / call banners only go 'inactive'.
   const wasBackgroundedRef = useRef(false);
@@ -55,6 +57,11 @@ export function AppLockGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        setCovered(false);
+      } else if (getLockSettings().enabled) {
+        setCovered(true);
+      }
       if (isAuthenticatingRef.current) return;
       if (nextState === 'background') {
         wasBackgroundedRef.current = true;
@@ -83,7 +90,16 @@ export function AppLockGate({ children }: { children: ReactNode }) {
 
   return (
     <View className="flex-1">
-      {children}
+      <View
+        className="flex-1"
+        importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={locked}
+      >
+        {children}
+      </View>
+      {covered && !locked ? (
+        <View className="absolute inset-0 z-50 bg-background" pointerEvents="none" />
+      ) : null}
       {locked ? (
         <SafeAreaView
           edges={['top', 'bottom']}
