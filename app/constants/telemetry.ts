@@ -16,6 +16,8 @@ export const ALLOWED_EVENTS = [
   'prayer_logged',
   'gratitude_saved',
   'drive_backup_connected',
+  'drive_sync_completed',
+  'zip_backup_exported',
   'first_download_started',
   'first_download_completed',
 ] as const;

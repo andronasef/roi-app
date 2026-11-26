@@ -40,6 +40,17 @@ export const STORAGE_KEYS = {
   PROMPT_DISMISSED_INTERCESSION: 'pref.prompt_dismissed.intercession',
   PROMPT_DISMISSED_LEYAANA: 'pref.prompt_dismissed.leyaana',
   PROMPT_DISMISSED_GRATITUDE: 'pref.prompt_dismissed.gratitude',
+  WIDGET_LEYAANA_TAP_HINT_SEEN: 'widget.leyaana_tap_hint_seen',
+  WIDGET_MEMORIZE_TAP_HINT_SEEN: 'widget.memorize_tap_hint_seen',
+  TOUR_SEEN_LEYAANA: 'help.tour_seen.leyaana',
+  TOUR_SEEN_MEMORIZE: 'help.tour_seen.memorize',
+  TOUR_SEEN_INTERCESSION: 'help.tour_seen.intercession',
+  TOUR_SEEN_GRATITUDE: 'help.tour_seen.gratitude',
+  LOCK_ENABLED: 'security.lock_enabled',
+  LOCK_TIMEOUT_SEC: 'security.lock_timeout_sec',
+  LAST_BACKGROUND_AT: 'security.last_background_at',
+  DRIVE_INITIAL_SYNC_DONE: 'sync.drive_initial_sync_done',
+  DRIVE_LAST_SYNC_AT: 'sync.drive_last_sync_at',
 } as const;
 
 function isThemePreference(value: string | undefined): value is ThemePreference {
@@ -177,4 +188,42 @@ export function getAccent(): AccentId {
 export function getAccentCustom(): string {
   const v = storage.getString(STORAGE_KEYS.ACCENT_CUSTOM);
   return v && /^\d+ \d+% \d+%$/.test(v) ? v : CUSTOM_ACCENT_DEFAULT;
+}
+
+export type TourToolKey = 'leyaana' | 'memorize' | 'intercession' | 'gratitude';
+
+const TOUR_SEEN_STORAGE_KEY: Record<TourToolKey, string> = {
+  leyaana: STORAGE_KEYS.TOUR_SEEN_LEYAANA,
+  memorize: STORAGE_KEYS.TOUR_SEEN_MEMORIZE,
+  intercession: STORAGE_KEYS.TOUR_SEEN_INTERCESSION,
+  gratitude: STORAGE_KEYS.TOUR_SEEN_GRATITUDE,
+};
+
+export function getTourSeen(tool: TourToolKey): boolean {
+  return storage.getBoolean(TOUR_SEEN_STORAGE_KEY[tool]) ?? false;
+}
+
+export function setTourSeen(tool: TourToolKey, seen: boolean): void {
+  storage.set(TOUR_SEEN_STORAGE_KEY[tool], seen);
+}
+
+export function getDriveInitialSyncDone(): boolean {
+  return storage.getBoolean(STORAGE_KEYS.DRIVE_INITIAL_SYNC_DONE) ?? false;
+}
+
+export function setDriveInitialSyncDone(done: boolean): void {
+  storage.set(STORAGE_KEYS.DRIVE_INITIAL_SYNC_DONE, done);
+}
+
+export function getDriveLastSyncAt(): number | null {
+  const stored = storage.getNumber(STORAGE_KEYS.DRIVE_LAST_SYNC_AT);
+  return stored !== undefined && Number.isFinite(stored) ? stored : null;
+}
+
+export function setDriveLastSyncAt(timestampMs: number | null): void {
+  if (timestampMs === null) {
+    storage.remove(STORAGE_KEYS.DRIVE_LAST_SYNC_AT);
+    return;
+  }
+  storage.set(STORAGE_KEYS.DRIVE_LAST_SYNC_AT, timestampMs);
 }

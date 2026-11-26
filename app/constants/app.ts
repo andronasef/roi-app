@@ -25,6 +25,7 @@ export const ROUTES = {
   settings: '/settings',
   settingsAccount: '/settings/account',
   settingsAppearance: '/settings/appearance',
+  settingsSecurity: '/settings/security',
   settingsLeyaana: '/settings/leyaana',
   settingsMemorize: '/settings/memorize',
   settingsIntercession: '/settings/intercession',
@@ -40,9 +41,14 @@ export const ROUTES = {
   intercessionPrayer: '/intercession/prayer',
   intercessionAnswered: '/intercession/answered',
   gratitude: '/gratitude',
+  help: '/help',
   torture: '/torture',
   spike: '/spike',
 } as const;
+
+export const PRIVACY_POLICY_URL =
+  process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL?.trim() ||
+  'https://increasinglabs.com/roi/privacy';
 
 const rawRateUrl = process.env.EXPO_PUBLIC_RATE_URL?.trim() ?? '';
 const rawShareUrl = process.env.EXPO_PUBLIC_SHARE_URL?.trim() ?? '';
