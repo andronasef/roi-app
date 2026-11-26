@@ -2,13 +2,7 @@ import { matches, personalize } from '@roi/shared';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { Check, Plus } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  FlatList,
-  Pressable,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { TabPager } from '../../components/TabPager';
 import {
@@ -36,6 +30,10 @@ const ADD_VERSE_TABS = [
   { id: 'library', label: 'من مكتبة روعي' },
   { id: 'custom', label: 'آية خاصة' },
 ] as const;
+
+const PAGE_SIZE = 25;
+// Smaller than the reading size: these are list rows, not the verse being read.
+const COMPACT_VERSE = { fontSize: 15, lineHeight: 24 } as const;
 
 const EMPTY_VERSE_ERROR = 'اكتب نص الآية والمرجع الأول عشان نقدر نحفظها';
 
@@ -110,6 +108,8 @@ export function AddVerseDialog({
   const [libraryError, setLibraryError] = useState<string | null>(null);
   const [customError, setCustomError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [shown, setShown] = useState(PAGE_SIZE);
+  const [customSearch, setCustomSearch] = useState('');
 
   const libraryPool = useMemo(() => (open ? loadLibraryPool() : []), [open]);
 
@@ -118,6 +118,7 @@ export function AddVerseDialog({
       return;
     }
     setLibraryQuery('');
+    setCustomSearch('');
     setAddedIds(new Set());
     setLibraryError(null);
     setCustomError(null);
@@ -145,6 +146,30 @@ export function AddVerseDialog({
       return matches(haystack, libraryQuery);
     });
   }, [libraryPool, libraryQuery]);
+
+  // Searching resets the page size so new results start from the top.
+  const onLibraryQuery = (value: string) => {
+    setLibraryQuery(value);
+    setShown(PAGE_SIZE);
+  };
+
+  // Custom tab search: find an existing verse and copy it into the fields to edit.
+  const customMatches = useMemo(
+    () =>
+      customSearch.trim()
+        ? libraryPool
+            .filter((item) =>
+              matches(
+                [item.ref, item.text, item.textFemale]
+                  .filter(Boolean)
+                  .join(' '),
+                customSearch,
+              ),
+            )
+            .slice(0, 5)
+        : [],
+    [libraryPool, customSearch],
+  );
 
   const handleAddLibraryVerse = async (verse: LibraryVerseSnapshot) => {
     if (
@@ -222,7 +247,7 @@ export function AddVerseDialog({
               <View key="library" className="gap-3">
                 <TextInput
                   value={libraryQuery}
-                  onChangeText={setLibraryQuery}
+                  onChangeText={onLibraryQuery}
                   placeholder="ابحث في المكتبة أو المراجع..."
                   accessibilityLabel="ابحث في المكتبة أو المراجع"
                   className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
@@ -232,74 +257,126 @@ export function AddVerseDialog({
                     {libraryError}
                   </Text>
                 ) : null}
-                <View style={{ height: pagerHeight - 132 }}>
-                  <FlatList
-                    data={filteredLibrary}
-                    keyExtractor={(item) => item.id}
-                    ItemSeparatorComponent={() => <View className="h-2" />}
-                    ListEmptyComponent={
-                      <Text className="py-8 text-center text-sm text-muted-foreground">
-                        مفيش آيات مطابقة لبحثك
-                      </Text>
-                    }
-                    renderItem={({ item }) => {
-                      const isAdded =
-                        existingLibraryVerseIds.has(item.id) ||
-                        addedIds.has(item.id);
-                      const rendered = personalize(
-                        { text: item.text, textFemale: item.textFemale },
-                        profile,
-                      );
-                      return (
-                        <View className="gap-2 rounded-2xl border border-border bg-card p-3">
-                          <Scripture numberOfLines={2} className="text-start">
-                            {rendered}
-                          </Scripture>
-                          <View className="flex-row items-center justify-between gap-2">
-                            <Text className="flex-1 text-start text-sm font-bold text-foreground">
-                              {item.ref}
-                            </Text>
-                            <Pressable
-                              disabled={isAdded || saving}
-                              onPress={() => void handleAddLibraryVerse(item)}
-                              accessibilityRole="button"
-                              accessibilityLabel={
-                                isAdded ? 'مضافة' : `أضف ${item.ref}`
-                              }
-                              className={`min-h-[44px] flex-row items-center justify-center gap-1 rounded-xl px-4 py-2 ${
-                                isAdded
-                                  ? 'border border-border bg-muted'
-                                  : 'bg-primary'
-                              }`}
-                            >
-                              <Icon
-                                as={isAdded ? Check : Plus}
-                                size={16}
-                                className={
-                                  isAdded
-                                    ? 'text-accent'
-                                    : 'text-primary-foreground'
-                                }
-                              />
-                              <Text
-                                className={`text-sm font-bold ${
-                                  isAdded
-                                    ? 'text-accent'
-                                    : 'text-primary-foreground'
-                                }`}
-                              >
-                                {isAdded ? 'مضافة ✓' : 'أضف'}
-                              </Text>
-                            </Pressable>
-                          </View>
-                        </View>
-                      );
-                    }}
-                  />
-                </View>
+                {filteredLibrary.length === 0 ? (
+                  <Text className="py-8 text-center text-sm text-muted-foreground">
+                    مفيش آيات مطابقة لبحثك
+                  </Text>
+                ) : null}
+                {filteredLibrary.slice(0, shown).map((item) => {
+                  const isAdded =
+                    existingLibraryVerseIds.has(item.id) ||
+                    addedIds.has(item.id);
+                  const rendered = personalize(
+                    { text: item.text, textFemale: item.textFemale },
+                    profile,
+                  );
+                  return (
+                    <View
+                      key={item.id}
+                      className="gap-2 rounded-2xl border border-border bg-card p-3"
+                    >
+                      <Scripture
+                        numberOfLines={2}
+                        style={COMPACT_VERSE}
+                        className="text-start"
+                      >
+                        {rendered}
+                      </Scripture>
+                      <View className="flex-row items-center justify-between gap-2">
+                        <Text className="flex-1 text-start text-sm font-bold text-foreground">
+                          {item.ref}
+                        </Text>
+                        <Pressable
+                          disabled={isAdded || saving}
+                          onPress={() => void handleAddLibraryVerse(item)}
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            isAdded ? 'مضافة' : `أضف ${item.ref}`
+                          }
+                          className={`min-h-[44px] flex-row items-center justify-center gap-1 rounded-xl px-4 py-2 ${
+                            isAdded
+                              ? 'border border-border bg-muted'
+                              : 'bg-primary'
+                          }`}
+                        >
+                          <Icon
+                            as={isAdded ? Check : Plus}
+                            size={16}
+                            className={
+                              isAdded
+                                ? 'text-accent'
+                                : 'text-primary-foreground'
+                            }
+                          />
+                          <Text
+                            className={`text-sm font-bold ${
+                              isAdded
+                                ? 'text-accent'
+                                : 'text-primary-foreground'
+                            }`}
+                          >
+                            {isAdded ? 'مضافة ✓' : 'أضف'}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  );
+                })}
+                {filteredLibrary.length > shown ? (
+                  <Pressable
+                    onPress={() => setShown((n) => n + PAGE_SIZE)}
+                    accessibilityRole="button"
+                    className="min-h-[44px] items-center justify-center rounded-xl border border-border"
+                  >
+                    <Text className="text-sm font-bold text-foreground">
+                      عرض المزيد
+                    </Text>
+                  </Pressable>
+                ) : null}
               </View>,
 
               <View key="custom" className="gap-3">
+                {editingVerse ? null : (
+                  <>
+                    <TextInput
+                      value={customSearch}
+                      onChangeText={setCustomSearch}
+                      placeholder="ابحث عن آية تنسخها وتعدّلها..."
+                      accessibilityLabel="ابحث عن آية"
+                      className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
+                    />
+                    {customMatches.map((item) => (
+                      <Pressable
+                        key={item.id}
+                        onPress={() => {
+                          setCustomText(
+                            personalize(
+                              { text: item.text, textFemale: item.textFemale },
+                              profile,
+                            ),
+                          );
+                          setCustomRef(item.ref);
+                          setCustomSearch('');
+                          setCustomError(null);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`استخدم ${item.ref}`}
+                        className="gap-1 rounded-xl border border-border bg-card p-3 active:opacity-80"
+                      >
+                        <Text className="text-start text-sm font-bold text-foreground">
+                          {item.ref}
+                        </Text>
+                        <Scripture
+                          numberOfLines={1}
+                          style={COMPACT_VERSE}
+                          className="text-start"
+                        >
+                          {item.text}
+                        </Scripture>
+                      </Pressable>
+                    ))}
+                  </>
+                )}
                 <TextInput
                   multiline
                   value={customText}
