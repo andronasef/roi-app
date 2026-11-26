@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/immutability -- reanimated shared values */
 import { Minus, MoveDiagonal2, Plus } from 'lucide-react-native';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Dimensions, I18nManager, Modal, Pressable, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -17,7 +17,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
@@ -192,20 +192,28 @@ export function HomeEditor({
     lastKey: useSharedValue(''),
   };
 
-  const setPrev = (next: typeof preview) => {
+  const baseRef = useRef(base);
+  useEffect(() => {
+    baseRef.current = base;
+  }, [base]);
+
+  const setPrev = useCallback((next: typeof preview) => {
     previewRef.current = next;
     setPreview(next);
-  };
-  const begin = () => onDragActive(true);
-  const previewAt = (id: HomeToolId, rect: Rect) =>
-    setPrev({ ghost: rect, layout: placeIn(base, id, rect) });
-  const drop = () => {
+  }, []);
+  const begin = useCallback(() => onDragActive(true), [onDragActive]);
+  const previewAt = useCallback(
+    (id: HomeToolId, rect: Rect) =>
+      setPrev({ ghost: rect, layout: placeIn(baseRef.current, id, rect) }),
+    [setPrev],
+  );
+  const drop = useCallback(() => {
     const p = previewRef.current;
     // Commit and clear in the same tick: React renders the final layout once.
     if (p) onChange(p.layout);
     setPrev(null);
     onDragActive(false);
-  };
+  }, [onChange, onDragActive, setPrev]);
 
   const hide = (id: HomeToolId) => {
     if (base.filter((t) => t.visible).length <= 1) {
@@ -280,16 +288,17 @@ export function HomeEditor({
         animationType="slide"
         onRequestClose={() => setSheetOpen(false)}
       >
-        <Pressable
-          className="flex-1 bg-black/40"
-          accessibilityRole="button"
-          accessibilityLabel={ar.close}
-          onPress={() => setSheetOpen(false)}
-        />
-        <SafeAreaView
-          edges={['bottom']}
-          className="gap-3 rounded-t-3xl border border-border bg-background px-6 pb-4 pt-3"
-        >
+        <SafeAreaProvider>
+          <Pressable
+            className="flex-1 bg-black/40"
+            accessibilityRole="button"
+            accessibilityLabel={ar.close}
+            onPress={() => setSheetOpen(false)}
+          />
+          <SafeAreaView
+            edges={['bottom']}
+            className="gap-3 rounded-t-3xl border border-border bg-background px-6 pb-4 pt-3"
+          >
           <View className="h-1.5 w-10 self-center rounded-full bg-border" />
           <Text
             accessibilityRole="header"
@@ -334,7 +343,8 @@ export function HomeEditor({
               );
             })
           )}
-        </SafeAreaView>
+          </SafeAreaView>
+        </SafeAreaProvider>
       </Modal>
     </View>
   );
@@ -394,107 +404,134 @@ function EditableTile({
     return () => cancelAnimation(rot);
   }, [index, rot, ready]);
 
-  const move = Gesture.Pan()
-    .activateAfterLongPress(220)
-    .onStart(() => {
-      orig.value = { x, y, w, h };
-      pos.value = { x, y };
-      tx.value = 0;
-      ty.value = 0;
-      lastKey.value = '';
-      resizing.value = false;
-      active.value = id;
-      lift.value = withTiming(1.04, EASE);
-      runOnJS(onBegin)();
-    })
-    .onUpdate((e) => {
-      if (active.value !== id) return;
-      tx.value = e.translationX;
-      ty.value = e.translationY;
-      const o = orig.value;
-      const nx = Math.max(
-        0,
-        Math.min(cols - o.w, o.x + Math.round(e.translationX / step) * dir),
-      );
-      const ny = Math.max(0, o.y + Math.round(e.translationY / step));
-      const key = `${nx},${ny}`;
-      if (key !== lastKey.value) {
-        lastKey.value = key;
-        runOnJS(onPreview)(id, { x: nx, y: ny, w: o.w, h: o.h });
-      }
-    })
-    .onFinalize(() => {
-      if (active.value !== id) return;
-      const [gx, gy] = lastKey.value
-        ? lastKey.value.split(',').map(Number)
-        : [pos.value.x, pos.value.y];
-      // Re-anchor on the landing cell and keep the tile where the finger left it,
-      // then glide the remaining offset to zero: no jump when the layout commits.
-      tx.value -= (gx! - pos.value.x) * step * dir;
-      ty.value -= (gy! - pos.value.y) * step;
-      pos.value = { x: gx!, y: gy! };
-      tx.value = withTiming(0, EASE);
-      ty.value = withTiming(0, EASE, () => {
-        active.value = '';
-      });
-      lift.value = withTiming(1, EASE);
-      runOnJS(onDrop)();
-    });
+  // Keep latest rect in a shared value so memoized gestures never recreate mid-drag
+  // when preview re-renders the grid.
+  const currentRect = useSharedValue<Rect>({ x, y, w, h });
+  useEffect(() => {
+    currentRect.value = { x, y, w, h };
+  }, [x, y, w, h, currentRect]);
+
+  const move = useMemo(
+    () =>
+      Gesture.Pan()
+        .activateAfterLongPress(220)
+        .onStart(() => {
+          const cur = currentRect.value;
+          orig.value = cur;
+          pos.value = { x: cur.x, y: cur.y };
+          tx.value = 0;
+          ty.value = 0;
+          lastKey.value = '';
+          resizing.value = false;
+          active.value = id;
+          lift.value = withTiming(1.04, EASE);
+          runOnJS(onBegin)();
+        })
+        .onUpdate((e) => {
+          if (active.value !== id) return;
+          tx.value = e.translationX;
+          ty.value = e.translationY;
+          const o = orig.value;
+          const nx = Math.max(
+            0,
+            Math.min(cols - o.w, o.x + Math.round(e.translationX / step) * dir),
+          );
+          const ny = Math.max(0, o.y + Math.round(e.translationY / step));
+          const key = `${nx},${ny}`;
+          if (key !== lastKey.value) {
+            lastKey.value = key;
+            runOnJS(onPreview)(id, { x: nx, y: ny, w: o.w, h: o.h });
+          }
+        })
+        .onFinalize(() => {
+          if (active.value !== id) return;
+          const [gx, gy] = lastKey.value
+            ? lastKey.value.split(',').map(Number)
+            : [pos.value.x, pos.value.y];
+          // Re-anchor on the landing cell and keep the tile where the finger left it,
+          // then glide the remaining offset to zero: no jump when the layout commits.
+          tx.value -= (gx! - pos.value.x) * step * dir;
+          ty.value -= (gy! - pos.value.y) * step;
+          pos.value = { x: gx!, y: gy! };
+          tx.value = withTiming(0, EASE);
+          ty.value = withTiming(0, EASE, () => {
+            active.value = '';
+          });
+          lift.value = withTiming(1, EASE);
+          runOnJS(onDrop)();
+        }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shared values are stable
+    [id, step, cols, dir, onBegin, onPreview, onDrop],
+  );
 
   // Corner handle on the start edge (under «−»): the card follows the finger pixel by
   // pixel while the outline snaps to cells; on release the card glides onto the outline.
   // Pulling toward the start widens it (its start edge moves), pulling down makes it taller.
-  const resize = Gesture.Pan()
-    .minDistance(1)
-    .onStart(() => {
-      orig.value = { x, y, w, h };
-      ls.value = x * step;
-      lw.value = w * step - GRID_GAP;
-      lh.value = h * step - GRID_GAP;
-      lastKey.value = '';
-      resizing.value = true;
-      active.value = id;
-      runOnJS(onBegin)();
-    })
-    .onUpdate((e) => {
-      if (active.value !== id) return;
-      const o = orig.value;
-      const end = (o.x + o.w) * step - GRID_GAP;
-      // Physical drag → logical: + is toward the end edge.
-      const start = Math.max(
-        0,
-        Math.min((o.x + o.w - min.w) * step, o.x * step + e.translationX * dir),
-      );
-      ls.value = start;
-      lw.value = end - start;
-      lh.value = Math.max(
-        min.h * step - GRID_GAP,
-        Math.min(
-          MAX_H * step - GRID_GAP,
-          o.h * step - GRID_GAP + e.translationY,
-        ),
-      );
-      const nx = Math.round(start / step);
-      const nh = Math.round((lh.value + GRID_GAP) / step);
-      const key = `${nx},${nh}`;
-      if (key !== lastKey.value) {
-        lastKey.value = key;
-        runOnJS(onPreview)(id, { x: nx, y: o.y, w: o.x + o.w - nx, h: nh });
-      }
-    })
-    .onFinalize(() => {
-      if (active.value !== id) return;
-      const o = orig.value;
-      const [nx, nh] = lastKey.value
-        ? lastKey.value.split(',').map(Number)
-        : [o.x, o.h];
-      ls.value = withTiming(nx! * step, EASE);
-      lw.value = withTiming((o.x + o.w - nx!) * step - GRID_GAP, EASE);
-      lh.value = withTiming(nh! * step - GRID_GAP, EASE, () => {
-        active.value = '';
-      });
-      runOnJS(onDrop)();
-    });
+  const resize = useMemo(
+    () =>
+      Gesture.Pan()
+        .minDistance(1)
+        .onStart(() => {
+          const cur = currentRect.value;
+          orig.value = cur;
+          ls.value = cur.x * step;
+          lw.value = cur.w * step - GRID_GAP;
+          lh.value = cur.h * step - GRID_GAP;
+          lastKey.value = '';
+          resizing.value = true;
+          active.value = id;
+          runOnJS(onBegin)();
+        })
+        .onUpdate((e) => {
+          if (active.value !== id) return;
+          const o = orig.value;
+          const end = (o.x + o.w) * step - GRID_GAP;
+          // Physical drag → logical: + is toward the end edge.
+          const start = Math.max(
+            0,
+            Math.min(
+              (o.x + o.w - min.w) * step,
+              o.x * step + e.translationX * dir,
+            ),
+          );
+          ls.value = start;
+          lw.value = end - start;
+          lh.value = Math.max(
+            min.h * step - GRID_GAP,
+            Math.min(
+              MAX_H * step - GRID_GAP,
+              o.h * step - GRID_GAP + e.translationY,
+            ),
+          );
+          const nx = Math.round(start / step);
+          const nh = Math.round((lh.value + GRID_GAP) / step);
+          const key = `${nx},${nh}`;
+          if (key !== lastKey.value) {
+            lastKey.value = key;
+            runOnJS(onPreview)(id, {
+              x: nx,
+              y: o.y,
+              w: o.x + o.w - nx,
+              h: nh,
+            });
+          }
+        })
+        .onFinalize(() => {
+          if (active.value !== id) return;
+          const o = orig.value;
+          const [nx, nh] = lastKey.value
+            ? lastKey.value.split(',').map(Number)
+            : [o.x, o.h];
+          ls.value = withTiming(nx! * step, EASE);
+          lw.value = withTiming((o.x + o.w - nx!) * step - GRID_GAP, EASE);
+          lh.value = withTiming(nh! * step - GRID_GAP, EASE, () => {
+            active.value = '';
+          });
+          runOnJS(onDrop)();
+        }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shared values are stable
+    [id, step, dir, min.h, min.w, onBegin, onPreview, onDrop],
+  );
 
   const style = useAnimatedStyle(() => {
     const width = w * step - GRID_GAP;
