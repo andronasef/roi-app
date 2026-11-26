@@ -38,6 +38,12 @@
     "plugins": [
       "expo-router",
       "expo-notifications",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "يحتاج روعي إذن الميكروفون لتسجيل تسميعك للآيات"
+        }
+      ],
       "@rnrepo/expo-config-plugin",
       "./plugins/with-firebase-configure",
       "./plugins/with-utf8-pods",

@@ -28,6 +28,7 @@
     "clsx": "2.1.1",
     "drizzle-orm": "0.45.4",
     "expo": "~57.0.34",
+    "expo-audio": "~57.0.5",
     "expo-build-properties": "~57.0.24",
     "expo-clipboard": "~57.0.2",
     "expo-constants": "~57.0.25",
