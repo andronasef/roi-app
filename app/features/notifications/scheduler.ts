@@ -3,15 +3,23 @@ import { Platform } from 'react-native';
 
 import {
   getGratitudeNotificationId,
+  getNotificationId,
   setGratitudeNotificationId,
+  setNotificationId,
+  type NotificationIdKey,
 } from '../../services/storage';
 import type { GratitudeReminderSettings } from '../gratitude/models';
 
 export const GRATITUDE_CHANNEL_ID = 'daily-reminders';
 
-/** Static generic copy only: never embeds gratitude or prayer text (SET-04, T-05-06). */
-const REMINDER_TITLE = 'روعي';
-const REMINDER_BODY = 'لحظة هدوء قبل ما تنام — تحب تكتب سطر شكر النهاردة؟';
+/** Static generic copy only: never embeds gratitude, verse, or prayer/person text (D-07, SET-04, T-06-03). */
+export const REMINDER_COPY = {
+  title: 'روعي',
+  gratitudeBody: 'لحظة هدوء قبل ما تنام — تحب تكتب سطر شكر النهاردة؟',
+  memorizeBody: 'وقت هادي لمراجعة آياتك في روعي',
+  intercessionBody: 'لحظة صلاة هادية — افتكر اللي بتصلي عشانهم',
+  leyaanaBody: 'آيتك الجديدة في ليا أنا مستنياك',
+} as const;
 
 // Expo SDK 58 shows foreground notifications by default; make it explicit (Pitfall 5).
 Notifications.setNotificationHandler({
@@ -33,17 +41,39 @@ export async function ensureReminderPermissions(): Promise<boolean> {
   return requested.granted;
 }
 
-/** Cancel the scheduled gratitude reminder (given id or the one stored in MMKV). */
-export async function cancelGratitudeReminder(
-  id?: string | null,
+async function ensureAndroidReminderChannel(): Promise<void> {
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync(GRATITUDE_CHANNEL_ID, {
+      name: 'التذكيرات اليومية',
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+  }
+}
+
+async function cancelNotificationByKey(
+  key: NotificationIdKey,
+  explicitId?: string | null,
 ): Promise<void> {
-  const target = id ?? getGratitudeNotificationId();
+  const target =
+    explicitId ??
+    (key === 'gratitude' ? getGratitudeNotificationId() : getNotificationId(key));
   if (target) {
     await Notifications.cancelScheduledNotificationAsync(target).catch(
       () => undefined,
     );
   }
-  setGratitudeNotificationId(null);
+  if (key === 'gratitude') {
+    setGratitudeNotificationId(null);
+  } else {
+    setNotificationId(key, null);
+  }
+}
+
+/** Cancel the scheduled gratitude reminder (given id or the one stored in MMKV). */
+export async function cancelGratitudeReminder(
+  id?: string | null,
+): Promise<void> {
+  await cancelNotificationByKey('gratitude', id);
 }
 
 /** Schedule the repeating daily reminder, replacing any previous one. Returns the new id. */
@@ -57,14 +87,9 @@ export async function scheduleDailyGratitudeReminder(
       () => undefined,
     );
   }
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync(GRATITUDE_CHANNEL_ID, {
-      name: 'التذكيرات اليومية',
-      importance: Notifications.AndroidImportance.DEFAULT,
-    });
-  }
+  await ensureAndroidReminderChannel();
   return Notifications.scheduleNotificationAsync({
-    content: { title: REMINDER_TITLE, body: REMINDER_BODY },
+    content: { title: REMINDER_COPY.title, body: REMINDER_COPY.gratitudeBody },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DAILY,
       hour,
@@ -74,9 +99,11 @@ export async function scheduleDailyGratitudeReminder(
   });
 }
 
-export type GratitudeSyncResult =
+export type NotificationSyncResult =
   | { ok: true }
   | { ok: false; reason: 'permission_denied' };
+
+export type GratitudeSyncResult = NotificationSyncResult;
 
 /**
  * Make the OS schedule match the settings. Disabled: cancel only (never asks for permission).
@@ -99,5 +126,169 @@ export async function syncGratitudeReminderSchedule(
     getGratitudeNotificationId(),
   );
   setGratitudeNotificationId(id);
+  return { ok: true };
+}
+
+export interface DailyToolReminderSettings {
+  enabled: boolean;
+  hour: number;
+  minute: number;
+}
+
+async function syncDailyToolReminder(
+  key: 'memorize' | 'intercession',
+  body: string,
+  next: DailyToolReminderSettings,
+): Promise<NotificationSyncResult> {
+  if (!next.enabled) {
+    await cancelNotificationByKey(key);
+    return { ok: true };
+  }
+  if (!(await ensureReminderPermissions())) {
+    await cancelNotificationByKey(key);
+    return { ok: false, reason: 'permission_denied' };
+  }
+  const previousId = getNotificationId(key);
+  if (previousId) {
+    await Notifications.cancelScheduledNotificationAsync(previousId).catch(
+      () => undefined,
+    );
+  }
+  await ensureAndroidReminderChannel();
+  const id = await Notifications.scheduleNotificationAsync({
+    content: { title: REMINDER_COPY.title, body },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      hour: next.hour,
+      minute: next.minute,
+      channelId: GRATITUDE_CHANNEL_ID,
+    },
+  });
+  setNotificationId(key, id);
+  return { ok: true };
+}
+
+/** Sync daily **حفظ الآيات** review reminder (default 19:00, opt-in D-05/D-06). */
+export async function syncMemorizeReminderSchedule(
+  next: DailyToolReminderSettings,
+): Promise<NotificationSyncResult> {
+  return syncDailyToolReminder('memorize', REMINDER_COPY.memorizeBody, next);
+}
+
+/** Sync daily **تشفع** prayer reminder (default 20:00, opt-in D-05/D-06). */
+export async function syncIntercessionReminderSchedule(
+  next: DailyToolReminderSettings,
+): Promise<NotificationSyncResult> {
+  return syncDailyToolReminder(
+    'intercession',
+    REMINDER_COPY.intercessionBody,
+    next,
+  );
+}
+
+export interface LeyaanaReminderSettings {
+  weeklyEnabled: boolean;
+  weeklyHour?: number;
+  weeklyMinute?: number;
+  dailyEnabled: boolean;
+  dailyHour?: number;
+  dailyMinute?: number;
+  monthlyEnabled: boolean;
+  monthlyHour?: number;
+  monthlyMinute?: number;
+}
+
+/**
+ * Sync **ليا أنا** weekly (Saturday 09:00 default), daily, and monthly (1st of month)
+ * repeating notifications. All start OFF; permission is requested only when enabling at least one.
+ */
+export async function syncLeyaanaReminderSchedules(
+  next: LeyaanaReminderSettings,
+): Promise<NotificationSyncResult> {
+  const anyEnabled =
+    next.weeklyEnabled || next.dailyEnabled || next.monthlyEnabled;
+
+  if (!anyEnabled) {
+    await Promise.all([
+      cancelNotificationByKey('leyaana_weekly'),
+      cancelNotificationByKey('leyaana_daily'),
+      cancelNotificationByKey('leyaana_monthly'),
+    ]);
+    return { ok: true };
+  }
+
+  if (!(await ensureReminderPermissions())) {
+    await Promise.all([
+      cancelNotificationByKey('leyaana_weekly'),
+      cancelNotificationByKey('leyaana_daily'),
+      cancelNotificationByKey('leyaana_monthly'),
+    ]);
+    return { ok: false, reason: 'permission_denied' };
+  }
+
+  await ensureAndroidReminderChannel();
+
+  // 1. Weekly (Saturday = 7 in Expo 1=Sunday..7=Saturday, default 09:00)
+  if (next.weeklyEnabled) {
+    await cancelNotificationByKey('leyaana_weekly');
+    const id = await Notifications.scheduleNotificationAsync({
+      content: {
+        title: REMINDER_COPY.title,
+        body: REMINDER_COPY.leyaanaBody,
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+        weekday: 7,
+        hour: next.weeklyHour ?? 9,
+        minute: next.weeklyMinute ?? 0,
+        channelId: GRATITUDE_CHANNEL_ID,
+      },
+    });
+    setNotificationId('leyaana_weekly', id);
+  } else {
+    await cancelNotificationByKey('leyaana_weekly');
+  }
+
+  // 2. Daily (optional, default 09:00)
+  if (next.dailyEnabled) {
+    await cancelNotificationByKey('leyaana_daily');
+    const id = await Notifications.scheduleNotificationAsync({
+      content: {
+        title: REMINDER_COPY.title,
+        body: REMINDER_COPY.leyaanaBody,
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DAILY,
+        hour: next.dailyHour ?? 9,
+        minute: next.dailyMinute ?? 0,
+        channelId: GRATITUDE_CHANNEL_ID,
+      },
+    });
+    setNotificationId('leyaana_daily', id);
+  } else {
+    await cancelNotificationByKey('leyaana_daily');
+  }
+
+  // 3. Monthly (1st of month, default 09:00)
+  if (next.monthlyEnabled) {
+    await cancelNotificationByKey('leyaana_monthly');
+    const id = await Notifications.scheduleNotificationAsync({
+      content: {
+        title: REMINDER_COPY.title,
+        body: REMINDER_COPY.leyaanaBody,
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.MONTHLY,
+        day: 1,
+        hour: next.monthlyHour ?? 9,
+        minute: next.monthlyMinute ?? 0,
+        channelId: GRATITUDE_CHANNEL_ID,
+      },
+    });
+    setNotificationId('leyaana_monthly', id);
+  } else {
+    await cancelNotificationByKey('leyaana_monthly');
+  }
+
   return { ok: true };
 }

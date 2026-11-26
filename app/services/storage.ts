@@ -31,6 +31,15 @@ export const STORAGE_KEYS = {
   ACCENT_CUSTOM: 'pref.accent_custom',
   SUGGEST_EXPLAINER_SEEN: 'pref.suggest_explainer_seen',
   GRATITUDE_NOTIFICATION_ID: 'notif.gratitude_id',
+  MEMORIZE_NOTIFICATION_ID: 'notif.memorize_id',
+  INTERCESSION_NOTIFICATION_ID: 'notif.intercession_id',
+  LEYAANA_WEEKLY_NOTIFICATION_ID: 'notif.leyaana_weekly_id',
+  LEYAANA_DAILY_NOTIFICATION_ID: 'notif.leyaana_daily_id',
+  LEYAANA_MONTHLY_NOTIFICATION_ID: 'notif.leyaana_monthly_id',
+  PROMPT_DISMISSED_MEMORIZE: 'pref.prompt_dismissed.memorize',
+  PROMPT_DISMISSED_INTERCESSION: 'pref.prompt_dismissed.intercession',
+  PROMPT_DISMISSED_LEYAANA: 'pref.prompt_dismissed.leyaana',
+  PROMPT_DISMISSED_GRATITUDE: 'pref.prompt_dismissed.gratitude',
 } as const;
 
 function isThemePreference(value: string | undefined): value is ThemePreference {
@@ -94,16 +103,62 @@ export function setHomeIntroDismissed(dismissed: boolean): void {
   storage.set(STORAGE_KEYS.HOME_INTRO_DISMISSED, dismissed);
 }
 
+export type NotificationIdKey =
+  | 'gratitude'
+  | 'memorize'
+  | 'intercession'
+  | 'leyaana_weekly'
+  | 'leyaana_daily'
+  | 'leyaana_monthly';
+
+const NOTIFICATION_ID_STORAGE_KEY: Record<NotificationIdKey, string> = {
+  gratitude: STORAGE_KEYS.GRATITUDE_NOTIFICATION_ID,
+  memorize: STORAGE_KEYS.MEMORIZE_NOTIFICATION_ID,
+  intercession: STORAGE_KEYS.INTERCESSION_NOTIFICATION_ID,
+  leyaana_weekly: STORAGE_KEYS.LEYAANA_WEEKLY_NOTIFICATION_ID,
+  leyaana_daily: STORAGE_KEYS.LEYAANA_DAILY_NOTIFICATION_ID,
+  leyaana_monthly: STORAGE_KEYS.LEYAANA_MONTHLY_NOTIFICATION_ID,
+};
+
+export function getNotificationId(key: NotificationIdKey): string | null {
+  return storage.getString(NOTIFICATION_ID_STORAGE_KEY[key]) ?? null;
+}
+
+export function setNotificationId(key: NotificationIdKey, id: string | null): void {
+  const storageKey = NOTIFICATION_ID_STORAGE_KEY[key];
+  if (id === null) {
+    storage.remove(storageKey);
+    return;
+  }
+  storage.set(storageKey, id);
+}
+
 export function getGratitudeNotificationId(): string | null {
-  return storage.getString(STORAGE_KEYS.GRATITUDE_NOTIFICATION_ID) ?? null;
+  return getNotificationId('gratitude');
 }
 
 export function setGratitudeNotificationId(id: string | null): void {
-  if (id === null) {
-    storage.remove(STORAGE_KEYS.GRATITUDE_NOTIFICATION_ID);
-    return;
-  }
-  storage.set(STORAGE_KEYS.GRATITUDE_NOTIFICATION_ID, id);
+  setNotificationId('gratitude', id);
+}
+
+export type ReminderToolKey = 'memorize' | 'intercession' | 'leyaana' | 'gratitude';
+
+const PROMPT_DISMISSED_STORAGE_KEY: Record<ReminderToolKey, string> = {
+  memorize: STORAGE_KEYS.PROMPT_DISMISSED_MEMORIZE,
+  intercession: STORAGE_KEYS.PROMPT_DISMISSED_INTERCESSION,
+  leyaana: STORAGE_KEYS.PROMPT_DISMISSED_LEYAANA,
+  gratitude: STORAGE_KEYS.PROMPT_DISMISSED_GRATITUDE,
+};
+
+export function getReminderPromptDismissed(tool: ReminderToolKey): boolean {
+  return storage.getBoolean(PROMPT_DISMISSED_STORAGE_KEY[tool]) ?? false;
+}
+
+export function setReminderPromptDismissed(
+  tool: ReminderToolKey,
+  dismissed: boolean,
+): void {
+  storage.set(PROMPT_DISMISSED_STORAGE_KEY[tool], dismissed);
 }
 
 export function getThemePreset(): PresetId {
