@@ -1,0 +1,272 @@
+import {
+  localDateKey,
+  monthKey,
+  personalize,
+  toArabicDigits,
+  weekKey,
+} from '@roi/shared';
+import { and, desc, eq, isNull } from 'drizzle-orm';
+
+import type { SyncDatabase } from '../db/events';
+import {
+  prayerEvents,
+  prayers,
+  verseAssignments,
+} from '../db/schema';
+import { getGratitudeLineByDate } from '../gratitude/repository';
+import { listDueMemVerses, listMemVerses } from '../memorize/repository';
+import { readUserProfile, type UserProfile } from '../profile/repository';
+
+export interface LeyaanaPeriodVerse {
+  period: 'daily' | 'weekly' | 'monthly';
+  label: string;
+  text: string;
+  ref: string;
+}
+
+export interface LeyaanaWidgetSnapshot {
+  daily: LeyaanaPeriodVerse | null;
+  weekly: LeyaanaPeriodVerse | null;
+  monthly: LeyaanaPeriodVerse | null;
+  emptyText: string;
+}
+
+export interface MemorizeWidgetVerse {
+  id: string;
+  ref: string;
+  text: string;
+  isDue: boolean;
+}
+
+export interface MemorizeWidgetSnapshot {
+  dueCount: number;
+  dueCountArabic: string;
+  dueLabel: string;
+  verses: MemorizeWidgetVerse[];
+  emptyText: string;
+}
+
+export interface IntercessionWidgetPrayer {
+  id: string;
+  personName: string;
+  body: string;
+}
+
+export interface IntercessionWidgetSnapshot {
+  prayers: IntercessionWidgetPrayer[];
+  remainingCount: number;
+  remainingCountArabic: string;
+  emptyText: string;
+}
+
+export interface GratitudeWidgetSnapshot {
+  writtenToday: boolean;
+  statusLabel: string;
+  line: string | null;
+  emptyText: string;
+}
+
+export interface AllWidgetSnapshots {
+  leyaana: LeyaanaWidgetSnapshot;
+  memorize: MemorizeWidgetSnapshot;
+  intercession: IntercessionWidgetSnapshot;
+  gratitude: GratitudeWidgetSnapshot;
+}
+
+const PERIOD_LABELS: Record<'daily' | 'weekly' | 'monthly', string> = {
+  daily: 'آية اليوم',
+  weekly: 'آية الأسبوع',
+  monthly: 'آية الشهر',
+};
+
+function shuffleArray<T>(items: readonly T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = copy[i]!;
+    copy[i] = copy[j]!;
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
+function readLeyaanaPeriodVerse(
+  db: SyncDatabase,
+  period: 'daily' | 'weekly' | 'monthly',
+  periodKey: string,
+  profile: UserProfile,
+): LeyaanaPeriodVerse | null {
+  const exact = db
+    .select()
+    .from(verseAssignments)
+    .where(
+      and(
+        eq(verseAssignments.periodType, period),
+        eq(verseAssignments.periodKey, periodKey),
+        isNull(verseAssignments.deletedAt),
+      ),
+    )
+    .get();
+
+  const row =
+    exact ??
+    db
+      .select()
+      .from(verseAssignments)
+      .where(
+        and(
+          eq(verseAssignments.periodType, period),
+          isNull(verseAssignments.deletedAt),
+        ),
+      )
+      .orderBy(desc(verseAssignments.assignedAt))
+      .get();
+
+  if (!row) {
+    return null;
+  }
+
+  return {
+    period,
+    label: PERIOD_LABELS[period],
+    text: personalize({ text: row.text, textFemale: row.textFemale }, profile),
+    ref: row.ref,
+  };
+}
+
+export function buildLeyaanaWidgetSnapshot(
+  db: SyncDatabase,
+  now = new Date(),
+  profile = readUserProfile(db),
+): LeyaanaWidgetSnapshot {
+  return {
+    daily: readLeyaanaPeriodVerse(db, 'daily', localDateKey(now), profile),
+    weekly: readLeyaanaPeriodVerse(db, 'weekly', weekKey(now, 6), profile),
+    monthly: readLeyaanaPeriodVerse(db, 'monthly', monthKey(now), profile),
+    emptyText: 'افتح ليا أنا عشان تقرأ آيتك',
+  };
+}
+
+export async function buildMemorizeWidgetSnapshot(
+  db: SyncDatabase,
+  now = new Date(),
+  profile = readUserProfile(db),
+): Promise<MemorizeWidgetSnapshot> {
+  const [allItems, dueItems] = await Promise.all([
+    listMemVerses(db, now),
+    listDueMemVerses(db, now),
+  ]);
+
+  const dueIds = new Set(dueItems.map((item) => item.id));
+  const activePool = allItems.filter((item) => !item.memorized);
+  const sourcePool =
+    dueItems.length > 0
+      ? dueItems
+      : activePool.length > 0
+        ? activePool
+        : allItems;
+
+  const verses: MemorizeWidgetVerse[] = shuffleArray(sourcePool).map((item) => ({
+    id: item.id,
+    ref: item.ref ?? '',
+    text: personalize(
+      { text: item.text ?? '', textFemale: item.textFemale },
+      profile,
+    ),
+    isDue: dueIds.has(item.id),
+  }));
+
+  const dueCount = dueItems.length;
+  const dueCountArabic = toArabicDigits(dueCount);
+
+  return {
+    dueCount,
+    dueCountArabic,
+    dueLabel:
+      dueCount > 0 ? `${dueCountArabic} للمراجعة` : 'مفيش مراجعة النهاردة ✓',
+    verses,
+    emptyText: 'ضيف أول آية في حفظ الآيات',
+  };
+}
+
+export function buildIntercessionWidgetSnapshot(
+  db: SyncDatabase,
+  now = new Date(),
+): IntercessionWidgetSnapshot {
+  const todayKey = localDateKey(now);
+
+  const activePrayers = db
+    .select()
+    .from(prayers)
+    .where(and(isNull(prayers.deletedAt), isNull(prayers.answeredAt)))
+    .all();
+
+  const prayedTodayIds = new Set(
+    db
+      .select({ prayerId: prayerEvents.prayerId })
+      .from(prayerEvents)
+      .where(
+        and(
+          eq(prayerEvents.localDate, todayKey),
+          isNull(prayerEvents.deletedAt),
+        ),
+      )
+      .all()
+      .map((row) => row.prayerId),
+  );
+
+  const unprayedToday = activePrayers.filter(
+    (prayer) => !prayedTodayIds.has(prayer.id),
+  );
+  const pool = unprayedToday.length > 0 ? unprayedToday : activePrayers;
+
+  const selected = shuffleArray(pool)
+    .slice(0, 5)
+    .map((prayer) => ({
+      id: prayer.id,
+      personName: prayer.personName?.trim() ?? '',
+      body: prayer.body,
+    }));
+
+  const remainingCount = unprayedToday.length;
+
+  return {
+    prayers: selected,
+    remainingCount,
+    remainingCountArabic: toArabicDigits(remainingCount),
+    emptyText: 'أضف صلاة في تشفع عشان تظهر هنا',
+  };
+}
+
+export function buildGratitudeWidgetSnapshot(
+  db: SyncDatabase,
+  now = new Date(),
+): GratitudeWidgetSnapshot {
+  const todayRow = getGratitudeLineByDate(db, localDateKey(now));
+  const writtenToday = todayRow !== null;
+
+  return {
+    writtenToday,
+    statusLabel: writtenToday ? 'اتكتب النهاردة ✓' : 'النهاردة',
+    line: todayRow?.body ?? null,
+    emptyText: 'اكتب سطر شكر النهاردة في روعي',
+  };
+}
+
+/**
+ * Build direct-content widget snapshots for all 4 Ro'i home-screen widgets (D-10).
+ */
+export async function buildWidgetSnapshots(
+  db: SyncDatabase,
+  now = new Date(),
+): Promise<AllWidgetSnapshots> {
+  const profile = readUserProfile(db);
+  const memorize = await buildMemorizeWidgetSnapshot(db, now, profile);
+
+  return {
+    leyaana: buildLeyaanaWidgetSnapshot(db, now, profile),
+    memorize,
+    intercession: buildIntercessionWidgetSnapshot(db, now),
+    gratitude: buildGratitudeWidgetSnapshot(db, now),
+  };
+}
