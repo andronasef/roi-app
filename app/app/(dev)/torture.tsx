@@ -36,12 +36,12 @@ import {
   ScriptureSizeSlider,
   useScriptureSize,
 } from '@/features/scripture/scripture';
+import { FONT_UI } from '@/features/settings/options';
 import ar from '@/locales/ar.json';
 
-const FONT_LABELS: Record<ScriptureFontCandidate, string> = {
-  amiri: ar.fontAmiri,
-  scheherazade: ar.fontScheherazade,
-};
+const FONT_LABELS = Object.fromEntries(
+  FONT_UI.map((o) => [o.value, o.label]),
+) as Record<ScriptureFontCandidate, string>;
 
 const SELECT_OPTIONS: readonly NonNullable<Option>[] = [
   { value: 'one', label: ar.selectOption1 },

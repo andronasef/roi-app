@@ -19,12 +19,45 @@ export const FONT_FAMILIES = {
       regular: 'ScheherazadeNew-Regular',
       bold: 'ScheherazadeNew-Bold',
     },
+    plex: {
+      regular: 'IBMPlexSansArabic-Regular',
+      bold: 'IBMPlexSansArabic-Bold',
+    },
+    notoNaskh: {
+      regular: 'NotoNaskhArabic-Regular',
+      bold: 'NotoNaskhArabic-Bold',
+    },
+    cairo: {
+      regular: 'Cairo-Regular',
+      bold: 'Cairo-Bold',
+    },
+    tajawal: {
+      regular: 'Tajawal-Regular',
+      bold: 'Tajawal-Bold',
+    },
+    almarai: {
+      regular: 'Almarai-Regular',
+      bold: 'Almarai-Bold',
+    },
+    markazi: {
+      regular: 'MarkaziText-Regular',
+      bold: 'MarkaziText-Bold',
+    },
   },
 } as const;
 
 export type ScriptureFontCandidate = keyof typeof FONT_FAMILIES.scripture;
 
-export const SCRIPTURE_FONT_OPTIONS = ['amiri', 'scheherazade'] as const;
+export const SCRIPTURE_FONT_OPTIONS = [
+  'amiri',
+  'scheherazade',
+  'plex',
+  'notoNaskh',
+  'cairo',
+  'tajawal',
+  'almarai',
+  'markazi',
+] as const;
 
 export const SCRIPTURE_FONT_DEFAULT: ScriptureFontCandidate = 'amiri';
 
