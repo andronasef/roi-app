@@ -3,9 +3,11 @@ import {
   background,
   containerBackground,
   environment,
+  fixedSize,
   font,
   foregroundStyle,
   frame,
+  layoutPriority,
   lineLimit,
   multilineTextAlignment,
   padding,
@@ -15,8 +17,12 @@ import {
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 import type { IntercessionWidgetSnapshot } from '../snapshot';
+import type { WidgetPalette } from '../theme';
 
-export type IntercessionWidgetProps = IntercessionWidgetSnapshot;
+export type IntercessionWidgetProps = IntercessionWidgetSnapshot & {
+  lightPalette?: WidgetPalette;
+  darkPalette?: WidgetPalette;
+};
 
 const IntercessionWidgetLayout = (
   props: IntercessionWidgetProps,
@@ -25,37 +31,38 @@ const IntercessionWidgetLayout = (
   'widget';
 
   const isDark = env.colorScheme === 'dark';
-  const bg = isDark ? '#1D1A16' : '#FAF5EB';
-  const cardBg = isDark ? '#28241F' : '#F3ECDD';
-  const fg = isDark ? '#ECE5D4' : '#2C2721';
-  const mutedFg = isDark ? '#A69E90' : '#6B6358';
-  const accent = isDark ? '#C2B26B' : '#8B7B3C';
+  const palette = isDark ? props.darkPalette : props.lightPalette;
+  const bg = palette?.bg ?? (isDark ? '#1D1A16' : '#FAF5EB');
+  const cardBg = palette?.cardBg ?? (isDark ? '#28241F' : '#F3ECDD');
+  const fg = palette?.fg ?? (isDark ? '#ECE5D4' : '#2C2721');
+  const mutedFg = palette?.mutedFg ?? (isDark ? '#A69E90' : '#6B6358');
+  const accent = palette?.accent ?? (isDark ? '#C2B26B' : '#8B7B3C');
 
-  const maxVisible =
-    env.widgetFamily === 'systemLarge'
-      ? 5
-      : env.widgetFamily === 'systemMedium'
-        ? 3
-        : 2;
-  const visiblePrayers = props.prayers.slice(0, maxVisible);
+  const isSmall = env.widgetFamily === 'systemSmall';
+  const isLarge = env.widgetFamily === 'systemLarge';
+
+  const maxVisible = isLarge ? 6 : isSmall ? 2 : 3;
+  const visiblePrayers = (props.prayers ?? []).slice(0, maxVisible);
 
   return (
     <VStack
       alignment="leading"
-      spacing={8}
+      spacing={isSmall ? 6 : 8}
       modifiers={[
         containerBackground(bg, 'widget'),
         widgetURL('roi://intercession?from=widget'),
         environment('locale', 'ar'),
         frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'topLeading' }),
-        padding({ all: 16 }),
+        padding({ all: isSmall ? 12 : 16 }),
       ]}
     >
-      <HStack alignment="center" spacing={6}>
+      <HStack alignment="center" spacing={4}>
         <Text
           modifiers={[
-            font({ size: 14, weight: 'bold' }),
+            font({ size: isSmall ? 13 : 14, weight: 'bold' }),
             foregroundStyle(fg),
+            lineLimit(1),
+            fixedSize({ horizontal: true, vertical: true }),
           ]}
         >
           تشفع
@@ -63,25 +70,33 @@ const IntercessionWidgetLayout = (
         <Spacer />
         <Text
           modifiers={[
-            font({ size: 11, weight: 'bold' }),
+            font({ size: isSmall ? 10 : 11, weight: 'bold' }),
             foregroundStyle(accent),
-            padding({ horizontal: 8, vertical: 3 }),
+            lineLimit(1),
+            padding({
+              horizontal: isSmall ? 6 : 8,
+              vertical: isSmall ? 2 : 3,
+            }),
             background(cardBg, shapes.roundedRectangle({ cornerRadius: 8 })),
+            fixedSize({ horizontal: true, vertical: true }),
           ]}
         >
           {props.remainingCount > 0
             ? `${props.remainingCountArabic} النهاردة`
             : 'تم ✓'}
         </Text>
-        <Image systemName="arrow.up.left.square" size={14} color={accent} />
+        {!isSmall ? (
+          <Image systemName="arrow.up.left.square" size={14} color={accent} />
+        ) : null}
       </HStack>
 
       {visiblePrayers.length > 0 ? (
         <VStack
           alignment="leading"
-          spacing={6}
+          spacing={isSmall ? 5 : 6}
           modifiers={[
-            frame({ maxWidth: Infinity, alignment: 'topLeading' }),
+            frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'topLeading' }),
+            layoutPriority(1),
           ]}
         >
           {visiblePrayers.map((item) => (
@@ -90,7 +105,10 @@ const IntercessionWidgetLayout = (
               alignment="center"
               spacing={6}
               modifiers={[
-                padding({ horizontal: 8, vertical: 6 }),
+                padding({
+                  horizontal: isSmall ? 7 : 10,
+                  vertical: isLarge ? 8 : isSmall ? 5 : 6,
+                }),
                 background(cardBg, shapes.roundedRectangle({ cornerRadius: 10 })),
                 frame({ maxWidth: Infinity, alignment: 'leading' }),
               ]}
@@ -98,9 +116,10 @@ const IntercessionWidgetLayout = (
               {item.personName ? (
                 <Text
                   modifiers={[
-                    font({ size: 12, weight: 'bold' }),
+                    font({ size: isSmall ? 11 : 12, weight: 'bold' }),
                     foregroundStyle(accent),
                     lineLimit(1),
+                    fixedSize({ horizontal: true, vertical: true }),
                   ]}
                 >
                   {item.personName}
@@ -108,9 +127,9 @@ const IntercessionWidgetLayout = (
               ) : null}
               <Text
                 modifiers={[
-                  font({ size: 13 }),
+                  font({ size: isLarge ? 14 : isSmall ? 11 : 13 }),
                   foregroundStyle(fg),
-                  lineLimit(1),
+                  lineLimit(isLarge ? 2 : 1),
                   multilineTextAlignment('leading'),
                   frame({ maxWidth: Infinity, alignment: 'leading' }),
                 ]}
@@ -123,7 +142,7 @@ const IntercessionWidgetLayout = (
       ) : (
         <Text
           modifiers={[
-            font({ size: 14 }),
+            font({ size: isSmall ? 12 : 14 }),
             foregroundStyle(mutedFg),
             multilineTextAlignment('leading'),
             frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'center' }),

@@ -1,11 +1,14 @@
-import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Button, HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   background,
+  buttonStyle,
   containerBackground,
   environment,
+  fixedSize,
   font,
   foregroundStyle,
   frame,
+  layoutPriority,
   lineLimit,
   multilineTextAlignment,
   padding,
@@ -15,8 +18,13 @@ import {
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 import type { MemorizeWidgetSnapshot } from '../snapshot';
+import type { WidgetPalette } from '../theme';
 
-export type MemorizeWidgetProps = MemorizeWidgetSnapshot;
+export type MemorizeWidgetProps = MemorizeWidgetSnapshot & {
+  activeIndex?: number;
+  lightPalette?: WidgetPalette;
+  darkPalette?: WidgetPalette;
+};
 
 const MemorizeWidgetLayout = (
   props: MemorizeWidgetProps,
@@ -25,66 +33,122 @@ const MemorizeWidgetLayout = (
   'widget';
 
   const isDark = env.colorScheme === 'dark';
-  const bg = isDark ? '#1D1A16' : '#FAF5EB';
-  const cardBg = isDark ? '#28241F' : '#F3ECDD';
-  const fg = isDark ? '#ECE5D4' : '#2C2721';
-  const mutedFg = isDark ? '#A69E90' : '#6B6358';
-  const accent = isDark ? '#C2B26B' : '#8B7B3C';
+  const palette = isDark ? props.darkPalette : props.lightPalette;
+  const bg = palette?.bg ?? (isDark ? '#1D1A16' : '#FAF5EB');
+  const cardBg = palette?.cardBg ?? (isDark ? '#28241F' : '#F3ECDD');
+  const fg = palette?.fg ?? (isDark ? '#ECE5D4' : '#2C2721');
+  const mutedFg = palette?.mutedFg ?? (isDark ? '#A69E90' : '#6B6358');
+  const accent = palette?.accent ?? (isDark ? '#C2B26B' : '#8B7B3C');
 
-  const verse = props.verses[0] ?? null;
-  const maxLines =
-    env.widgetFamily === 'systemLarge'
-      ? 7
-      : env.widgetFamily === 'systemMedium'
-        ? 4
-        : 3;
+  const verses = props.verses ?? [];
+  const safeIdx =
+    verses.length > 0 && typeof props.activeIndex === 'number'
+      ? props.activeIndex % verses.length
+      : 0;
+  const verse = verses[safeIdx] ?? null;
+  const nextIndex = verses.length > 1 ? (safeIdx + 1) % verses.length : null;
+
+  const isSmall = env.widgetFamily === 'systemSmall';
+  const isLarge = env.widgetFamily === 'systemLarge';
+
+  const maxLines = isLarge ? 5 : 4;
+  const verseSize = isLarge ? 18 : isSmall ? 13 : 16;
+  const extraVerses = isLarge
+    ? verses.filter((_, idx) => idx !== safeIdx).slice(0, 3)
+    : [];
 
   return (
     <VStack
       alignment="leading"
-      spacing={8}
+      spacing={isSmall ? 6 : 8}
       modifiers={[
         containerBackground(bg, 'widget'),
         widgetURL('roi://memorize?from=widget'),
         environment('locale', 'ar'),
         frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'topLeading' }),
-        padding({ all: 16 }),
+        padding({ all: isSmall ? 12 : 16 }),
       ]}
     >
-      <HStack alignment="center" spacing={6}>
+      <HStack alignment="center" spacing={4}>
         <Text
           modifiers={[
-            font({ size: 14, weight: 'bold' }),
+            font({ size: isSmall ? 13 : 14, weight: 'bold' }),
             foregroundStyle(fg),
+            lineLimit(1),
+            fixedSize({ horizontal: true, vertical: true }),
           ]}
         >
           حفظ الآيات
         </Text>
         <Spacer />
-        <Text
-          modifiers={[
-            font({ size: 11, weight: 'bold' }),
-            foregroundStyle(accent),
-            padding({ horizontal: 8, vertical: 3 }),
-            background(cardBg, shapes.roundedRectangle({ cornerRadius: 8 })),
-          ]}
-        >
-          {props.dueLabel}
-        </Text>
-        <Image systemName="arrow.up.left.square" size={14} color={accent} />
+        {nextIndex !== null ? (
+          <Button
+            target="cycle-memorize"
+            onPress={() => ({ activeIndex: nextIndex })}
+            modifiers={[buttonStyle('plain')]}
+          >
+            <HStack
+              alignment="center"
+              spacing={4}
+              modifiers={[
+                padding({
+                  horizontal: isSmall ? 6 : 8,
+                  vertical: isSmall ? 2 : 3,
+                }),
+                background(cardBg, shapes.roundedRectangle({ cornerRadius: 8 })),
+                fixedSize({ horizontal: true, vertical: true }),
+              ]}
+            >
+              <Text
+                modifiers={[
+                  font({ size: isSmall ? 10 : 11, weight: 'bold' }),
+                  foregroundStyle(accent),
+                  lineLimit(1),
+                ]}
+              >
+                {props.dueLabel}
+              </Text>
+              <Image
+                systemName="arrow.triangle.2.circlepath"
+                size={isSmall ? 9 : 10}
+                color={accent}
+              />
+            </HStack>
+          </Button>
+        ) : (
+          <Text
+            modifiers={[
+              font({ size: isSmall ? 10 : 11, weight: 'bold' }),
+              foregroundStyle(accent),
+              lineLimit(1),
+              padding({
+                horizontal: isSmall ? 6 : 8,
+                vertical: isSmall ? 2 : 3,
+              }),
+              background(cardBg, shapes.roundedRectangle({ cornerRadius: 8 })),
+              fixedSize({ horizontal: true, vertical: true }),
+            ]}
+          >
+            {props.dueLabel}
+          </Text>
+        )}
+        {!isSmall ? (
+          <Image systemName="arrow.up.left.square" size={14} color={accent} />
+        ) : null}
       </HStack>
 
       {verse ? (
         <VStack
           alignment="leading"
-          spacing={6}
+          spacing={isSmall ? 4 : 6}
           modifiers={[
             frame({ maxWidth: Infinity, alignment: 'topLeading' }),
+            layoutPriority(1),
           ]}
         >
           <Text
             modifiers={[
-              font({ size: env.widgetFamily === 'systemSmall' ? 14 : 16 }),
+              font({ size: verseSize }),
               foregroundStyle(fg),
               lineLimit(maxLines),
               multilineTextAlignment('leading'),
@@ -96,7 +160,7 @@ const MemorizeWidgetLayout = (
           {verse.ref ? (
             <Text
               modifiers={[
-                font({ size: 12 }),
+                font({ size: isSmall ? 11 : 12 }),
                 foregroundStyle(mutedFg),
                 lineLimit(1),
                 multilineTextAlignment('leading'),
@@ -110,7 +174,7 @@ const MemorizeWidgetLayout = (
       ) : (
         <Text
           modifiers={[
-            font({ size: 14 }),
+            font({ size: isSmall ? 12 : 14 }),
             foregroundStyle(mutedFg),
             multilineTextAlignment('leading'),
             frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'center' }),
@@ -119,6 +183,53 @@ const MemorizeWidgetLayout = (
           {props.emptyText}
         </Text>
       )}
+
+      {extraVerses.length > 0 ? (
+        <VStack
+          alignment="leading"
+          spacing={6}
+          modifiers={[
+            frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'topLeading' }),
+            padding({ top: 4 }),
+          ]}
+        >
+          {extraVerses.map((v) => (
+            <VStack
+              key={v.id}
+              alignment="leading"
+              spacing={2}
+              modifiers={[
+                padding({ horizontal: 10, vertical: 7 }),
+                background(cardBg, shapes.roundedRectangle({ cornerRadius: 10 })),
+                frame({ maxWidth: Infinity, alignment: 'leading' }),
+              ]}
+            >
+              <Text
+                modifiers={[
+                  font({ size: 13 }),
+                  foregroundStyle(fg),
+                  lineLimit(2),
+                  multilineTextAlignment('leading'),
+                  frame({ maxWidth: Infinity, alignment: 'leading' }),
+                ]}
+              >
+                {v.text}
+              </Text>
+              {v.ref ? (
+                <Text
+                  modifiers={[
+                    font({ size: 10 }),
+                    foregroundStyle(mutedFg),
+                    lineLimit(1),
+                  ]}
+                >
+                  {v.ref}
+                </Text>
+              ) : null}
+            </VStack>
+          ))}
+        </VStack>
+      ) : null}
     </VStack>
   );
 };

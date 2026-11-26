@@ -149,7 +149,7 @@
             {
               "name": "LeyaanaWidget",
               "displayName": "ليا أنا",
-              "description": "آية اليوم والأسبوع والشهر من ليا أنا",
+              "description": "آية اليوم والأسبوع والشهر واسم الله والبركة من ليا أنا",
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",
@@ -208,7 +208,8 @@
             {
               "name": "LeyaanaWidget",
               "label": "ليا أنا",
-              "description": "آية اليوم والأسبوع والشهر من ليا أنا",
+              "description": "آية اليوم والأسبوع والشهر واسم الله والبركة من ليا أنا",
+              "previewImage": "./assets/widgets/leyaana-preview.png",
               "minWidth": "110dp",
               "minHeight": "110dp",
               "targetCellWidth": 3,
@@ -220,6 +221,7 @@
               "name": "MemorizeWidget",
               "label": "حفظ الآيات",
               "description": "آيات للمراجعة من حفظ الآيات",
+              "previewImage": "./assets/widgets/memorize-preview.png",
               "minWidth": "110dp",
               "minHeight": "110dp",
               "targetCellWidth": 3,
@@ -231,6 +233,7 @@
               "name": "IntercessionWidget",
               "label": "تشفع",
               "description": "صلوات تشفع اليومية",
+              "previewImage": "./assets/widgets/intercession-preview.png",
               "minWidth": "110dp",
               "minHeight": "110dp",
               "targetCellWidth": 3,
@@ -242,6 +245,7 @@
               "name": "GratitudeWidget",
               "label": "دفتر الشكر",
               "description": "سطر شكر النهاردة",
+              "previewImage": "./assets/widgets/gratitude-preview.png",
               "minWidth": "110dp",
               "minHeight": "110dp",
               "targetCellWidth": 3,

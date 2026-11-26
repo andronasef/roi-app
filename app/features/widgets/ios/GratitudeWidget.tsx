@@ -3,9 +3,11 @@ import {
   background,
   containerBackground,
   environment,
+  fixedSize,
   font,
   foregroundStyle,
   frame,
+  layoutPriority,
   lineLimit,
   multilineTextAlignment,
   padding,
@@ -15,8 +17,12 @@ import {
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 import type { GratitudeWidgetSnapshot } from '../snapshot';
+import type { WidgetPalette } from '../theme';
 
-export type GratitudeWidgetProps = GratitudeWidgetSnapshot;
+export type GratitudeWidgetProps = GratitudeWidgetSnapshot & {
+  lightPalette?: WidgetPalette;
+  darkPalette?: WidgetPalette;
+};
 
 const GratitudeWidgetLayout = (
   props: GratitudeWidgetProps,
@@ -25,36 +31,38 @@ const GratitudeWidgetLayout = (
   'widget';
 
   const isDark = env.colorScheme === 'dark';
-  const bg = isDark ? '#1D1A16' : '#FAF5EB';
-  const cardBg = isDark ? '#28241F' : '#F3ECDD';
-  const fg = isDark ? '#ECE5D4' : '#2C2721';
-  const mutedFg = isDark ? '#A69E90' : '#6B6358';
-  const accent = isDark ? '#C2B26B' : '#8B7B3C';
+  const palette = isDark ? props.darkPalette : props.lightPalette;
+  const bg = palette?.bg ?? (isDark ? '#1D1A16' : '#FAF5EB');
+  const cardBg = palette?.cardBg ?? (isDark ? '#28241F' : '#F3ECDD');
+  const fg = palette?.fg ?? (isDark ? '#ECE5D4' : '#2C2721');
+  const mutedFg = palette?.mutedFg ?? (isDark ? '#A69E90' : '#6B6358');
+  const accent = palette?.accent ?? (isDark ? '#C2B26B' : '#8B7B3C');
 
-  const maxLines =
-    env.widgetFamily === 'systemLarge'
-      ? 7
-      : env.widgetFamily === 'systemMedium'
-        ? 4
-        : 3;
+  const isSmall = env.widgetFamily === 'systemSmall';
+  const isLarge = env.widgetFamily === 'systemLarge';
+
+  const maxLines = isLarge ? 10 : isSmall ? 5 : 4;
+  const bodySize = isLarge ? 19 : isSmall ? 13 : 16;
 
   return (
     <VStack
       alignment="leading"
-      spacing={8}
+      spacing={isSmall ? 6 : 8}
       modifiers={[
         containerBackground(bg, 'widget'),
         widgetURL('roi://gratitude?from=widget'),
         environment('locale', 'ar'),
         frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'topLeading' }),
-        padding({ all: 16 }),
+        padding({ all: isSmall ? 12 : 16 }),
       ]}
     >
-      <HStack alignment="center" spacing={6}>
+      <HStack alignment="center" spacing={4}>
         <Text
           modifiers={[
-            font({ size: 14, weight: 'bold' }),
+            font({ size: isSmall ? 13 : 14, weight: 'bold' }),
             foregroundStyle(fg),
+            lineLimit(1),
+            fixedSize({ horizontal: true, vertical: true }),
           ]}
         >
           دفتر الشكر
@@ -62,33 +70,66 @@ const GratitudeWidgetLayout = (
         <Spacer />
         <Text
           modifiers={[
-            font({ size: 11, weight: 'bold' }),
+            font({ size: isSmall ? 10 : 11, weight: 'bold' }),
             foregroundStyle(accent),
-            padding({ horizontal: 8, vertical: 3 }),
+            lineLimit(1),
+            padding({
+              horizontal: isSmall ? 6 : 8,
+              vertical: isSmall ? 2 : 3,
+            }),
             background(cardBg, shapes.roundedRectangle({ cornerRadius: 8 })),
+            fixedSize({ horizontal: true, vertical: true }),
           ]}
         >
           {props.statusLabel}
         </Text>
-        <Image systemName="arrow.up.left.square" size={14} color={accent} />
+        {!isSmall ? (
+          <Image systemName="arrow.up.left.square" size={14} color={accent} />
+        ) : null}
       </HStack>
 
       {props.line ? (
-        <Text
-          modifiers={[
-            font({ size: env.widgetFamily === 'systemSmall' ? 14 : 16 }),
-            foregroundStyle(fg),
-            lineLimit(maxLines),
-            multilineTextAlignment('leading'),
-            frame({ maxWidth: Infinity, alignment: 'topLeading' }),
-          ]}
-        >
-          {props.line}
-        </Text>
+        isLarge ? (
+          <VStack
+            alignment="leading"
+            spacing={8}
+            modifiers={[
+              padding({ all: 14 }),
+              background(cardBg, shapes.roundedRectangle({ cornerRadius: 12 })),
+              frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'topLeading' }),
+              layoutPriority(1),
+            ]}
+          >
+            <Text
+              modifiers={[
+                font({ size: bodySize }),
+                foregroundStyle(fg),
+                lineLimit(maxLines),
+                multilineTextAlignment('leading'),
+                frame({ maxWidth: Infinity, alignment: 'topLeading' }),
+              ]}
+            >
+              {props.line}
+            </Text>
+          </VStack>
+        ) : (
+          <Text
+            modifiers={[
+              font({ size: bodySize }),
+              foregroundStyle(fg),
+              lineLimit(maxLines),
+              multilineTextAlignment('leading'),
+              frame({ maxWidth: Infinity, alignment: 'topLeading' }),
+              layoutPriority(1),
+            ]}
+          >
+            {props.line}
+          </Text>
+        )
       ) : (
         <Text
           modifiers={[
-            font({ size: 14 }),
+            font({ size: isSmall ? 12 : 14 }),
             foregroundStyle(mutedFg),
             multilineTextAlignment('leading'),
             frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'center' }),
