@@ -1,12 +1,8 @@
 import { Bell } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated, {
-  FadeIn,
-  FadeOutUp,
-  ReduceMotion,
-} from 'react-native-reanimated';
 
+import { AnimatedCollapse } from '../../components/AnimatedCollapse';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import {
@@ -46,10 +42,6 @@ export function ReminderPromptCard({
   );
   const [busy, setBusy] = useState(false);
 
-  if (enabled || dismissed) {
-    return null;
-  }
-
   const handleDismiss = () => {
     setReminderPromptDismissed(tool, true);
     setDismissed(true);
@@ -69,11 +61,8 @@ export function ReminderPromptCard({
   };
 
   return (
-    <Animated.View
-      entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)}
-      exiting={FadeOutUp.duration(180).reduceMotion(ReduceMotion.System)}
-      className="gap-3 rounded-2xl border border-border bg-card p-4"
-    >
+    <AnimatedCollapse visible={!enabled && !dismissed} collapseGap={16}>
+      <View className="gap-3 rounded-2xl border border-border bg-card p-4">
       <View className="flex-row items-center gap-2">
         <Icon as={Bell} size={18} className="text-accent" />
         <Text className="flex-1 text-start text-base font-bold text-foreground">
@@ -116,6 +105,7 @@ export function ReminderPromptCard({
           </Text>
         </Pressable>
       </View>
-    </Animated.View>
+      </View>
+    </AnimatedCollapse>
   );
 }

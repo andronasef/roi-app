@@ -11,14 +11,13 @@ import {
   View,
 } from 'react-native';
 import Animated, {
-  FadeIn,
   FadeInDown,
   FadeOutDown,
-  FadeOutUp,
-  LinearTransition,
   ReduceMotion,
 } from 'react-native-reanimated';
 import { SafeAreaView } from '@/components/SafeAreaView';
+
+import { AnimatedCollapse } from '../../components/AnimatedCollapse';
 
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
@@ -298,12 +297,8 @@ export function HomeScreen() {
           )}
         </View>
 
-        {!introDismissed ? (
-          <Animated.View
-            entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)}
-            exiting={FadeOutUp.duration(180).reduceMotion(ReduceMotion.System)}
-            className="gap-4 rounded-2xl border border-border bg-card p-4"
-          >
+        <AnimatedCollapse visible={!introDismissed} collapseGap={24}>
+          <View className="gap-4 rounded-2xl border border-border bg-card p-4">
             <Text
               accessibilityRole="header"
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
@@ -324,12 +319,9 @@ export function HomeScreen() {
                 {uiCopy('homeIntroDismiss', profile.gender)}
               </Text>
             </Pressable>
-          </Animated.View>
-        ) : null}
+          </View>
+        </AnimatedCollapse>
 
-        <Animated.View
-          layout={LinearTransition.duration(220).reduceMotion(ReduceMotion.System)}
-        >
         {draft ? (
           <View className="gap-3">
             {editError ? (
@@ -380,7 +372,6 @@ export function HomeScreen() {
               })}
           </View>
         )}
-        </Animated.View>
 
         {DEV_TOOLS_ENABLED ? (
           <View className="mt-2 flex-row flex-wrap justify-center gap-3">

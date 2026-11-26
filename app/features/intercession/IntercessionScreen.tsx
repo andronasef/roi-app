@@ -18,11 +18,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import Animated, {
-  FadeInDown,
-  FadeOutUp,
-  ReduceMotion,
-} from 'react-native-reanimated';
+
+import { AnimatedCollapse } from '../../components/AnimatedCollapse';
 
 import { TabPager } from '../../components/TabPager';
 import { SafeAreaView } from '@/components/SafeAreaView';
@@ -440,24 +437,15 @@ export function IntercessionScreen() {
             />
 
             {/* Collapsible Search Bar */}
-            {searchOpen ? (
-              <Animated.View
-                entering={FadeInDown.duration(180).reduceMotion(
-                  ReduceMotion.System,
-                )}
-                exiting={FadeOutUp.duration(140).reduceMotion(
-                  ReduceMotion.System,
-                )}
-              >
-                <TextInput
-                  value={searchQuery}
-                  onChangeText={setSearchQuery}
-                  placeholder="ابحث في الصلوات أو الأسماء..."
-                  accessibilityLabel="ابحث في الصلوات أو الأسماء"
-                  className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
-                />
-              </Animated.View>
-            ) : null}
+            <AnimatedCollapse visible={searchOpen} collapseGap={16}>
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="ابحث في الصلوات أو الأسماء..."
+                accessibilityLabel="ابحث في الصلوات أو الأسماء"
+                className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
+              />
+            </AnimatedCollapse>
 
             {/* Primary CTA (the teaching empty state carries it when there are no prayers) */}
             {activePrayers.length > 0 ? (
@@ -610,24 +598,15 @@ export function IntercessionScreen() {
           </View>,
           <View key="people" className="gap-4">
             {/* Collapsible Search Bar */}
-            {searchOpen ? (
-              <Animated.View
-                entering={FadeInDown.duration(180).reduceMotion(
-                  ReduceMotion.System,
-                )}
-                exiting={FadeOutUp.duration(140).reduceMotion(
-                  ReduceMotion.System,
-                )}
-              >
-                <TextInput
-                  value={searchQuery}
-                  onChangeText={setSearchQuery}
-                  placeholder="ابحث في الصلوات أو الأسماء..."
-                  accessibilityLabel="ابحث في الصلوات أو الأسماء"
-                  className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
-                />
-              </Animated.View>
-            ) : null}
+            <AnimatedCollapse visible={searchOpen} collapseGap={16}>
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="ابحث في الصلوات أو الأسماء..."
+                accessibilityLabel="ابحث في الصلوات أو الأسماء"
+                className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
+              />
+            </AnimatedCollapse>
 
             {/* Primary CTA */}
             <Pressable
