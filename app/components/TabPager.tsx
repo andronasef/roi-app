@@ -29,6 +29,8 @@ export interface TabPagerProps {
   pages: ReactNode[];
   /** Optional handle on the tab strip (used as a SpotlightTour target). */
   tabBarRef?: RefObject<View | null>;
+  /** Wrap each page in a vertical ScrollView (default true). Set false when a page manages its own scroll (e.g. pinned header + list). */
+  pageScrollable?: boolean;
 }
 
 // Transforms are not mirrored by RN in RTL, so flip the sign ourselves.
@@ -45,6 +47,7 @@ export function TabPager({
   onChange,
   pages,
   tabBarRef,
+  pageScrollable = true,
 }: TabPagerProps) {
   // Start from the window width (the pager is full width) so pages render on the
   // first frame; onLayout corrects it if it differs. Starting at 0 rendered empty
@@ -155,6 +158,7 @@ export function TabPager({
                   width={width}
                   progress={progress}
                   active={i === activeIndex}
+                  scrollable={pageScrollable}
                 >
                   {allMounted || i === activeIndex ? page : null}
                 </PagePanel>
@@ -171,12 +175,14 @@ function PagePanel({
   width,
   progress,
   active,
+  scrollable,
   children,
 }: {
   index: number;
   width: number;
   progress: { value: number };
   active: boolean;
+  scrollable: boolean;
   children: ReactNode;
 }) {
   const style = useAnimatedStyle(() => ({
@@ -192,13 +198,17 @@ function PagePanel({
       accessibilityElementsHidden={!active}
       importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
     >
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="gap-4 px-6 py-6"
-        keyboardShouldPersistTaps="handled"
-      >
-        {children}
-      </ScrollView>
+      {scrollable ? (
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="gap-4 px-6 py-6"
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        <View className="flex-1">{children}</View>
+      )}
     </Animated.View>
   );
 }
