@@ -3,10 +3,17 @@ import { FlexWidget, TextWidget, type WidgetInfo, type WidgetRepresentation } fr
 import { SCHEME } from '../../../constants/app';
 import { FONT_FAMILIES } from '../../../constants/theme';
 import type { IntercessionWidgetSnapshot } from '../snapshot';
+import {
+  computeWidgetMetrics,
+  readWidgetAppearance,
+  resolveWidgetPalette,
+  type WidgetAppearance,
+} from '../theme';
 
 export interface IntercessionWidgetProps extends IntercessionWidgetSnapshot {
   colorScheme?: 'light' | 'dark';
   widgetInfo?: WidgetInfo;
+  appearance?: WidgetAppearance;
 }
 
 const INTERCESSION_URI = `${SCHEME}://intercession?from=widget`;
@@ -14,19 +21,17 @@ const INTERCESSION_URI = `${SCHEME}://intercession?from=widget`;
 export function IntercessionWidget({
   colorScheme = 'light',
   widgetInfo,
+  appearance,
   ...snapshot
 }: IntercessionWidgetProps) {
-  const isDark = colorScheme === 'dark';
-  const bg = isDark ? '#1D1A16' : '#FAF5EB';
-  const cardBg = isDark ? '#28241F' : '#F3ECDD';
-  const fg = isDark ? '#ECE5D4' : '#2C2721';
-  const mutedFg = isDark ? '#A69E90' : '#6B6358';
-  const accent = isDark ? '#C2B26B' : '#8B7B3C';
+  const resolvedAppearance = appearance ?? readWidgetAppearance();
+  const { bg, cardBg, fg, mutedFg, accent } = resolveWidgetPalette(
+    resolvedAppearance,
+    colorScheme,
+  );
+  const m = computeWidgetMetrics(widgetInfo);
 
-  const height = widgetInfo?.height ?? 160;
-  const width = widgetInfo?.width ?? 240;
-  const maxVisible = height >= 240 ? 5 : height >= 160 ? 3 : width >= 200 ? 2 : 1;
-  const visiblePrayers = snapshot.prayers.slice(0, maxVisible);
+  const visiblePrayers = snapshot.prayers.slice(0, m.maxVisiblePrayers);
   const badgeLabel =
     snapshot.remainingCount > 0 ? `${snapshot.remainingCountArabic} النهاردة` : 'تم ✓';
 
@@ -39,10 +44,10 @@ export function IntercessionWidget({
         height: 'match_parent',
         width: 'match_parent',
         flexDirection: 'column',
-        justifyContent: 'space-between',
+        justifyContent: 'flex-start',
         backgroundColor: bg,
-        borderRadius: 16,
-        padding: 14,
+        borderRadius: m.borderRadius,
+        padding: m.padding,
       }}
     >
       <FlexWidget
@@ -53,7 +58,7 @@ export function IntercessionWidget({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          marginBottom: 8,
+          marginBottom: m.compact ? 4 : 8,
         }}
       >
         <FlexWidget
@@ -62,26 +67,28 @@ export function IntercessionWidget({
             alignItems: 'center',
           }}
         >
-          <TextWidget
-            text="↗"
-            style={{
-              fontFamily: FONT_FAMILIES.ui.regular,
-              fontSize: 13,
-              color: accent,
-              marginRight: 6,
-            }}
-          />
+          {!m.compact ? (
+            <TextWidget
+              text="↗"
+              style={{
+                fontFamily: FONT_FAMILIES.ui.regular,
+                fontSize: m.titleFontSize - 1,
+                color: accent,
+                marginRight: 6,
+              }}
+            />
+          ) : null}
           <TextWidget
             text={badgeLabel}
             style={{
               fontFamily: FONT_FAMILIES.ui.regular,
-              fontSize: 11,
+              fontSize: m.badgeFontSize,
               fontWeight: 'bold',
               color: accent,
               backgroundColor: cardBg,
               borderRadius: 8,
-              paddingHorizontal: 8,
-              paddingVertical: 3,
+              paddingHorizontal: m.compact ? 6 : 8,
+              paddingVertical: m.compact ? 2 : 3,
             }}
           />
         </FlexWidget>
@@ -89,7 +96,7 @@ export function IntercessionWidget({
           text="تشفع"
           style={{
             fontFamily: FONT_FAMILIES.ui.regular,
-            fontSize: 14,
+            fontSize: m.titleFontSize,
             fontWeight: 'bold',
             color: fg,
             textAlign: 'right',
@@ -116,9 +123,9 @@ export function IntercessionWidget({
                 justifyContent: 'flex-end',
                 backgroundColor: cardBg,
                 borderRadius: 10,
-                paddingHorizontal: 8,
-                paddingVertical: 6,
-                marginBottom: idx < visiblePrayers.length - 1 ? 6 : 0,
+                paddingHorizontal: m.compact ? 6 : 8,
+                paddingVertical: m.prayerPaddingV,
+                marginBottom: idx < visiblePrayers.length - 1 ? m.prayerGap : 0,
               }}
             >
               <FlexWidget
@@ -134,7 +141,7 @@ export function IntercessionWidget({
                   style={{
                     width: 'match_parent',
                     fontFamily: FONT_FAMILIES.ui.regular,
-                    fontSize: 13,
+                    fontSize: m.prayerFontSize,
                     color: fg,
                     textAlign: 'right',
                   }}
@@ -147,7 +154,7 @@ export function IntercessionWidget({
                   truncate="END"
                   style={{
                     fontFamily: FONT_FAMILIES.ui.regular,
-                    fontSize: 12,
+                    fontSize: m.prayerMetaFontSize,
                     fontWeight: 'bold',
                     color: accent,
                     marginLeft: 6,
@@ -171,7 +178,7 @@ export function IntercessionWidget({
             style={{
               width: 'match_parent',
               fontFamily: FONT_FAMILIES.ui.regular,
-              fontSize: 14,
+              fontSize: m.titleFontSize,
               color: mutedFg,
               textAlign: 'center',
             }}
@@ -186,12 +193,14 @@ export function renderIntercessionWidget(
   snapshot: IntercessionWidgetSnapshot,
   options?: { widgetInfo?: WidgetInfo },
 ): WidgetRepresentation {
+  const appearance = readWidgetAppearance();
   return {
     light: (
       <IntercessionWidget
         {...snapshot}
         colorScheme="light"
         widgetInfo={options?.widgetInfo}
+        appearance={appearance}
       />
     ),
     dark: (
@@ -199,6 +208,7 @@ export function renderIntercessionWidget(
         {...snapshot}
         colorScheme="dark"
         widgetInfo={options?.widgetInfo}
+        appearance={appearance}
       />
     ),
   };

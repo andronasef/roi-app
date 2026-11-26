@@ -6,6 +6,7 @@ import { DB_NAME, SETTINGS_KEYS } from '../../../constants/app';
 import type { SyncDatabase } from '../../db/events';
 import * as schema from '../../db/schema';
 import { buildWidgetSnapshots, type LeyaanaWidgetSnapshot } from '../snapshot';
+import { markWidgetTapHintSeen } from '../theme';
 import { renderGratitudeWidget } from './GratitudeWidget';
 import { renderIntercessionWidget } from './IntercessionWidget';
 import { type LeyaanaPeriod, renderLeyaanaWidget } from './LeyaanaWidget';
@@ -26,6 +27,8 @@ const LEYAANA_CYCLE_ORDER: readonly LeyaanaPeriod[] = [
   'daily',
   'weekly',
   'monthly',
+  'name',
+  'blessing',
 ];
 
 function nextLeyaanaPeriod(
@@ -117,23 +120,31 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps): Promise<
 
     switch (widgetInfo.widgetName) {
       case 'LeyaanaWidget': {
-        const activePeriod =
-          widgetAction === 'WIDGET_CLICK' && clickAction === 'CYCLE_LEYAANA'
-            ? nextLeyaanaPeriod(snapshots.leyaana, clickActionData?.period)
-            : undefined;
+        const isCycleClick =
+          widgetAction === 'WIDGET_CLICK' && clickAction === 'CYCLE_LEYAANA';
+        if (isCycleClick) {
+          markWidgetTapHintSeen('leyaana');
+        }
+        const activePeriod = isCycleClick
+          ? nextLeyaanaPeriod(snapshots.leyaana, clickActionData?.period)
+          : undefined;
         renderWidget(
           renderLeyaanaWidget(snapshots.leyaana, { activePeriod, widgetInfo }),
         );
         break;
       }
       case 'MemorizeWidget': {
-        const selectedVerseId =
-          widgetAction === 'WIDGET_CLICK' && clickAction === 'CYCLE_MEMORIZE'
-            ? nextMemorizeVerseId(
-                snapshots.memorize.verses,
-                clickActionData?.verseId,
-              )
-            : undefined;
+        const isCycleClick =
+          widgetAction === 'WIDGET_CLICK' && clickAction === 'CYCLE_MEMORIZE';
+        if (isCycleClick) {
+          markWidgetTapHintSeen('memorize');
+        }
+        const selectedVerseId = isCycleClick
+          ? nextMemorizeVerseId(
+              snapshots.memorize.verses,
+              clickActionData?.verseId,
+            )
+          : undefined;
         renderWidget(
           renderMemorizeWidget(snapshots.memorize, {
             selectedVerseId,

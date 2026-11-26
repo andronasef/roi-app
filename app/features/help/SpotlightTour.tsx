@@ -263,7 +263,7 @@ export function SpotlightTour({
                 accessibilityLabel="تخطي"
                 className="min-h-[44px] items-center justify-center px-2"
               >
-                <Text className="text-sm font-bold text-muted-foreground">
+                <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-muted-foreground">
                   تخطي
                 </Text>
               </Pressable>
@@ -289,7 +289,7 @@ export function SpotlightTour({
                   accessibilityLabel="السابق"
                   className="min-h-[44px] items-center justify-center rounded-xl border border-border bg-background px-4 py-2"
                 >
-                  <Text className="text-sm font-bold text-foreground">
+                  <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">
                     السابق
                   </Text>
                 </Pressable>
@@ -301,7 +301,7 @@ export function SpotlightTour({
                 accessibilityLabel={isLast ? 'تمام، فهمت' : 'التالي'}
                 className="min-h-[44px] flex-1 items-center justify-center rounded-xl bg-primary px-4 py-2"
               >
-                <Text className="text-sm font-bold text-primary-foreground">
+                <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
                   {isLast ? 'تمام، فهمت' : 'التالي'}
                 </Text>
               </Pressable>

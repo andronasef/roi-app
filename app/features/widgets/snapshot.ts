@@ -14,11 +14,20 @@ import {
   verseAssignments,
 } from '../db/schema';
 import { getGratitudeLineByDate } from '../gratitude/repository';
+import { pickDailyBlessing, pickDailyNameOfGod } from '../leyaana/catalog';
+import { stripMarkdownForCopy } from '../leyaana/copy';
 import { listDueMemVerses, listMemVerses } from '../memorize/repository';
 import { readUserProfile, type UserProfile } from '../profile/repository';
 
+export type LeyaanaPeriodKey =
+  | 'daily'
+  | 'weekly'
+  | 'monthly'
+  | 'name'
+  | 'blessing';
+
 export interface LeyaanaPeriodVerse {
-  period: 'daily' | 'weekly' | 'monthly';
+  period: LeyaanaPeriodKey;
   label: string;
   text: string;
   ref: string;
@@ -28,6 +37,8 @@ export interface LeyaanaWidgetSnapshot {
   daily: LeyaanaPeriodVerse | null;
   weekly: LeyaanaPeriodVerse | null;
   monthly: LeyaanaPeriodVerse | null;
+  name: LeyaanaPeriodVerse | null;
+  blessing: LeyaanaPeriodVerse | null;
   emptyText: string;
 }
 
@@ -73,7 +84,9 @@ export interface AllWidgetSnapshots {
   gratitude: GratitudeWidgetSnapshot;
 }
 
-const PERIOD_LABELS: Record<'daily' | 'weekly' | 'monthly', string> = {
+const PERIOD_LABELS: Record<LeyaanaPeriodKey, string> = {
+  name: 'اسم الله النهاردة',
+  blessing: 'بركة النهاردة',
   daily: 'آية اليوم',
   weekly: 'آية الأسبوع',
   monthly: 'آية الشهر',
@@ -134,6 +147,30 @@ function readLeyaanaPeriodVerse(
   };
 }
 
+function articleVerse(
+  period: 'name' | 'blessing',
+  item: {
+    title: string;
+    text: string;
+    textFemale: string | null;
+    verseRef?: string | null;
+  } | null,
+  profile: UserProfile,
+): LeyaanaPeriodVerse | null {
+  if (!item) {
+    return null;
+  }
+  const body = stripMarkdownForCopy(
+    personalize({ text: item.text, textFemale: item.textFemale }, profile),
+  );
+  return {
+    period,
+    label: PERIOD_LABELS[period],
+    text: body,
+    ref: [item.title.trim(), item.verseRef?.trim()].filter(Boolean).join(' — '),
+  };
+}
+
 export function buildLeyaanaWidgetSnapshot(
   db: SyncDatabase,
   now = new Date(),
@@ -143,6 +180,8 @@ export function buildLeyaanaWidgetSnapshot(
     daily: readLeyaanaPeriodVerse(db, 'daily', localDateKey(now), profile),
     weekly: readLeyaanaPeriodVerse(db, 'weekly', weekKey(now, 6), profile),
     monthly: readLeyaanaPeriodVerse(db, 'monthly', monthKey(now), profile),
+    name: articleVerse('name', pickDailyNameOfGod(db, now), profile),
+    blessing: articleVerse('blessing', pickDailyBlessing(db, now), profile),
     emptyText: 'افتح ليا أنا عشان تقرأ آيتك',
   };
 }

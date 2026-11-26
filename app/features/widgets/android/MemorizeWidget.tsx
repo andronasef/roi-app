@@ -3,11 +3,20 @@ import { FlexWidget, TextWidget, type WidgetInfo, type WidgetRepresentation } fr
 import { SCHEME } from '../../../constants/app';
 import { FONT_FAMILIES } from '../../../constants/theme';
 import type { MemorizeWidgetSnapshot } from '../snapshot';
+import {
+  computeWidgetMetrics,
+  readWidgetAppearance,
+  readWidgetTapHintSeen,
+  resolveWidgetPalette,
+  type WidgetAppearance,
+} from '../theme';
 
 export interface MemorizeWidgetProps extends MemorizeWidgetSnapshot {
   colorScheme?: 'light' | 'dark';
   selectedVerseId?: string;
   widgetInfo?: WidgetInfo;
+  appearance?: WidgetAppearance;
+  showTapHint?: boolean;
 }
 
 const MEMORIZE_URI = `${SCHEME}://memorize?from=widget`;
@@ -16,14 +25,16 @@ export function MemorizeWidget({
   colorScheme = 'light',
   selectedVerseId,
   widgetInfo,
+  appearance,
+  showTapHint = false,
   ...snapshot
 }: MemorizeWidgetProps) {
-  const isDark = colorScheme === 'dark';
-  const bg = isDark ? '#1D1A16' : '#FAF5EB';
-  const cardBg = isDark ? '#28241F' : '#F3ECDD';
-  const fg = isDark ? '#ECE5D4' : '#2C2721';
-  const mutedFg = isDark ? '#A69E90' : '#6B6358';
-  const accent = isDark ? '#C2B26B' : '#8B7B3C';
+  const resolvedAppearance = appearance ?? readWidgetAppearance();
+  const { bg, cardBg, fg, mutedFg, accent, border } = resolveWidgetPalette(
+    resolvedAppearance,
+    colorScheme,
+  );
+  const m = computeWidgetMetrics(widgetInfo);
 
   const verse =
     (selectedVerseId
@@ -32,8 +43,7 @@ export function MemorizeWidget({
     snapshot.verses[0] ??
     null;
 
-  const height = widgetInfo?.height ?? 160;
-  const maxLines = height >= 220 ? 7 : height >= 140 ? 4 : 3;
+  const shouldShowHint = showTapHint && verse !== null && snapshot.verses.length > 1;
 
   return (
     <FlexWidget
@@ -42,10 +52,10 @@ export function MemorizeWidget({
         height: 'match_parent',
         width: 'match_parent',
         flexDirection: 'column',
-        justifyContent: 'space-between',
+        justifyContent: 'flex-start',
         backgroundColor: bg,
-        borderRadius: 16,
-        padding: 14,
+        borderRadius: m.borderRadius,
+        padding: m.padding,
       }}
     >
       <FlexWidget
@@ -56,7 +66,7 @@ export function MemorizeWidget({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          marginBottom: 8,
+          marginBottom: m.compact ? 4 : 8,
         }}
       >
         <FlexWidget
@@ -65,26 +75,28 @@ export function MemorizeWidget({
             alignItems: 'center',
           }}
         >
-          <TextWidget
-            text="↗"
-            style={{
-              fontFamily: FONT_FAMILIES.ui.regular,
-              fontSize: 13,
-              color: accent,
-              marginRight: 6,
-            }}
-          />
+          {!m.compact ? (
+            <TextWidget
+              text="↗"
+              style={{
+                fontFamily: FONT_FAMILIES.ui.regular,
+                fontSize: m.titleFontSize - 1,
+                color: accent,
+                marginRight: 6,
+              }}
+            />
+          ) : null}
           <TextWidget
             text={snapshot.dueLabel}
             style={{
               fontFamily: FONT_FAMILIES.ui.regular,
-              fontSize: 11,
+              fontSize: m.badgeFontSize,
               fontWeight: 'bold',
               color: accent,
               backgroundColor: cardBg,
               borderRadius: 8,
-              paddingHorizontal: 8,
-              paddingVertical: 3,
+              paddingHorizontal: m.compact ? 6 : 8,
+              paddingVertical: m.compact ? 2 : 3,
             }}
           />
         </FlexWidget>
@@ -92,7 +104,7 @@ export function MemorizeWidget({
           text="حفظ الآيات"
           style={{
             fontFamily: FONT_FAMILIES.ui.regular,
-            fontSize: 14,
+            fontSize: m.titleFontSize,
             fontWeight: 'bold',
             color: fg,
             textAlign: 'right',
@@ -108,17 +120,18 @@ export function MemorizeWidget({
             flex: 1,
             width: 'match_parent',
             flexDirection: 'column',
-            justifyContent: 'center',
+            justifyContent: m.expanded ? 'flex-start' : 'center',
+            paddingTop: m.expanded ? 12 : 0,
           }}
         >
           <TextWidget
             text={verse.text}
-            maxLines={maxLines}
+            maxLines={shouldShowHint ? Math.max(2, m.maxLines - 1) : m.maxLines}
             truncate="END"
             style={{
               width: 'match_parent',
-              fontFamily: FONT_FAMILIES.scripture.amiri.regular,
-              fontSize: height >= 140 ? 16 : 14,
+              fontFamily: resolvedAppearance.scriptureFontFamily,
+              fontSize: m.verseFontSize,
               color: fg,
               textAlign: 'right',
               marginBottom: verse.ref ? 4 : 0,
@@ -132,11 +145,38 @@ export function MemorizeWidget({
               style={{
                 width: 'match_parent',
                 fontFamily: FONT_FAMILIES.ui.regular,
-                fontSize: 12,
+                fontSize: m.refFontSize,
                 color: mutedFg,
                 textAlign: 'right',
               }}
             />
+          ) : null}
+          {shouldShowHint ? (
+            <FlexWidget
+              style={{
+                width: 'match_parent',
+                alignItems: 'flex-end',
+                marginTop: m.compact ? 4 : 6,
+              }}
+            >
+              <TextWidget
+                text="دوس على الآية للتبديل"
+                maxLines={1}
+                truncate="END"
+                style={{
+                  fontFamily: FONT_FAMILIES.ui.regular,
+                  fontSize: m.hintFontSize,
+                  color: accent,
+                  backgroundColor: cardBg,
+                  borderColor: border,
+                  borderWidth: 1,
+                  borderRadius: 6,
+                  paddingHorizontal: 6,
+                  paddingVertical: 2,
+                  textAlign: 'right',
+                }}
+              />
+            </FlexWidget>
           ) : null}
         </FlexWidget>
       ) : (
@@ -155,7 +195,7 @@ export function MemorizeWidget({
             style={{
               width: 'match_parent',
               fontFamily: FONT_FAMILIES.ui.regular,
-              fontSize: 14,
+              fontSize: m.titleFontSize,
               color: mutedFg,
               textAlign: 'center',
             }}
@@ -168,8 +208,15 @@ export function MemorizeWidget({
 
 export function renderMemorizeWidget(
   snapshot: MemorizeWidgetSnapshot,
-  options?: { selectedVerseId?: string; widgetInfo?: WidgetInfo },
+  options?: {
+    selectedVerseId?: string;
+    widgetInfo?: WidgetInfo;
+    showTapHint?: boolean;
+  },
 ): WidgetRepresentation {
+  const appearance = readWidgetAppearance();
+  const showTapHint =
+    options?.showTapHint ?? !readWidgetTapHintSeen('memorize');
   return {
     light: (
       <MemorizeWidget
@@ -177,6 +224,8 @@ export function renderMemorizeWidget(
         colorScheme="light"
         selectedVerseId={options?.selectedVerseId}
         widgetInfo={options?.widgetInfo}
+        appearance={appearance}
+        showTapHint={showTapHint}
       />
     ),
     dark: (
@@ -185,6 +234,8 @@ export function renderMemorizeWidget(
         colorScheme="dark"
         selectedVerseId={options?.selectedVerseId}
         widgetInfo={options?.widgetInfo}
+        appearance={appearance}
+        showTapHint={showTapHint}
       />
     ),
   };

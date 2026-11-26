@@ -79,7 +79,7 @@ export function BibleSearchButton({
         accessibilityLabel={label}
         className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card px-4"
       >
-        <Text className="text-sm font-bold text-foreground">{label}</Text>
+        <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">{label}</Text>
         <Icon as={Search} size={18} className="text-foreground" />
       </Pressable>
 

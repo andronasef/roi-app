@@ -108,7 +108,7 @@ export function ColorPickerDialog({ open, initial, onClose, onPick }: Props) {
             accessibilityRole="button"
             className="min-h-[44px] items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
           >
-            <Text className="text-sm font-bold text-foreground">
+            <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">
               {ar.cancel}
             </Text>
           </Pressable>

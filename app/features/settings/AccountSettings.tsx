@@ -328,7 +328,7 @@ export function AccountSettings() {
                   {isConnectingGoogle ? (
                     <ActivityIndicator size="small" />
                   ) : null}
-                  <Text className="text-sm font-bold text-primary-foreground">
+                  <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
                     متابعة مع جوجل
                   </Text>
                 </Pressable>
@@ -426,7 +426,7 @@ export function AccountSettings() {
           accessibilityLabel={ar.settingsSaveChanges}
           className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-4"
         >
-          <Text className="text-sm font-bold text-primary-foreground">
+          <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
             {ar.settingsSaveChanges}
           </Text>
         </Pressable>
@@ -520,7 +520,7 @@ export function AccountSettings() {
               className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-3"
             >
               {isConnectingGoogle ? <ActivityIndicator size="small" /> : null}
-              <Text className="text-sm font-bold text-foreground">
+              <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">
                 {ar.settingsConnectGoogle}
               </Text>
             </Pressable>

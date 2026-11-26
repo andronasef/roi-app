@@ -19,6 +19,8 @@ import {
 import {
   formatArticleForCopy,
   formatVerseForCopy,
+  hasGenderVariant,
+  hasNamePlaceholder,
   needsRecipientPrompt,
   stripMarkdownForCopy,
 } from '../copy';
@@ -364,6 +366,36 @@ describe('leyaana catalog, favorites hydration, and copy helpers', () => {
         textFemale: '   ',
       }),
     ).toBe(false);
+    expect(
+      needsRecipientPrompt({
+        text: 'الله محبة',
+        textFemale: 'الله محبة',
+      }),
+    ).toBe(false);
+    expect(
+      hasNamePlaceholder({
+        text: 'تشجع وتشدد',
+        textFemale: `تشجعي يا ${NAME_TOKEN}`,
+      }),
+    ).toBe(true);
+    expect(
+      hasNamePlaceholder({
+        text: 'تشجع وتشدد',
+        textFemale: 'تشجعي وتشددي',
+      }),
+    ).toBe(false);
+    expect(
+      hasGenderVariant({
+        text: `لا تخف يا ${NAME_TOKEN}`,
+        textFemale: null,
+      }),
+    ).toBe(false);
+    expect(
+      hasGenderVariant({
+        text: 'تشجع وتشدد',
+        textFemale: 'تشجعي وتشددي',
+      }),
+    ).toBe(true);
 
     expect(
       formatVerseForCopy(

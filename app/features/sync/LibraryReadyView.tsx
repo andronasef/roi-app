@@ -139,7 +139,7 @@ export function LibraryReadyView() {
                 accessibilityLabel={ar.tortureLink}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-5 py-2.5"
               >
-                <Text className="text-sm text-foreground">
+                <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm text-foreground">
                   {ar.tortureLink}
                 </Text>
               </Pressable>
@@ -150,7 +150,7 @@ export function LibraryReadyView() {
                 accessibilityLabel={ar.spikeLink}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-5 py-2.5"
               >
-                <Text className="text-sm text-foreground">{ar.spikeLink}</Text>
+                <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm text-foreground">{ar.spikeLink}</Text>
               </Pressable>
             </Link>
           </View>

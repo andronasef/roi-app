@@ -103,7 +103,7 @@ export function RestorePreviewDialog({
             className="min-h-[44px] w-full flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
           >
             {isRestoring ? <ActivityIndicator size="small" /> : null}
-            <Text className="text-sm font-bold text-primary-foreground">
+            <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
               استعادة ودمج البيانات
             </Text>
           </Pressable>

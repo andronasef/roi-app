@@ -14,7 +14,11 @@ import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import type { Gender, UserProfile } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
 import { Scripture } from '../scripture/scripture';
-import { formatVerseForCopy } from './copy';
+import {
+  formatVerseForCopy,
+  hasGenderVariant,
+  hasNamePlaceholder,
+} from './copy';
 
 export interface CopyVerseTarget {
   ref: string;
@@ -58,9 +62,12 @@ export function CopyVerseDialog({
     return null;
   }
 
+  const showGenderPicker = hasGenderVariant(verse);
+  const showNameInput = hasNamePlaceholder(verse);
+
   const recipientProfile: UserProfile = {
-    name: recipientName.trim(),
-    gender: recipientGender,
+    name: showNameInput ? recipientName.trim() : '',
+    gender: showGenderPicker ? recipientGender : profile.gender,
   };
 
   const previewText = personalize(
@@ -97,7 +104,7 @@ export function CopyVerseDialog({
             accessibilityLabel="ليا أنا"
             className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
           >
-            <Text className="text-sm font-bold text-foreground">ليا أنا</Text>
+            <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">ليا أنا</Text>
           </Pressable>
 
           <Pressable
@@ -125,67 +132,71 @@ export function CopyVerseDialog({
 
         {mode === 'recipient' ? (
           <View className="gap-4 pt-1">
-            <View
-              accessibilityRole="radiogroup"
-              accessibilityLabel="نوع الشخص"
-              className="flex-row gap-3"
-            >
-              <Pressable
-                onPress={() => setRecipientGender('male')}
-                accessibilityRole="radio"
-                accessibilityLabel="ولد"
-                accessibilityState={{ selected: recipientGender === 'male' }}
-                className={`min-h-[44px] flex-1 items-center justify-center rounded-xl border px-4 py-3 ${
-                  recipientGender === 'male'
-                    ? 'border-primary bg-primary'
-                    : 'border-border bg-card'
-                }`}
+            {showGenderPicker ? (
+              <View
+                accessibilityRole="radiogroup"
+                accessibilityLabel="نوع الشخص"
+                className="flex-row gap-3"
               >
-                <Text
-                  className={`text-sm font-bold ${
+                <Pressable
+                  onPress={() => setRecipientGender('male')}
+                  accessibilityRole="radio"
+                  accessibilityLabel="ولد"
+                  accessibilityState={{ selected: recipientGender === 'male' }}
+                  className={`min-h-[44px] flex-1 items-center justify-center rounded-xl border px-4 py-3 ${
                     recipientGender === 'male'
-                      ? 'text-primary-foreground'
-                      : 'text-foreground'
+                      ? 'border-primary bg-primary'
+                      : 'border-border bg-card'
                   }`}
                 >
-                  ولد
-                </Text>
-              </Pressable>
+                  <Text
+                    className={`text-sm font-bold ${
+                      recipientGender === 'male'
+                        ? 'text-primary-foreground'
+                        : 'text-foreground'
+                    }`}
+                  >
+                    ولد
+                  </Text>
+                </Pressable>
 
-              <Pressable
-                onPress={() => setRecipientGender('female')}
-                accessibilityRole="radio"
-                accessibilityLabel="بنت"
-                accessibilityState={{
-                  selected: recipientGender === 'female',
-                }}
-                className={`min-h-[44px] flex-1 items-center justify-center rounded-xl border px-4 py-3 ${
-                  recipientGender === 'female'
-                    ? 'border-primary bg-primary'
-                    : 'border-border bg-card'
-                }`}
-              >
-                <Text
-                  className={`text-sm font-bold ${
+                <Pressable
+                  onPress={() => setRecipientGender('female')}
+                  accessibilityRole="radio"
+                  accessibilityLabel="بنت"
+                  accessibilityState={{
+                    selected: recipientGender === 'female',
+                  }}
+                  className={`min-h-[44px] flex-1 items-center justify-center rounded-xl border px-4 py-3 ${
                     recipientGender === 'female'
-                      ? 'text-primary-foreground'
-                      : 'text-foreground'
+                      ? 'border-primary bg-primary'
+                      : 'border-border bg-card'
                   }`}
                 >
-                  بنت
-                </Text>
-              </Pressable>
-            </View>
+                  <Text
+                    className={`text-sm font-bold ${
+                      recipientGender === 'female'
+                        ? 'text-primary-foreground'
+                        : 'text-foreground'
+                    }`}
+                  >
+                    بنت
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
 
-            <TextInput
-              value={recipientName}
-              onChangeText={setRecipientName}
-              placeholder="اسم الشخص (اختياري)"
-              placeholderClassName="text-muted-foreground"
-              accessibilityLabel="اسم الشخص (اختياري)"
-              autoCapitalize="words"
-              className="min-h-[44px] rounded-xl border border-input bg-card p-4 text-start text-base text-foreground"
-            />
+            {showNameInput ? (
+              <TextInput
+                value={recipientName}
+                onChangeText={setRecipientName}
+                placeholder="اسم الشخص (اختياري)"
+                placeholderClassName="text-muted-foreground"
+                accessibilityLabel="اسم الشخص (اختياري)"
+                autoCapitalize="words"
+                className="min-h-[44px] rounded-xl border border-input bg-card p-4 text-start text-base text-foreground"
+              />
+            ) : null}
 
             <View className="gap-2 rounded-2xl border border-border bg-card p-4">
               <Scripture className="text-start">{previewText}</Scripture>
@@ -200,7 +211,7 @@ export function CopyVerseDialog({
               accessibilityLabel="انسخ الآية"
               className="min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-6 py-4"
             >
-              <Text className="text-sm font-bold text-primary-foreground">
+              <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
                 انسخ الآية
               </Text>
             </Pressable>

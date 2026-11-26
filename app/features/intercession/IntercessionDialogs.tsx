@@ -252,7 +252,7 @@ export function PrayerFormDialog({
               accessibilityState={{ disabled: !hasMeaningfulText(body) }}
               className={`min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2 ${hasMeaningfulText(body) ? '' : 'opacity-40'}`}
             >
-              <Text className="text-sm font-bold text-primary-foreground">
+              <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
                 احفظ الصلاة
               </Text>
             </Pressable>
@@ -477,7 +477,7 @@ export function PrayNoteDialog({
             accessibilityLabel="سجّل الصلاة"
             className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2"
           >
-            <Text className="text-sm font-bold text-primary-foreground">
+            <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
               سجّل الصلاة
             </Text>
           </Pressable>
@@ -618,7 +618,7 @@ export function MarkAnsweredDialog({
             accessibilityLabel="حفظ في المكتمل"
             className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2"
           >
-            <Text className="text-sm font-bold text-primary-foreground">
+            <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
               حفظ في المكتمل
             </Text>
           </Pressable>
@@ -903,7 +903,7 @@ export function PersonFormDialog({
             accessibilityState={{ disabled: !hasMeaningfulText(name) }}
             className={`min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2 ${hasMeaningfulText(name) ? '' : 'opacity-40'}`}
           >
-            <Text className="text-sm font-bold text-primary-foreground">
+            <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
               {editingPerson ? 'حفظ' : 'إضافة'}
             </Text>
           </Pressable>

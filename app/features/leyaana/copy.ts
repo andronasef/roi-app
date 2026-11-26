@@ -29,12 +29,32 @@ export function stripMarkdownForCopy(md: string): string {
     .trim();
 }
 
+/** Return true when a verse contains the {الاسم} placeholder in either variant. */
+export function hasNamePlaceholder(item: {
+  text: string;
+  textFemale?: string | null;
+}): boolean {
+  return (
+    item.text.includes(NAME_TOKEN) ||
+    Boolean(item.textFemale?.includes(NAME_TOKEN))
+  );
+}
+
+/** Return true when a verse has a distinct female variant (directed to boy or girl). */
+export function hasGenderVariant(item: {
+  text: string;
+  textFemale?: string | null;
+}): boolean {
+  const female = item.textFemale?.trim();
+  return Boolean(female) && female !== item.text.trim();
+}
+
 /** Return true when a verse supports recipient personalization ({الاسم} or female variant). */
 export function needsRecipientPrompt(item: {
   text: string;
   textFemale?: string | null;
 }): boolean {
-  return item.text.includes(NAME_TOKEN) || Boolean(item.textFemale?.trim());
+  return hasNamePlaceholder(item) || hasGenderVariant(item);
 }
 
 /** Render a personalized verse with its reference for clipboard copy. */

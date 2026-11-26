@@ -285,7 +285,7 @@ export function MemorizeScreen() {
               className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 active:opacity-80"
             >
               <Icon as={Plus} size={18} className="text-foreground" />
-              <Text className="text-sm font-bold text-foreground">أضف آية</Text>
+              <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">أضف آية</Text>
             </Pressable>
           </View>
         ) : null}

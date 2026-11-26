@@ -805,7 +805,7 @@ export function LeyaanaScreen() {
                   size={18}
                   className="text-primary-foreground"
                 />
-                <Text className="text-sm font-bold text-primary-foreground">
+                <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
                   {ar.browseAllNames}
                 </Text>
               </Pressable>
@@ -874,7 +874,7 @@ export function LeyaanaScreen() {
                   size={18}
                   className="text-primary-foreground"
                 />
-                <Text className="text-sm font-bold text-primary-foreground">
+                <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
                   {ar.browseAllBlessings}
                 </Text>
               </Pressable>

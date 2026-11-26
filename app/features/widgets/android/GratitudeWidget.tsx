@@ -3,10 +3,17 @@ import { FlexWidget, TextWidget, type WidgetInfo, type WidgetRepresentation } fr
 import { SCHEME } from '../../../constants/app';
 import { FONT_FAMILIES } from '../../../constants/theme';
 import type { GratitudeWidgetSnapshot } from '../snapshot';
+import {
+  computeWidgetMetrics,
+  readWidgetAppearance,
+  resolveWidgetPalette,
+  type WidgetAppearance,
+} from '../theme';
 
 export interface GratitudeWidgetProps extends GratitudeWidgetSnapshot {
   colorScheme?: 'light' | 'dark';
   widgetInfo?: WidgetInfo;
+  appearance?: WidgetAppearance;
 }
 
 const GRATITUDE_URI = `${SCHEME}://gratitude?from=widget`;
@@ -14,17 +21,15 @@ const GRATITUDE_URI = `${SCHEME}://gratitude?from=widget`;
 export function GratitudeWidget({
   colorScheme = 'light',
   widgetInfo,
+  appearance,
   ...snapshot
 }: GratitudeWidgetProps) {
-  const isDark = colorScheme === 'dark';
-  const bg = isDark ? '#1D1A16' : '#FAF5EB';
-  const cardBg = isDark ? '#28241F' : '#F3ECDD';
-  const fg = isDark ? '#ECE5D4' : '#2C2721';
-  const mutedFg = isDark ? '#A69E90' : '#6B6358';
-  const accent = isDark ? '#C2B26B' : '#8B7B3C';
-
-  const height = widgetInfo?.height ?? 160;
-  const maxLines = height >= 220 ? 7 : height >= 140 ? 4 : 3;
+  const resolvedAppearance = appearance ?? readWidgetAppearance();
+  const { bg, cardBg, fg, mutedFg, accent } = resolveWidgetPalette(
+    resolvedAppearance,
+    colorScheme,
+  );
+  const m = computeWidgetMetrics(widgetInfo);
 
   return (
     <FlexWidget
@@ -35,10 +40,10 @@ export function GratitudeWidget({
         height: 'match_parent',
         width: 'match_parent',
         flexDirection: 'column',
-        justifyContent: 'space-between',
+        justifyContent: 'flex-start',
         backgroundColor: bg,
-        borderRadius: 16,
-        padding: 14,
+        borderRadius: m.borderRadius,
+        padding: m.padding,
       }}
     >
       <FlexWidget
@@ -49,7 +54,7 @@ export function GratitudeWidget({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          marginBottom: 8,
+          marginBottom: m.compact ? 4 : 8,
         }}
       >
         <FlexWidget
@@ -58,26 +63,28 @@ export function GratitudeWidget({
             alignItems: 'center',
           }}
         >
-          <TextWidget
-            text="↗"
-            style={{
-              fontFamily: FONT_FAMILIES.ui.regular,
-              fontSize: 13,
-              color: accent,
-              marginRight: 6,
-            }}
-          />
+          {!m.compact ? (
+            <TextWidget
+              text="↗"
+              style={{
+                fontFamily: FONT_FAMILIES.ui.regular,
+                fontSize: m.titleFontSize - 1,
+                color: accent,
+                marginRight: 6,
+              }}
+            />
+          ) : null}
           <TextWidget
             text={snapshot.statusLabel}
             style={{
               fontFamily: FONT_FAMILIES.ui.regular,
-              fontSize: 11,
+              fontSize: m.badgeFontSize,
               fontWeight: 'bold',
               color: accent,
               backgroundColor: cardBg,
               borderRadius: 8,
-              paddingHorizontal: 8,
-              paddingVertical: 3,
+              paddingHorizontal: m.compact ? 6 : 8,
+              paddingVertical: m.compact ? 2 : 3,
             }}
           />
         </FlexWidget>
@@ -85,7 +92,7 @@ export function GratitudeWidget({
           text="دفتر الشكر"
           style={{
             fontFamily: FONT_FAMILIES.ui.regular,
-            fontSize: 14,
+            fontSize: m.titleFontSize,
             fontWeight: 'bold',
             color: fg,
             textAlign: 'right',
@@ -99,17 +106,18 @@ export function GratitudeWidget({
             flex: 1,
             width: 'match_parent',
             flexDirection: 'column',
-            justifyContent: 'center',
+            justifyContent: m.expanded ? 'flex-start' : 'center',
+            paddingTop: m.expanded ? 12 : 0,
           }}
         >
           <TextWidget
             text={snapshot.line}
-            maxLines={maxLines}
+            maxLines={m.maxLines}
             truncate="END"
             style={{
               width: 'match_parent',
               fontFamily: FONT_FAMILIES.ui.regular,
-              fontSize: height >= 140 ? 16 : 14,
+              fontSize: m.verseFontSize,
               color: fg,
               textAlign: 'right',
             }}
@@ -129,7 +137,7 @@ export function GratitudeWidget({
             style={{
               width: 'match_parent',
               fontFamily: FONT_FAMILIES.ui.regular,
-              fontSize: 14,
+              fontSize: m.titleFontSize,
               color: mutedFg,
               textAlign: 'center',
             }}
@@ -144,12 +152,14 @@ export function renderGratitudeWidget(
   snapshot: GratitudeWidgetSnapshot,
   options?: { widgetInfo?: WidgetInfo },
 ): WidgetRepresentation {
+  const appearance = readWidgetAppearance();
   return {
     light: (
       <GratitudeWidget
         {...snapshot}
         colorScheme="light"
         widgetInfo={options?.widgetInfo}
+        appearance={appearance}
       />
     ),
     dark: (
@@ -157,6 +167,7 @@ export function renderGratitudeWidget(
         {...snapshot}
         colorScheme="dark"
         widgetInfo={options?.widgetInfo}
+        appearance={appearance}
       />
     ),
   };

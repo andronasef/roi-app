@@ -198,7 +198,7 @@ export function AudioPlaylistScreen() {
                 className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
               >
                 <Icon as={Play} size={18} className="text-primary-foreground" />
-                <Text className="text-base font-bold text-primary-foreground">
+                <Text numberOfLines={1} ellipsizeMode="clip" className="text-base font-bold text-primary-foreground">
                   تشغيل الكل
                 </Text>
               </Pressable>

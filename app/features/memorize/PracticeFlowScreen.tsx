@@ -502,7 +502,7 @@ export function PracticeFlowScreen() {
               accessibilityLabel="رجوع لحفظ الآيات"
               className="min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-6 py-4"
             >
-              <Text className="text-base font-bold text-primary-foreground">
+              <Text numberOfLines={1} ellipsizeMode="clip" className="text-base font-bold text-primary-foreground">
                 رجوع لحفظ الآيات
               </Text>
             </Pressable>

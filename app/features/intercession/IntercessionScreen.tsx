@@ -456,7 +456,7 @@ export function IntercessionScreen() {
                   accessibilityLabel="أضف صلاة"
                   className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
                 >
-                  <Text className="text-sm font-bold text-primary-foreground">
+                  <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
                     أضف صلاة
                   </Text>
                   <Icon
@@ -615,7 +615,7 @@ export function IntercessionScreen() {
               accessibilityLabel="أضف شخص"
               className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
             >
-              <Text className="text-sm font-bold text-primary-foreground">
+              <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
                 أضف شخص
               </Text>
               <Icon as={Plus} size={18} className="text-primary-foreground" />

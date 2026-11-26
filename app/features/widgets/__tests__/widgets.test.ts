@@ -10,6 +10,26 @@ vi.mock('../../../services/telemetry', () => ({
   track: vi.fn(),
 }));
 
+const mmkvStore = new Map<string, string | number | boolean>();
+vi.mock('react-native-mmkv', () => ({
+  createMMKV: () => ({
+    getString: (k: string) => {
+      const v = mmkvStore.get(k);
+      return typeof v === 'string' ? v : undefined;
+    },
+    getNumber: (k: string) => {
+      const v = mmkvStore.get(k);
+      return typeof v === 'number' ? v : undefined;
+    },
+    getBoolean: (k: string) => {
+      const v = mmkvStore.get(k);
+      return typeof v === 'boolean' ? v : undefined;
+    },
+    set: (k: string, v: string | number | boolean) => mmkvStore.set(k, v),
+    remove: (k: string) => mmkvStore.delete(k),
+  }),
+}));
+
 vi.mock('react-native-android-widget', () => ({
   FlexWidget: () => null,
   TextWidget: () => null,
@@ -26,8 +46,16 @@ import {
   settings,
   verseAssignments,
 } from '../../db/schema';
+import { blessings, namesOfGod } from '../../db/schema';
 import { addCustomMemVerse } from '../../memorize/repository';
 import { buildWidgetSnapshots } from '../snapshot';
+import {
+  computeWidgetMetrics,
+  hslToHex,
+  markWidgetTapHintSeen,
+  readWidgetTapHintSeen,
+  resolveWidgetPalette,
+} from '../theme';
 
 const APP_ROOT = path.resolve(__dirname, '../../..');
 const DRIZZLE_DIR = path.resolve(APP_ROOT, 'drizzle');
@@ -155,7 +183,8 @@ describe('widget wiring and scheme invariants', () => {
 
       expect(iosSrc).toContain('#FAF5EB');
       expect(iosSrc).toContain(`${appJson.expo.scheme}://${route}?from=widget`);
-      expect(androidSrc).toContain('#FAF5EB');
+      expect(androidSrc).toContain('resolveWidgetPalette');
+      expect(androidSrc).toContain('computeWidgetMetrics');
       expect(androidSrc).toContain('${SCHEME}://' + `${route}?from=widget`);
       expect(androidSrc).toContain('OPEN_URI');
     }
@@ -166,6 +195,7 @@ describe('widget wiring and scheme invariants', () => {
     );
     expect(taskHandlerSrc).toContain('CYCLE_LEYAANA');
     expect(taskHandlerSrc).toContain('CYCLE_MEMORIZE');
+    expect(taskHandlerSrc).toContain('markWidgetTapHintSeen');
     expect(taskHandlerSrc).toContain('useNewConnection: true');
     expect(taskHandlerSrc).toContain('closeAsync');
   });
@@ -181,6 +211,8 @@ describe('buildWidgetSnapshots', () => {
     expect(snapshots.leyaana.daily).toBeNull();
     expect(snapshots.leyaana.weekly).toBeNull();
     expect(snapshots.leyaana.monthly).toBeNull();
+    expect(snapshots.leyaana.name).toBeNull();
+    expect(snapshots.leyaana.blessing).toBeNull();
     expect(snapshots.leyaana.emptyText).toBe('افتح ليا أنا عشان تقرأ آيتك');
 
     expect(snapshots.memorize.dueCount).toBe(0);
@@ -312,5 +344,94 @@ describe('buildWidgetSnapshots', () => {
     expect(snapshots.gratitude.writtenToday).toBe(true);
     expect(snapshots.gratitude.statusLabel).toBe('اتكتب النهاردة ✓');
     expect(snapshots.gratitude.line).toBe('أشكرك يا رب على سلامك اليوم');
+  });
+});
+
+describe('widget theme, responsive metrics, and tap hint', () => {
+  it('resolves user preset, accent, and forced theme into #RRGGBB hex palettes', () => {
+    expect(hslToHex('0 0% 100%')).toBe('#FFFFFF');
+    expect(hslToHex('0 0% 0%')).toBe('#000000');
+
+    const vibrantBlueLight = resolveWidgetPalette(
+      { theme: 'system', preset: 'vibrant', accent: 'blue', customAccent: '200 60% 45%' },
+      'light',
+    );
+    const simpleDefaultLight = resolveWidgetPalette(
+      { theme: 'system', preset: 'simple', accent: 'default', customAccent: '200 60% 45%' },
+      'light',
+    );
+    expect(vibrantBlueLight.bg).not.toBe(simpleDefaultLight.bg);
+    expect(vibrantBlueLight.accent).not.toBe(simpleDefaultLight.accent);
+    expect(vibrantBlueLight.bg).toMatch(/^#[0-9A-F]{6}$/);
+
+    // Forced dark theme returns dark colors even when system colorScheme is light.
+    const forcedDark = resolveWidgetPalette(
+      { theme: 'dark', preset: 'warm', accent: 'rose', customAccent: '200 60% 45%' },
+      'light',
+    );
+    const systemDark = resolveWidgetPalette(
+      { theme: 'system', preset: 'warm', accent: 'rose', customAccent: '200 60% 45%' },
+      'dark',
+    );
+    expect(forcedDark).toEqual(systemDark);
+  });
+
+  it('scales typography, line limits, and visible items with widget dimensions', () => {
+    const small = computeWidgetMetrics({ width: 140, height: 115 });
+    const medium = computeWidgetMetrics({ width: 230, height: 155 });
+    const large = computeWidgetMetrics({ width: 320, height: 280 });
+
+    expect(small.compact).toBe(true);
+    expect(large.expanded).toBe(true);
+    expect(small.verseFontSize).toBeLessThan(medium.verseFontSize);
+    expect(medium.verseFontSize).toBeLessThan(large.verseFontSize);
+    expect(small.maxLines).toBeLessThan(large.maxLines);
+    expect(small.maxVisiblePrayers).toBeLessThanOrEqual(large.maxVisiblePrayers);
+  });
+
+  it('tracks first-time tap hint state per widget', () => {
+    mmkvStore.clear();
+    expect(readWidgetTapHintSeen('leyaana')).toBe(false);
+    expect(readWidgetTapHintSeen('memorize')).toBe(false);
+
+    markWidgetTapHintSeen('leyaana');
+    expect(readWidgetTapHintSeen('leyaana')).toBe(true);
+    expect(readWidgetTapHintSeen('memorize')).toBe(false);
+  });
+});
+
+describe('Leyaana widget name of God and blessing', () => {
+  it('adds today name of God and blessing as cycle entries', async () => {
+    const db = openTestDb();
+    const base = { createdAt: 1, updatedAt: 1, version: 1 };
+    (db as any)
+      .insert(namesOfGod)
+      .values({ id: 'n1', title: 'الراعي', text: '**الرب** راعيّ', ...base })
+      .run();
+    (db as any)
+      .insert(blessings)
+      .values({
+        id: 'b1',
+        title: 'سلام',
+        text: 'سلامي أعطيكم',
+        verseRef: 'يوحنا ١٤: ٢٧',
+        ...base,
+      })
+      .run();
+
+    const { leyaana } = await buildWidgetSnapshots(
+      db,
+      new Date(Date.UTC(2026, 10, 26, 10, 0, 0)),
+    );
+
+    expect(leyaana.name).toMatchObject({
+      period: 'name',
+      text: 'الرب راعيّ',
+      ref: 'الراعي',
+    });
+    expect(leyaana.blessing).toMatchObject({
+      period: 'blessing',
+      ref: 'سلام — يوحنا ١٤: ٢٧',
+    });
   });
 });

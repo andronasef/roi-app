@@ -48,7 +48,7 @@ export function TeachingEmptyState({
         accessibilityLabel={ctaLabel}
         className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-4"
       >
-        <Text className="text-sm font-bold text-primary-foreground">
+        <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
           {ctaLabel}
         </Text>
       </Pressable>

@@ -313,7 +313,7 @@ export function HomeScreen() {
               accessibilityLabel={uiCopy('homeIntroDismiss', profile.gender)}
               className="min-h-[44px] min-w-[44px] items-center justify-center self-start rounded-xl bg-primary px-4 py-2"
             >
-              <Text className="text-sm font-bold text-primary-foreground">
+              <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
                 {uiCopy('homeIntroDismiss', profile.gender)}
               </Text>
             </Pressable>
@@ -379,7 +379,7 @@ export function HomeScreen() {
                 accessibilityLabel={ar.tortureLink}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-5 py-2.5"
               >
-                <Text className="text-sm text-foreground">
+                <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm text-foreground">
                   {ar.tortureLink}
                 </Text>
               </Pressable>
@@ -390,7 +390,7 @@ export function HomeScreen() {
                 accessibilityLabel={ar.spikeLink}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-5 py-2.5"
               >
-                <Text className="text-sm text-foreground">{ar.spikeLink}</Text>
+                <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm text-foreground">{ar.spikeLink}</Text>
               </Pressable>
             </Link>
           </View>

@@ -110,7 +110,7 @@ export function ToolHelpScreen({ tool }: ToolHelpScreenProps) {
           className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3"
         >
           <Icon as={RotateCcw} size={18} className="text-accent" />
-          <Text className="text-sm font-bold text-foreground">
+          <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">
             إعادة الجولة التعريفية
           </Text>
         </Pressable>

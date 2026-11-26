@@ -568,7 +568,7 @@ export function PersonalItemDialog({
                 accessibilityLabel="أدخل اسمك في النص"
                 className="min-h-[44px] items-center justify-center rounded-full border border-accent bg-background px-4"
               >
-                <Text className="text-sm font-bold text-accent">
+                <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-accent">
                   {NAME_TOKEN}
                 </Text>
               </Pressable>
@@ -686,7 +686,7 @@ export function SuggestExplainerDialog({
             accessibilityRole="button"
             className="min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-6 py-3"
           >
-            <Text className="text-sm font-bold text-primary-foreground">
+            <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
               فهمت، كمّل
             </Text>
           </Pressable>
@@ -695,7 +695,7 @@ export function SuggestExplainerDialog({
             accessibilityRole="button"
             className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
           >
-            <Text className="text-sm font-bold text-foreground">مش دلوقتي</Text>
+            <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">مش دلوقتي</Text>
           </Pressable>
         </DialogFooter>
       </DialogContent>
@@ -761,7 +761,7 @@ export function SuggestSignInDialog({
             }`}
           >
             {submitting ? <ActivityIndicator size="small" /> : null}
-            <Text className="text-sm font-bold text-primary-foreground">
+            <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
               سجّل بجوجل وابعت الاقتراح
             </Text>
           </Pressable>

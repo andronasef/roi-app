@@ -100,7 +100,7 @@ export function ReminderPromptCard({
           onPress={handleDismiss}
           className="min-h-[44px] items-center justify-center rounded-xl px-4 py-2 active:opacity-70"
         >
-          <Text className="text-sm font-bold text-muted-foreground">
+          <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-muted-foreground">
             مش دلوقتي
           </Text>
         </Pressable>

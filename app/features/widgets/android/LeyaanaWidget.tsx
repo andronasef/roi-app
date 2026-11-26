@@ -2,14 +2,23 @@ import { FlexWidget, TextWidget, type WidgetInfo, type WidgetRepresentation } fr
 
 import { SCHEME } from '../../../constants/app';
 import { FONT_FAMILIES } from '../../../constants/theme';
-import type { LeyaanaWidgetSnapshot } from '../snapshot';
+import type { LeyaanaPeriodKey, LeyaanaWidgetSnapshot } from '../snapshot';
+import {
+  computeWidgetMetrics,
+  readWidgetAppearance,
+  readWidgetTapHintSeen,
+  resolveWidgetPalette,
+  type WidgetAppearance,
+} from '../theme';
 
-export type LeyaanaPeriod = 'daily' | 'weekly' | 'monthly';
+export type LeyaanaPeriod = LeyaanaPeriodKey;
 
 export interface LeyaanaWidgetProps extends LeyaanaWidgetSnapshot {
   colorScheme?: 'light' | 'dark';
   activePeriod?: LeyaanaPeriod;
   widgetInfo?: WidgetInfo;
+  appearance?: WidgetAppearance;
+  showTapHint?: boolean;
 }
 
 const LEYAANA_URI = `${SCHEME}://leyaana?from=widget`;
@@ -21,25 +30,34 @@ export function resolveLeyaanaActiveVerse(
   if (activePeriod && props[activePeriod]) {
     return props[activePeriod];
   }
-  return props.daily ?? props.weekly ?? props.monthly;
+  return (
+    props.daily ?? props.weekly ?? props.monthly ?? props.name ?? props.blessing
+  );
 }
 
 export function LeyaanaWidget({
   colorScheme = 'light',
   activePeriod,
   widgetInfo,
+  appearance,
+  showTapHint = false,
   ...snapshot
 }: LeyaanaWidgetProps) {
-  const isDark = colorScheme === 'dark';
-  const bg = isDark ? '#1D1A16' : '#FAF5EB';
-  const cardBg = isDark ? '#28241F' : '#F3ECDD';
-  const fg = isDark ? '#ECE5D4' : '#2C2721';
-  const mutedFg = isDark ? '#A69E90' : '#6B6358';
-  const accent = isDark ? '#C2B26B' : '#8B7B3C';
+  const resolvedAppearance = appearance ?? readWidgetAppearance();
+  const { bg, cardBg, fg, mutedFg, accent, border } = resolveWidgetPalette(
+    resolvedAppearance,
+    colorScheme,
+  );
+  const m = computeWidgetMetrics(widgetInfo);
 
   const activeVerse = resolveLeyaanaActiveVerse(snapshot, activePeriod);
-  const height = widgetInfo?.height ?? 160;
-  const maxLines = height >= 220 ? 7 : height >= 140 ? 4 : 3;
+  const availablePeriods = (['daily', 'weekly', 'monthly', 'name', 'blessing'] as const).filter(
+    (p) => snapshot[p] !== null,
+  ).length;
+  const shouldShowHint = showTapHint && activeVerse !== null && availablePeriods > 1;
+  const hintText = m.compact
+    ? 'دوس على الآية للتبديل'
+    : 'دوس للتبديل بين الآية واسم الله والبركة';
 
   return (
     <FlexWidget
@@ -48,10 +66,10 @@ export function LeyaanaWidget({
         height: 'match_parent',
         width: 'match_parent',
         flexDirection: 'column',
-        justifyContent: 'space-between',
+        justifyContent: 'flex-start',
         backgroundColor: bg,
-        borderRadius: 16,
-        padding: 14,
+        borderRadius: m.borderRadius,
+        padding: m.padding,
       }}
     >
       <FlexWidget
@@ -62,7 +80,7 @@ export function LeyaanaWidget({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          marginBottom: 8,
+          marginBottom: m.compact ? 4 : 8,
         }}
       >
         <FlexWidget
@@ -71,27 +89,29 @@ export function LeyaanaWidget({
             alignItems: 'center',
           }}
         >
-          <TextWidget
-            text="↗"
-            style={{
-              fontFamily: FONT_FAMILIES.ui.regular,
-              fontSize: 13,
-              color: accent,
-              marginRight: 6,
-            }}
-          />
+          {!m.compact ? (
+            <TextWidget
+              text="↗"
+              style={{
+                fontFamily: FONT_FAMILIES.ui.regular,
+                fontSize: m.titleFontSize - 1,
+                color: accent,
+                marginRight: 6,
+              }}
+            />
+          ) : null}
           {activeVerse ? (
             <TextWidget
               text={activeVerse.label}
               style={{
                 fontFamily: FONT_FAMILIES.ui.regular,
-                fontSize: 11,
+                fontSize: m.badgeFontSize,
                 fontWeight: 'bold',
                 color: accent,
                 backgroundColor: cardBg,
                 borderRadius: 8,
-                paddingHorizontal: 8,
-                paddingVertical: 3,
+                paddingHorizontal: m.compact ? 6 : 8,
+                paddingVertical: m.compact ? 2 : 3,
               }}
             />
           ) : null}
@@ -100,7 +120,7 @@ export function LeyaanaWidget({
           text="ليا أنا"
           style={{
             fontFamily: FONT_FAMILIES.ui.regular,
-            fontSize: 14,
+            fontSize: m.titleFontSize,
             fontWeight: 'bold',
             color: fg,
             textAlign: 'right',
@@ -116,17 +136,18 @@ export function LeyaanaWidget({
             flex: 1,
             width: 'match_parent',
             flexDirection: 'column',
-            justifyContent: 'center',
+            justifyContent: m.expanded ? 'flex-start' : 'center',
+            paddingTop: m.expanded ? 12 : 0,
           }}
         >
           <TextWidget
             text={activeVerse.text}
-            maxLines={maxLines}
+            maxLines={shouldShowHint ? Math.max(2, m.maxLines - 1) : m.maxLines}
             truncate="END"
             style={{
               width: 'match_parent',
-              fontFamily: FONT_FAMILIES.scripture.amiri.regular,
-              fontSize: height >= 140 ? 16 : 14,
+              fontFamily: resolvedAppearance.scriptureFontFamily,
+              fontSize: m.verseFontSize,
               color: fg,
               textAlign: 'right',
               marginBottom: 4,
@@ -139,11 +160,38 @@ export function LeyaanaWidget({
             style={{
               width: 'match_parent',
               fontFamily: FONT_FAMILIES.ui.regular,
-              fontSize: 12,
+              fontSize: m.refFontSize,
               color: mutedFg,
               textAlign: 'right',
             }}
           />
+          {shouldShowHint ? (
+            <FlexWidget
+              style={{
+                width: 'match_parent',
+                alignItems: 'flex-end',
+                marginTop: m.compact ? 4 : 6,
+              }}
+            >
+              <TextWidget
+                text={hintText}
+                maxLines={1}
+                truncate="END"
+                style={{
+                  fontFamily: FONT_FAMILIES.ui.regular,
+                  fontSize: m.hintFontSize,
+                  color: accent,
+                  backgroundColor: cardBg,
+                  borderColor: border,
+                  borderWidth: 1,
+                  borderRadius: 6,
+                  paddingHorizontal: 6,
+                  paddingVertical: 2,
+                  textAlign: 'right',
+                }}
+              />
+            </FlexWidget>
+          ) : null}
         </FlexWidget>
       ) : (
         <FlexWidget
@@ -161,7 +209,7 @@ export function LeyaanaWidget({
             style={{
               width: 'match_parent',
               fontFamily: FONT_FAMILIES.ui.regular,
-              fontSize: 14,
+              fontSize: m.titleFontSize,
               color: mutedFg,
               textAlign: 'center',
             }}
@@ -174,8 +222,15 @@ export function LeyaanaWidget({
 
 export function renderLeyaanaWidget(
   snapshot: LeyaanaWidgetSnapshot,
-  options?: { activePeriod?: LeyaanaPeriod; widgetInfo?: WidgetInfo },
+  options?: {
+    activePeriod?: LeyaanaPeriod;
+    widgetInfo?: WidgetInfo;
+    showTapHint?: boolean;
+  },
 ): WidgetRepresentation {
+  const appearance = readWidgetAppearance();
+  const showTapHint =
+    options?.showTapHint ?? !readWidgetTapHintSeen('leyaana');
   return {
     light: (
       <LeyaanaWidget
@@ -183,6 +238,8 @@ export function renderLeyaanaWidget(
         colorScheme="light"
         activePeriod={options?.activePeriod}
         widgetInfo={options?.widgetInfo}
+        appearance={appearance}
+        showTapHint={showTapHint}
       />
     ),
     dark: (
@@ -191,6 +248,8 @@ export function renderLeyaanaWidget(
         colorScheme="dark"
         activePeriod={options?.activePeriod}
         widgetInfo={options?.widgetInfo}
+        appearance={appearance}
+        showTapHint={showTapHint}
       />
     ),
   };
