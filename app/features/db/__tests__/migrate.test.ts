@@ -71,6 +71,13 @@ describe('fixture database migrations', () => {
         expect(memVerses).toHaveLength(1);
         expect(memVerses[0]?.fsrsModel).toBe('FSRS-7');
         expect(memVerses[0]?.fsrs).toBeTruthy();
+        expect(memVerses[0]?.ref).toBeNull();
+        expect(memVerses[0]?.text).toBeNull();
+        expect(memVerses[0]?.textFemale).toBeNull();
+        expect(memVerses[0]?.category).toBeNull();
+        expect(memVerses[0]?.source).toBe('library');
+        expect(memVerses[0]?.manualMemorized).toBe(false);
+        expect(memVerses[0]?.recordingsJson).toBeNull();
 
         expect(db.select().from(schema.reviewEvents).all()).toHaveLength(2);
         expect(
@@ -120,7 +127,7 @@ describe('fixture database migrations', () => {
         const migrationCount = sqlite
           .prepare('SELECT count(*) AS count FROM __drizzle_migrations')
           .get() as { count: number };
-        expect(readJournalEntryCount()).toBe(4);
+        expect(readJournalEntryCount()).toBe(5);
         expect(migrationCount.count).toBe(readJournalEntryCount());
       } finally {
         sqlite.close();

@@ -5,6 +5,7 @@ import m0000 from './0000_noisy_kulan_gath.sql';
 import m0001 from './0001_hard_risque.sql';
 import m0002 from './0002_tiresome_mojo.sql';
 import m0003 from './0003_white_landau.sql';
+import m0004 from './0004_woozy_rawhide_kid.sql';
 
   export default {
     journal,
@@ -12,7 +13,8 @@ import m0003 from './0003_white_landau.sql';
       m0000,
 m0001,
 m0002,
-m0003
+m0003,
+m0004
     }
   }
   

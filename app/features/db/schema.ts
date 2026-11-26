@@ -48,6 +48,15 @@ export const memVerses = sqliteTable('mem_verses', {
   verseId: text('verse_id').notNull(),
   fsrs: text('fsrs'),
   fsrsModel: text('fsrs_model'),
+  ref: text('ref'),
+  text: text('text'),
+  textFemale: text('text_female'),
+  category: text('category'),
+  source: text('source').$type<'library' | 'custom'>().notNull().default('library'),
+  manualMemorized: integer('manual_memorized', { mode: 'boolean' })
+    .notNull()
+    .default(false),
+  recordingsJson: text('recordings_json'),
 });
 
 /** Append-only spaced-repetition review events; counts ignore tombstoned rows. */
