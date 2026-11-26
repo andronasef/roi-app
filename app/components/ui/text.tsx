@@ -109,11 +109,19 @@ function Text({
     variant === 'h1' || variant === 'h2' || variant === 'h3' || variant === 'h4' ||
     variant === 'large' ||
     /\bfont-(medium|semibold|bold|extrabold|black)\b/.test(`${className ?? ''} ${textClass ?? ''}`);
+  // Strip Tailwind font-weight classes so NativeWind does not pass fontWeight alongside
+  // fontFamily, which causes Android Fabric TextLayoutManager to mismeasure custom Arabic
+  // fonts in flex-row buttons and clip the last word.
+  const resolvedClasses = classes.replace(
+    /\bfont-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)\b/g,
+    '',
+  );
   return (
     <Component
-      className={classes}
+      className={resolvedClasses}
       role={variant ? ROLE[variant] : undefined}
       aria-level={variant ? ARIA_LEVEL[variant] : undefined}
+      textBreakStrategy={Platform.OS === 'android' ? 'simple' : undefined}
       {...props}
       style={[
         { fontFamily: isBold ? font.bold : font.regular, fontWeight: 'normal' },
