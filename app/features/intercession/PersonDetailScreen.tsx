@@ -6,6 +6,7 @@ import {
   ChevronUp,
   MoreVertical,
   Pin,
+  Plus,
 } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -28,10 +29,14 @@ import {
 import {
   DEFAULT_PERSON_LABEL,
   normalizePersonKey,
+  type PersonWithStats,
   type PrayerWithStats,
 } from './models';
 import {
+  createPerson,
+  createPrayer,
   deletePrayer,
+  listPeopleWithStats,
   listPrayersWithStats,
   logBatchPrayed,
   logPrayerWithNote,
@@ -56,13 +61,16 @@ function formatDateKey(dateKey: string | null, fallbackMs: number): string {
 export function PersonDetailScreen() {
   const router = useRouter();
   const { profile } = useProfile();
-  const { name } = useLocalSearchParams<{ name?: string }>();
+  const { id, name } = useLocalSearchParams<{ id?: string; name?: string }>();
   const personName = name?.trim() || DEFAULT_PERSON_LABEL;
   const personKey = normalizePersonKey(personName);
 
+  const [people, setPeople] = useState<PersonWithStats[]>([]);
+  const [person, setPerson] = useState<PersonWithStats | null>(null);
   const [prayers, setPrayers] = useState<PrayerWithStats[]>([]);
   const [completedOpen, setCompletedOpen] = useState(false);
   const [batchOpen, setBatchOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [prayNoteTarget, setPrayNoteTarget] =
     useState<PrayerWithStats | null>(null);
   const [menuTarget, setMenuTarget] = useState<PrayerWithStats | null>(null);
@@ -75,12 +83,21 @@ export function PersonDetailScreen() {
   );
 
   const reload = useCallback(() => {
+    const allPeople = listPeopleWithStats(db);
+    setPeople(allPeople);
+    const matchedPerson =
+      (id ? allPeople.find((p) => p.id === id) : undefined) ??
+      allPeople.find((p) => normalizePersonKey(p.name) === personKey) ??
+      null;
+    setPerson(matchedPerson);
     setPrayers(
-      listPrayersWithStats(db).filter(
-        (prayer) => normalizePersonKey(prayer.personName) === personKey,
+      listPrayersWithStats(db).filter((prayer) =>
+        id && prayer.personId
+          ? prayer.personId === id
+          : normalizePersonKey(prayer.personName) === personKey,
       ),
     );
-  }, [personKey]);
+  }, [id, personKey]);
 
   useFocusEffect(
     useCallback(() => {
@@ -143,6 +160,26 @@ export function PersonDetailScreen() {
         className="flex-1 bg-background"
         contentContainerClassName="gap-4 px-6 py-4 pb-16"
       >
+        {person?.note ? (
+          <View className="rounded-2xl border border-border bg-card p-4">
+            <Text className="text-start text-sm text-muted-foreground">
+              {person.note}
+            </Text>
+          </View>
+        ) : null}
+
+        <Pressable
+          onPress={() => setCreateOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel="أضف صلاة"
+          className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
+        >
+          <Text className="text-sm font-bold text-primary-foreground">
+            أضف صلاة
+          </Text>
+          <Icon as={Plus} size={18} className="text-primary-foreground" />
+        </Pressable>
+
         {active.length === 0 ? (
           <View className="items-center gap-2 rounded-2xl border border-border bg-card p-6 py-8">
             <Text
@@ -325,19 +362,41 @@ export function PersonDetailScreen() {
       />
 
       <PrayerFormDialog
-        open={editTarget !== null}
+        open={createOpen || editTarget !== null}
         onOpenChange={(open) => {
           if (!open) {
+            setCreateOpen(false);
             setEditTarget(null);
           }
         }}
         editingPrayer={editTarget}
+        people={people}
+        initialPerson={
+          editTarget
+            ? null
+            : { id: person?.id ?? id ?? null, name: person?.name ?? personName }
+        }
+        onQuickCreatePerson={(newName) => {
+          const created = createPerson(db, deviceClock, { name: newName });
+          reload();
+          return {
+            id: created.id,
+            name: created.name,
+            note: created.note,
+            createdAt: created.createdAt,
+            activeCount: 0,
+            answeredCount: 0,
+            lastPrayedAt: null,
+          };
+        }}
         todayKey={todayKey}
         onSave={(values: PrayerFormValues) => {
           if (editTarget) {
             updatePrayer(db, deviceClock, { id: editTarget.id, ...values });
-            reload();
+          } else {
+            createPrayer(db, deviceClock, values);
           }
+          reload();
         }}
       />
 

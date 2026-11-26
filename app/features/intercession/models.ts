@@ -1,7 +1,8 @@
 import { matches, normalizeArabic } from '@roi/shared';
 
-import type { prayerEvents, prayers } from '../db/schema';
+import type { intercessionPeople, prayerEvents, prayers } from '../db/schema';
 
+export type PersonRow = typeof intercessionPeople.$inferSelect;
 export type PrayerRow = typeof prayers.$inferSelect;
 export type PrayerEventRow = typeof prayerEvents.$inferSelect;
 
@@ -38,6 +39,17 @@ export interface PersonGroup {
   activeCount: number;
   answeredCount: number;
   prayers: PrayerWithStats[];
+}
+
+export interface PersonWithStats {
+  /** Null only for legacy prayers that have a personName without a row in intercession_people. */
+  id: string | null;
+  name: string;
+  note: string | null;
+  createdAt: number;
+  activeCount: number;
+  answeredCount: number;
+  lastPrayedAt: number | null;
 }
 
 /**
@@ -140,6 +152,22 @@ export function filterPrayers(
   return list.filter(
     (prayer) =>
       matches(prayer.body, query) || matches(prayer.personName ?? '', query),
+  );
+}
+
+/**
+ * Filter people by diacritic-insensitive Arabic query across name and note.
+ */
+export function filterPeople(
+  list: readonly PersonWithStats[],
+  query: string,
+): PersonWithStats[] {
+  if (normalizeArabic(query) === '') {
+    return [...list];
+  }
+  return list.filter(
+    (person) =>
+      matches(person.name, query) || matches(person.note ?? '', query),
   );
 }
 

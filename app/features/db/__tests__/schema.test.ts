@@ -38,10 +38,11 @@ function walkSourceFiles(dir: string): string[] {
 }
 
 describe('database schema and soft-delete guards', () => {
-  it('defines all thirteen Phase 1, Phase 2, and Phase 4 tables', () => {
-    expect(tables).toHaveLength(13);
+  it('defines all fourteen Phase 1, Phase 2, Phase 4, and intercession tables', () => {
+    expect(tables).toHaveLength(14);
     expect(tables.map(([name]) => name)).toEqual(
       expect.arrayContaining([
+        'intercessionPeople',
         'verses',
         'namesOfGod',
         'blessings',

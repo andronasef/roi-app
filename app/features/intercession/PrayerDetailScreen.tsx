@@ -20,11 +20,14 @@ import {
 } from './IntercessionDialogs';
 import {
   DEFAULT_PERSON_LABEL,
+  type PersonWithStats,
   type PrayerEventRow,
   type PrayerWithStats,
 } from './models';
 import {
+  createPerson,
   deletePrayer,
+  listPeopleWithStats,
   listPrayerEvents,
   listPrayersWithStats,
   logPrayerWithNote,
@@ -58,6 +61,7 @@ export function PrayerDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
 
   const [prayer, setPrayer] = useState<PrayerWithStats | null>(null);
+  const [people, setPeople] = useState<PersonWithStats[]>([]);
   const [events, setEvents] = useState<PrayerEventRow[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [prayOpen, setPrayOpen] = useState(false);
@@ -66,6 +70,7 @@ export function PrayerDetailScreen() {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const reload = useCallback(() => {
+    setPeople(listPeopleWithStats(db));
     if (!id) {
       setPrayer(null);
       setEvents([]);
@@ -211,6 +216,20 @@ export function PrayerDetailScreen() {
         open={editOpen}
         onOpenChange={setEditOpen}
         editingPrayer={prayer}
+        people={people}
+        onQuickCreatePerson={(newName) => {
+          const created = createPerson(db, deviceClock, { name: newName });
+          reload();
+          return {
+            id: created.id,
+            name: created.name,
+            note: created.note,
+            createdAt: created.createdAt,
+            activeCount: 0,
+            answeredCount: 0,
+            lastPrayedAt: null,
+          };
+        }}
         todayKey={todayKey}
         onSave={(values: PrayerFormValues) => {
           if (prayer) {

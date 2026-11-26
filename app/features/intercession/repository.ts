@@ -1,4 +1,4 @@
-import { cleanText, hasMeaningfulText, localDateKey, uuidv7 } from '@roi/shared';
+import { cleanText, hasMeaningfulText, localDateKey, normalizeArabic, uuidv7 } from '@roi/shared';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -10,13 +10,16 @@ import {
   type Clock,
   type SyncDatabase,
 } from '../db/events';
-import { prayerEvents, prayers, settings } from '../db/schema';
+import { intercessionPeople, prayerEvents, prayers, settings } from '../db/schema';
 import { pushAllWidgets } from '../widgets/update';
-import type {
-  PrayerEventRow,
-  PrayerRow,
-  PrayerSort,
-  PrayerWithStats,
+import {
+  normalizePersonKey,
+  type PersonRow,
+  type PersonWithStats,
+  type PrayerEventRow,
+  type PrayerRow,
+  type PrayerSort,
+  type PrayerWithStats,
 } from './models';
 
 export const prayerSortSchema = z.enum([
@@ -27,8 +30,20 @@ export const prayerSortSchema = z.enum([
   'alphabetical',
 ]);
 
+export const createPersonInputSchema = z.object({
+  name: z.string().trim().max(200).refine(hasMeaningfulText, 'name is empty'),
+  note: z.string().trim().max(1000).nullable().optional(),
+});
+
+export const updatePersonInputSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().max(200).refine(hasMeaningfulText, 'name is empty'),
+  note: z.string().trim().max(1000).nullable().optional(),
+});
+
 export const createPrayerInputSchema = z.object({
   body: z.string().trim().max(2000).refine(hasMeaningfulText, 'body is empty'),
+  personId: z.string().min(1).nullable().optional(),
   personName: z.string().trim().max(200).nullable().optional(),
   sinceLocalDate: z
     .string()
@@ -40,6 +55,7 @@ export const createPrayerInputSchema = z.object({
 export const updatePrayerInputSchema = z.object({
   id: z.string().min(1),
   body: z.string().trim().max(2000).refine(hasMeaningfulText, 'body is empty'),
+  personId: z.string().min(1).nullable().optional(),
   personName: z.string().trim().max(200).nullable().optional(),
   sinceLocalDate: z
     .string()
@@ -50,8 +66,20 @@ export const updatePrayerInputSchema = z.object({
 
 const optionalTextSchema = z.string().trim().max(1000).nullable().optional();
 
+export interface CreatePersonInput {
+  name: string;
+  note?: string | null;
+}
+
+export interface UpdatePersonInput {
+  id: string;
+  name: string;
+  note?: string | null;
+}
+
 export interface CreatePrayerInput {
   body: string;
+  personId?: string | null;
   personName?: string | null;
   sinceLocalDate?: string | null;
 }
@@ -59,6 +87,7 @@ export interface CreatePrayerInput {
 export interface UpdatePrayerInput {
   id: string;
   body: string;
+  personId?: string | null;
   personName?: string | null;
   sinceLocalDate?: string | null;
 }
@@ -141,6 +170,295 @@ export function listPrayerEvents(
     .all();
 }
 
+function resolvePrayerPerson(
+  db: SyncDatabase,
+  personIdInput: string | null | undefined,
+  personNameInput: string | null | undefined,
+): { personId: string | null; personName: string | null } {
+  if (personIdInput) {
+    const person = db
+      .select()
+      .from(intercessionPeople)
+      .where(
+        and(
+          eq(intercessionPeople.id, personIdInput),
+          isNull(intercessionPeople.deletedAt),
+        ),
+      )
+      .get();
+    if (person) {
+      return { personId: person.id, personName: person.name };
+    }
+  }
+
+  const normalizedName = normalizeOptionalString(personNameInput);
+  if (!normalizedName) {
+    return { personId: null, personName: null };
+  }
+
+  const targetKey = normalizePersonKey(normalizedName);
+  const livePeople = db
+    .select()
+    .from(intercessionPeople)
+    .where(isNull(intercessionPeople.deletedAt))
+    .all();
+  const matched = livePeople.find((p) => normalizePersonKey(p.name) === targetKey);
+  if (matched) {
+    return { personId: matched.id, personName: matched.name };
+  }
+
+  return { personId: null, personName: normalizedName };
+}
+
+/**
+ * List all live people from intercession_people (plus any legacy personName
+ * groups from existing prayers) with activeCount, answeredCount, and lastPrayedAt.
+ */
+export function listPeopleWithStats(db: SyncDatabase): PersonWithStats[] {
+  const livePeople = db
+    .select()
+    .from(intercessionPeople)
+    .where(isNull(intercessionPeople.deletedAt))
+    .all();
+
+  const allPrayers = listPrayersWithStats(db);
+
+  const byId = new Map<string, PersonWithStats>();
+  const byKey = new Map<string, PersonWithStats>();
+
+  for (const person of livePeople) {
+    const entry: PersonWithStats = {
+      id: person.id,
+      name: person.name,
+      note: person.note,
+      createdAt: person.createdAt,
+      activeCount: 0,
+      answeredCount: 0,
+      lastPrayedAt: null,
+    };
+    byId.set(person.id, entry);
+    byKey.set(normalizePersonKey(person.name), entry);
+  }
+
+  for (const prayer of allPrayers) {
+    const trimmedName = prayer.personName?.trim() ?? '';
+    let target: PersonWithStats | undefined;
+    if (prayer.personId) {
+      target = byId.get(prayer.personId);
+    }
+    if (!target && trimmedName.length > 0) {
+      const key = normalizePersonKey(trimmedName);
+      target = byKey.get(key);
+      if (!target) {
+        target = {
+          id: null,
+          name: trimmedName,
+          note: null,
+          createdAt: prayer.createdAt,
+          activeCount: 0,
+          answeredCount: 0,
+          lastPrayedAt: null,
+        };
+        byKey.set(key, target);
+      }
+    }
+    if (!target) {
+      continue;
+    }
+
+    if (prayer.answeredAt !== null) {
+      target.answeredCount += 1;
+    } else {
+      target.activeCount += 1;
+    }
+    if (
+      prayer.lastPrayedAt !== null &&
+      (target.lastPrayedAt === null || prayer.lastPrayedAt > target.lastPrayedAt)
+    ) {
+      target.lastPrayedAt = prayer.lastPrayedAt;
+    }
+  }
+
+  return Array.from(byKey.values()).sort((a, b) => {
+    const cmp = normalizeArabic(a.name).localeCompare(
+      normalizeArabic(b.name),
+      'ar',
+    );
+    return cmp !== 0 ? cmp : a.createdAt - b.createdAt;
+  });
+}
+
+/**
+ * Create a new intercession person / subject validated with Zod.
+ */
+export function createPerson(
+  db: SyncDatabase,
+  clock: Clock,
+  input: CreatePersonInput,
+): PersonRow {
+  const validated = createPersonInputSchema.parse(input);
+  const now = clock.now();
+  const id = uuidv7(now, clock.rand);
+  const name = cleanText(validated.name);
+  const note = normalizeOptionalString(validated.note);
+
+  db.insert(intercessionPeople)
+    .values({
+      id,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+      name,
+      note,
+    })
+    .run();
+
+  return db
+    .select()
+    .from(intercessionPeople)
+    .where(eq(intercessionPeople.id, id))
+    .get()!;
+}
+
+/**
+ * Update an existing live person's name and optional note, propagating name
+ * changes to their prayers.
+ */
+export function updatePerson(
+  db: SyncDatabase,
+  clock: Clock,
+  input: UpdatePersonInput,
+): PersonRow | null {
+  const validated = updatePersonInputSchema.parse(input);
+  const existing = db
+    .select()
+    .from(intercessionPeople)
+    .where(
+      and(
+        eq(intercessionPeople.id, validated.id),
+        isNull(intercessionPeople.deletedAt),
+      ),
+    )
+    .get();
+  if (!existing) {
+    return null;
+  }
+
+  const now = clock.now();
+  const name = cleanText(validated.name);
+  const note = normalizeOptionalString(validated.note);
+  const oldKey = normalizePersonKey(existing.name);
+
+  db.transaction((tx) => {
+    const syncTx = tx as unknown as SyncDatabase;
+    syncTx
+      .update(intercessionPeople)
+      .set({ name, note, updatedAt: now })
+      .where(
+        and(
+          eq(intercessionPeople.id, validated.id),
+          isNull(intercessionPeople.deletedAt),
+        ),
+      )
+      .run();
+
+    const livePrayers = syncTx
+      .select()
+      .from(prayers)
+      .where(isNull(prayers.deletedAt))
+      .all();
+    for (const prayer of livePrayers) {
+      const matchesById = prayer.personId === existing.id;
+      const matchesByLegacyName =
+        prayer.personId === null &&
+        prayer.personName !== null &&
+        normalizePersonKey(prayer.personName) === oldKey;
+      if (matchesById || matchesByLegacyName) {
+        syncTx
+          .update(prayers)
+          .set({ personId: existing.id, personName: name, updatedAt: now })
+          .where(and(eq(prayers.id, prayer.id), isNull(prayers.deletedAt)))
+          .run();
+      }
+    }
+  });
+
+  void pushAllWidgets(db).catch(() => {});
+  return (
+    db
+      .select()
+      .from(intercessionPeople)
+      .where(
+        and(
+          eq(intercessionPeople.id, validated.id),
+          isNull(intercessionPeople.deletedAt),
+        ),
+      )
+      .get() ?? null
+  );
+}
+
+/**
+ * Soft-delete a person and all of their live prayers and prayer_events.
+ */
+export function deletePerson(
+  db: SyncDatabase,
+  clock: Clock,
+  personId: string,
+): void {
+  const existing = db
+    .select()
+    .from(intercessionPeople)
+    .where(
+      and(
+        eq(intercessionPeople.id, personId),
+        isNull(intercessionPeople.deletedAt),
+      ),
+    )
+    .get();
+  if (!existing) {
+    return;
+  }
+
+  const oldKey = normalizePersonKey(existing.name);
+
+  db.transaction((tx) => {
+    const syncTx = tx as unknown as SyncDatabase;
+    softDelete(syncTx, clock, intercessionPeople, personId);
+
+    const livePrayers = syncTx
+      .select()
+      .from(prayers)
+      .where(isNull(prayers.deletedAt))
+      .all();
+    for (const prayer of livePrayers) {
+      const matchesById = prayer.personId === personId;
+      const matchesByLegacyName =
+        prayer.personId === null &&
+        prayer.personName !== null &&
+        normalizePersonKey(prayer.personName) === oldKey;
+      if (matchesById || matchesByLegacyName) {
+        softDelete(syncTx, clock, prayers, prayer.id);
+        const liveEvents = syncTx
+          .select({ id: prayerEvents.id })
+          .from(prayerEvents)
+          .where(
+            and(
+              eq(prayerEvents.prayerId, prayer.id),
+              isNull(prayerEvents.deletedAt),
+            ),
+          )
+          .all();
+        for (const event of liveEvents) {
+          softDelete(syncTx, clock, prayerEvents, event.id);
+        }
+      }
+    }
+  });
+
+  void pushAllWidgets(db).catch(() => {});
+}
+
 /**
  * Create a new intercession prayer validated with Zod.
  */
@@ -152,7 +470,11 @@ export function createPrayer(
   const validated = createPrayerInputSchema.parse(input);
   const now = clock.now();
   const id = uuidv7(now, clock.rand);
-  const personName = normalizeOptionalString(validated.personName);
+  const { personId, personName } = resolvePrayerPerson(
+    db,
+    validated.personId,
+    validated.personName,
+  );
   const sinceLocalDate =
     validated.sinceLocalDate ?? localDateKey(new Date(now));
 
@@ -163,6 +485,7 @@ export function createPrayer(
       updatedAt: now,
       deletedAt: null,
       body: validated.body,
+      personId,
       personName,
       sinceLocalDate,
       pinnedAt: null,
@@ -200,7 +523,11 @@ export function updatePrayer(
   }
 
   const now = clock.now();
-  const personName = normalizeOptionalString(validated.personName);
+  const { personId, personName } = resolvePrayerPerson(
+    db,
+    validated.personId,
+    validated.personName,
+  );
   const sinceLocalDate =
     validated.sinceLocalDate === undefined
       ? existing.sinceLocalDate
@@ -209,6 +536,7 @@ export function updatePrayer(
   db.update(prayers)
     .set({
       body: validated.body,
+      personId,
       personName,
       sinceLocalDate,
       updatedAt: now,

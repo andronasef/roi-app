@@ -18,10 +18,18 @@ export const settings = sqliteTable('settings', {
   value: text('value').notNull(),
 });
 
+/** Intercession people / subjects persisted on device and eligible for Drive sync. */
+export const intercessionPeople = sqliteTable('intercession_people', {
+  ...syncCols(),
+  name: text('name').notNull(),
+  note: text('note'),
+});
+
 /** Intercession prayers persisted on device and eligible for Drive sync. */
 export const prayers = sqliteTable('prayers', {
   ...syncCols(),
   body: text('body').notNull(),
+  personId: text('person_id'),
   personName: text('person_name'),
   sinceLocalDate: text('since_local_date'),
   pinnedAt: integer('pinned_at'),

@@ -5,6 +5,7 @@ import { localDateKey, uuidv7 } from '@roi/shared';
 import {
   favorites,
   gratitudeLines,
+  intercessionPeople,
   memVerses,
   personalItems,
   prayerEvents,
@@ -27,6 +28,7 @@ export type SyncDatabase = BaseSQLiteDatabase<'sync', unknown, typeof schema>;
 /** Sync-ready table union supported by softDelete. */
 export type SyncTable =
   | typeof settings
+  | typeof intercessionPeople
   | typeof prayers
   | typeof prayerEvents
   | typeof memVerses
@@ -100,6 +102,17 @@ export function softDelete(
       db.update(settings)
         .set({ deletedAt: now, updatedAt: now })
         .where(and(eq(settings.id, id), isNull(settings.deletedAt)))
+        .run();
+      return;
+    case intercessionPeople:
+      db.update(intercessionPeople)
+        .set({ deletedAt: now, updatedAt: now })
+        .where(
+          and(
+            eq(intercessionPeople.id, id),
+            isNull(intercessionPeople.deletedAt),
+          ),
+        )
         .run();
       return;
     case prayers:

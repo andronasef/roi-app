@@ -127,7 +127,7 @@ describe('fixture database migrations', () => {
         const migrationCount = sqlite
           .prepare('SELECT count(*) AS count FROM __drizzle_migrations')
           .get() as { count: number };
-        expect(readJournalEntryCount()).toBe(5);
+        expect(readJournalEntryCount()).toBe(6);
         expect(migrationCount.count).toBe(readJournalEntryCount());
       } finally {
         sqlite.close();
@@ -155,6 +155,7 @@ describe('fixture database migrations', () => {
         'blessings',
         'favorites',
         'gratitude_lines',
+        'intercession_people',
         'mem_verses',
         'names_of_god',
         'personal_items',

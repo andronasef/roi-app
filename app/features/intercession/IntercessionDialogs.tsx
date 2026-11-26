@@ -3,10 +3,22 @@ import {
   formatArabicDate,
   hasMeaningfulText,
   localDateKey,
+  matches,
+  normalizeArabic,
 } from '@roi/shared';
-import { Calendar, Check, Edit3, Pin, Trash2 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import {
+  Calendar,
+  Check,
+  ChevronDown,
+  Edit3,
+  Pin,
+  Plus,
+  Search,
+  Trash2,
+  User,
+} from 'lucide-react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import {
   Dialog,
@@ -23,13 +35,16 @@ import { ArabicDatePickerModal } from '../gratitude/ArabicPickers';
 import type { Gender } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
 import {
+  DEFAULT_PERSON_LABEL,
   PRAYER_SORTS,
+  type PersonWithStats,
   type PrayerSort,
   type PrayerWithStats,
 } from './models';
 
 export interface PrayerFormValues {
   body: string;
+  personId: string | null;
   personName: string | null;
   sinceLocalDate: string;
 }
@@ -38,6 +53,9 @@ export interface PrayerFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editingPrayer: PrayerWithStats | null;
+  people: readonly PersonWithStats[];
+  initialPerson?: { id: string | null; name: string } | null;
+  onQuickCreatePerson?: (name: string) => PersonWithStats | null;
   todayKey: string;
   onSave: (values: PrayerFormValues) => void;
 }
@@ -51,30 +69,66 @@ function parseDateKey(dateKey: string): Date {
 }
 
 /**
- * Create or edit a prayer card (body required, optional personName, optional sinceLocalDate).
+ * Create or edit a prayer card (body required, searchable person picker from list, optional sinceLocalDate).
  */
 export function PrayerFormDialog({
   open,
   onOpenChange,
   editingPrayer,
+  people,
+  initialPerson,
+  onQuickCreatePerson,
   todayKey,
   onSave,
 }: PrayerFormDialogProps) {
   const [body, setBody] = useState('');
-  const [personName, setPersonName] = useState('');
+  const [personId, setPersonId] = useState<string | null>(null);
+  const [personName, setPersonName] = useState<string | null>(null);
   const [sinceLocalDate, setSinceLocalDate] = useState(todayKey);
   const [error, setError] = useState<string | null>(null);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [personPickerOpen, setPersonPickerOpen] = useState(false);
+  const [personSearch, setPersonSearch] = useState('');
 
   useEffect(() => {
     if (!open) {
       return;
     }
     setBody(editingPrayer?.body ?? '');
-    setPersonName(editingPrayer?.personName ?? '');
+    if (editingPrayer) {
+      setPersonId(editingPrayer.personId ?? null);
+      setPersonName(editingPrayer.personName?.trim() || null);
+    } else if (initialPerson) {
+      setPersonId(initialPerson.id);
+      setPersonName(initialPerson.name.trim() || null);
+    } else {
+      setPersonId(null);
+      setPersonName(null);
+    }
     setSinceLocalDate(editingPrayer?.sinceLocalDate ?? todayKey);
     setError(null);
-  }, [open, editingPrayer, todayKey]);
+    setPersonSearch('');
+  }, [open, editingPrayer, initialPerson, todayKey]);
+
+  const filteredPeople = useMemo(() => {
+    const q = normalizeArabic(personSearch);
+    if (!q) {
+      return people;
+    }
+    return people.filter((p) => matches(p.name, personSearch));
+  }, [people, personSearch]);
+
+  const canQuickCreate = useMemo(() => {
+    if (!onQuickCreatePerson) {
+      return false;
+    }
+    const trimmed = cleanText(personSearch);
+    if (!hasMeaningfulText(trimmed)) {
+      return false;
+    }
+    const normalized = normalizeArabic(trimmed);
+    return !people.some((p) => normalizeArabic(p.name) === normalized);
+  }, [onQuickCreatePerson, people, personSearch]);
 
   const handleConfirm = () => {
     const trimmedBody = cleanText(body);
@@ -82,10 +136,10 @@ export function PrayerFormDialog({
       setError('اكتب نص الصلاة الأول عشان نقدر نحفظها');
       return;
     }
-    const trimmedPerson = cleanText(personName);
     onSave({
       body: trimmedBody,
-      personName: trimmedPerson.length > 0 ? trimmedPerson : null,
+      personId,
+      personName: personName?.trim() || null,
       sinceLocalDate,
     });
     onOpenChange(false);
@@ -129,15 +183,36 @@ export function PrayerFormDialog({
 
             <View className="gap-2">
               <Text className="text-start text-sm font-bold text-foreground">
-                الشخص
+                لمين؟
               </Text>
-              <TextInput
-                value={personName}
-                onChangeText={setPersonName}
-                placeholder="اسم الشخص (اختياري)"
-                accessibilityLabel="اسم الشخص"
-                className="min-h-[44px] rounded-xl border border-input bg-background px-4 text-start text-base text-foreground"
-              />
+              <Pressable
+                onPress={() => {
+                  setPersonSearch('');
+                  setPersonPickerOpen(true);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="اختر الشخص من القائمة"
+                className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-input bg-background px-4 py-2"
+              >
+                <View className="flex-1 flex-row items-center gap-2">
+                  <Icon
+                    as={User}
+                    size={16}
+                    className="text-muted-foreground"
+                  />
+                  <Text
+                    numberOfLines={1}
+                    className="flex-1 text-start text-base text-foreground"
+                  >
+                    {personName ?? `${DEFAULT_PERSON_LABEL} (بدون شخص)`}
+                  </Text>
+                </View>
+                <Icon
+                  as={ChevronDown}
+                  size={18}
+                  className="text-muted-foreground"
+                />
+              </Pressable>
             </View>
 
             <View className="gap-2">
@@ -180,6 +255,144 @@ export function PrayerFormDialog({
               <Text className="text-sm font-bold text-primary-foreground">
                 احفظ الصلاة
               </Text>
+            </Pressable>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={personPickerOpen} onOpenChange={setPersonPickerOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+              اختر شخص أو موضوع
+            </DialogTitle>
+          </DialogHeader>
+
+          <View className="gap-3">
+            <View className="flex-row items-center gap-2 rounded-xl border border-input bg-background px-3">
+              <Icon as={Search} size={18} className="text-muted-foreground" />
+              <TextInput
+                value={personSearch}
+                onChangeText={setPersonSearch}
+                placeholder="ابحث في قائمة الأشخاص..."
+                accessibilityLabel="ابحث في قائمة الأشخاص"
+                className="min-h-[44px] flex-1 text-start text-base text-foreground"
+              />
+            </View>
+
+            <ScrollView className="max-h-[280px]" contentContainerClassName="gap-2">
+              {!personSearch.trim() ? (
+                <Pressable
+                  onPress={() => {
+                    setPersonId(null);
+                    setPersonName(null);
+                    setPersonPickerOpen(false);
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: personName === null }}
+                  className={`min-h-[44px] flex-row items-center justify-between rounded-xl border px-4 py-3 ${
+                    personName === null
+                      ? 'border-accent bg-primary'
+                      : 'border-border bg-background'
+                  }`}
+                >
+                  <Text
+                    className={`text-start text-base font-bold ${
+                      personName === null
+                        ? 'text-primary-foreground'
+                        : 'text-foreground'
+                    }`}
+                  >
+                    {DEFAULT_PERSON_LABEL} (بدون شخص)
+                  </Text>
+                  {personName === null ? (
+                    <Icon
+                      as={Check}
+                      size={18}
+                      className="text-primary-foreground"
+                    />
+                  ) : null}
+                </Pressable>
+              ) : null}
+
+              {filteredPeople.map((p) => {
+                const selected =
+                  (p.id !== null && personId === p.id) ||
+                  (p.id === null &&
+                    personId === null &&
+                    personName !== null &&
+                    normalizeArabic(p.name) === normalizeArabic(personName));
+                return (
+                  <Pressable
+                    key={p.id ?? `legacy:${p.name}`}
+                    onPress={() => {
+                      setPersonId(p.id);
+                      setPersonName(p.name);
+                      setPersonPickerOpen(false);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    className={`min-h-[44px] flex-row items-center justify-between rounded-xl border px-4 py-3 ${
+                      selected
+                        ? 'border-accent bg-primary'
+                        : 'border-border bg-background'
+                    }`}
+                  >
+                    <Text
+                      className={`flex-1 text-start text-base font-bold ${
+                        selected ? 'text-primary-foreground' : 'text-foreground'
+                      }`}
+                    >
+                      {p.name}
+                    </Text>
+                    {selected ? (
+                      <Icon
+                        as={Check}
+                        size={18}
+                        className="text-primary-foreground"
+                      />
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+
+              {filteredPeople.length === 0 && !canQuickCreate ? (
+                <Text className="py-4 text-center text-sm text-muted-foreground">
+                  مفيش أشخاص مطابقين للبحث
+                </Text>
+              ) : null}
+
+              {canQuickCreate && onQuickCreatePerson ? (
+                <Pressable
+                  onPress={() => {
+                    const created = onQuickCreatePerson(cleanText(personSearch));
+                    if (created) {
+                      setPersonId(created.id);
+                      setPersonName(created.name);
+                    }
+                    setPersonPickerOpen(false);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`إضافة ${cleanText(personSearch)}`}
+                  className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-dashed border-accent bg-card px-4 py-3"
+                >
+                  <Icon as={Plus} size={18} className="text-accent" />
+                  <Text className="text-sm font-bold text-accent">
+                    أضف "{cleanText(personSearch)}" للقائمة
+                  </Text>
+                </Pressable>
+              ) : null}
+            </ScrollView>
+          </View>
+
+          <DialogFooter>
+            <Pressable
+              onPress={() => setPersonPickerOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel="إغلاق"
+              className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2"
+            >
+              <Text className="text-sm font-bold text-foreground">إغلاق</Text>
             </Pressable>
           </DialogFooter>
         </DialogContent>
@@ -568,6 +781,253 @@ export function DeletePrayerDialog({
           >
             <Text className="text-sm font-bold text-destructive-foreground">
               احذف الصلاة
+            </Text>
+          </Pressable>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export interface PersonFormValues {
+  name: string;
+  note: string | null;
+}
+
+export interface PersonFormDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  editingPerson: PersonWithStats | null;
+  onSave: (values: PersonFormValues) => void;
+}
+
+/**
+ * Create or edit an intercession person / subject (matching daily's _addEntityDialog / _editEntityDialog).
+ */
+export function PersonFormDialog({
+  open,
+  onOpenChange,
+  editingPerson,
+  onSave,
+}: PersonFormDialogProps) {
+  const [name, setName] = useState('');
+  const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    setName(editingPerson?.name ?? '');
+    setNote(editingPerson?.note ?? '');
+    setError(null);
+  }, [open, editingPerson]);
+
+  const handleConfirm = () => {
+    const trimmedName = cleanText(name);
+    if (!hasMeaningfulText(trimmedName)) {
+      setError('اكتب الاسم الأول');
+      return;
+    }
+    const trimmedNote = cleanText(note);
+    onSave({
+      name: trimmedName,
+      note: trimmedNote.length > 0 ? trimmedNote : null,
+    });
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+            {editingPerson ? 'تعديل الشخص' : 'إضافة شخص / موضوع'}
+          </DialogTitle>
+        </DialogHeader>
+
+        <View className="gap-4">
+          <View className="gap-2">
+            <Text className="text-start text-sm font-bold text-foreground">
+              الاسم
+            </Text>
+            <TextInput
+              value={name}
+              onChangeText={(value) => {
+                setName(value);
+                if (error) {
+                  setError(null);
+                }
+              }}
+              placeholder="الاسم..."
+              accessibilityLabel="اسم الشخص"
+              className="min-h-[44px] rounded-xl border border-input bg-background px-4 text-start text-base text-foreground"
+            />
+            {error ? (
+              <Text className="text-start text-sm text-destructive">
+                {error}
+              </Text>
+            ) : null}
+          </View>
+
+          <View className="gap-2">
+            <Text className="text-start text-sm font-bold text-foreground">
+              ملاحظة (اختياري)
+            </Text>
+            <TextInput
+              value={note}
+              onChangeText={setNote}
+              placeholder="ملاحظة (اختياري)..."
+              multiline
+              textAlignVertical="top"
+              accessibilityLabel="ملاحظة الشخص"
+              className="min-h-[80px] rounded-xl border border-input bg-background p-4 text-start text-base text-foreground"
+            />
+          </View>
+        </View>
+
+        <DialogFooter>
+          <Pressable
+            onPress={() => onOpenChange(false)}
+            accessibilityRole="button"
+            accessibilityLabel="إلغاء"
+            className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2"
+          >
+            <Text className="text-sm font-bold text-foreground">إلغاء</Text>
+          </Pressable>
+          <Pressable
+            onPress={handleConfirm}
+            disabled={!hasMeaningfulText(name)}
+            accessibilityRole="button"
+            accessibilityLabel={editingPerson ? 'حفظ' : 'إضافة'}
+            accessibilityState={{ disabled: !hasMeaningfulText(name) }}
+            className={`min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2 ${hasMeaningfulText(name) ? '' : 'opacity-40'}`}
+          >
+            <Text className="text-sm font-bold text-primary-foreground">
+              {editingPerson ? 'حفظ' : 'إضافة'}
+            </Text>
+          </Pressable>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export interface PersonMenuDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  person: PersonWithStats | null;
+  onEdit: (person: PersonWithStats) => void;
+  onDelete: (person: PersonWithStats) => void;
+}
+
+/**
+ * Overflow menu dialog for a person card (تعديل / حذف).
+ */
+export function PersonMenuDialog({
+  open,
+  onOpenChange,
+  person,
+  onEdit,
+  onDelete,
+}: PersonMenuDialogProps) {
+  if (!person) {
+    return null;
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+            {person.name}
+          </DialogTitle>
+        </DialogHeader>
+
+        <View className="gap-2">
+          <Pressable
+            onPress={() => {
+              onOpenChange(false);
+              onEdit(person);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="تعديل"
+            className="min-h-[44px] flex-row items-center gap-3 rounded-xl border border-border bg-background px-4 py-3"
+          >
+            <Icon as={Edit3} size={18} className="text-foreground" />
+            <Text className="text-start text-base font-bold text-foreground">
+              تعديل
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => {
+              onOpenChange(false);
+              onDelete(person);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="حذف"
+            className="min-h-[44px] flex-row items-center gap-3 rounded-xl border border-border bg-background px-4 py-3"
+          >
+            <Icon as={Trash2} size={18} className="text-destructive" />
+            <Text className="text-start text-base font-bold text-destructive">
+              حذف
+            </Text>
+          </Pressable>
+        </View>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export interface DeletePersonDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  personName: string;
+  onConfirm: () => void;
+}
+
+/**
+ * Confirmation dialog before soft-deleting a person and all of their prayers.
+ */
+export function DeletePersonDialog({
+  open,
+  onOpenChange,
+  personName,
+  onConfirm,
+}: DeletePersonDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+            حذف الشخص
+          </DialogTitle>
+          <DialogDescription>
+            متأكد إنك عايز تحذف "{personName}" وكل صلواته؟
+          </DialogDescription>
+        </DialogHeader>
+
+        <DialogFooter>
+          <Pressable
+            onPress={() => onOpenChange(false)}
+            accessibilityRole="button"
+            accessibilityLabel="لأ"
+            className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2"
+          >
+            <Text className="text-sm font-bold text-foreground">لأ</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              onConfirm();
+              onOpenChange(false);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="احذف"
+            className="min-h-[44px] items-center justify-center rounded-xl bg-destructive px-6 py-2"
+          >
+            <Text className="text-sm font-bold text-destructive-foreground">
+              احذف
             </Text>
           </Pressable>
         </DialogFooter>

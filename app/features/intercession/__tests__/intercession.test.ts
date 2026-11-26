@@ -16,15 +16,19 @@ import * as schema from '../../db/schema';
 import {
   countedPrayers,
   dailyPrayerRank,
+  filterPeople,
   filterPrayers,
   groupPrayersByPerson,
   sortPrayers,
   type PrayerWithStats,
 } from '../models';
 import {
+  createPerson,
   createPrayer,
+  deletePerson,
   deletePrayer,
   getDefaultIntercessionSort,
+  listPeopleWithStats,
   listPrayerEvents,
   listPrayersWithStats,
   logBatchPrayed,
@@ -33,6 +37,7 @@ import {
   reopenPrayer,
   setDefaultIntercessionSort,
   togglePinPrayer,
+  updatePerson,
   updatePrayer,
 } from '../repository';
 
@@ -73,6 +78,7 @@ function makePrayer(
     createdAt: 1000,
     updatedAt: 1000,
     deletedAt: null,
+    personId: null,
     personName: null,
     sinceLocalDate: '2026-11-26',
     pinnedAt: null,
@@ -351,5 +357,73 @@ describe('intercession empty-text guard', () => {
     expect(updatePrayer(db, clock, { id: created.id, body: 'تاني', personName: ' مينا ' })?.personName).toBe('مينا');
     expect(listPrayersWithStats(db)).toHaveLength(1);
     sqlite.close();
+  });
+});
+
+describe('intercession people list and linking', () => {
+  it('supports adding people with 0 prayers, linking prayers by personId, renaming, and cascading soft-delete', () => {
+    const { sqlite, db } = openTestDb();
+    try {
+      const { clock, advanceMs } = createTestClock();
+
+      // Add a person without any prayers yet
+      const mark = createPerson(db, clock, { name: 'مارك', note: 'زميل' });
+      advanceMs(1000);
+      const sara = createPerson(db, clock, { name: 'سارة' });
+      expect(listPeopleWithStats(db).map((p) => p.name)).toEqual([
+        'سارة',
+        'مارك',
+      ]);
+      expect(filterPeople(listPeopleWithStats(db), 'زميل').map((p) => p.id)).toEqual([
+        mark.id,
+      ]);
+
+      // Add a prayer linked to مارك and a prayer without any person (عام)
+      advanceMs(1000);
+      const pMark = createPrayer(db, clock, {
+        body: 'صلاة من أجل مارك',
+        personId: mark.id,
+      });
+      const pGeneral = createPrayer(db, clock, { body: 'صلاة عامة' });
+      expect(pMark.personId).toBe(mark.id);
+      expect(pMark.personName).toBe('مارك');
+      expect(pGeneral.personId).toBeNull();
+      expect(pGeneral.personName).toBeNull();
+
+      // Legacy prayer with personName only still shows up in listPeopleWithStats
+      createPrayer(db, clock, { body: 'صلاة قديمة', personName: 'يوسف' });
+      expect(listPeopleWithStats(db).map((p) => p.name)).toEqual([
+        'سارة',
+        'مارك',
+        'يوسف',
+      ]);
+
+      // Renaming مارك updates linked prayers' personName
+      advanceMs(1000);
+      updatePerson(db, clock, { id: mark.id, name: 'مارك مينا', note: null });
+      const updatedPrayer = listPrayersWithStats(db).find(
+        (p) => p.id === pMark.id,
+      );
+      expect(updatedPrayer?.personName).toBe('مارك مينا');
+
+      // Log prayer event then soft-delete person -> cascades to prayers and events
+      advanceMs(1000);
+      logPrayerWithNote(db, clock, pMark.id, 'ملاحظة');
+      advanceMs(1000);
+      deletePerson(db, clock, mark.id);
+
+      expect(
+        listPeopleWithStats(db).some((p) => p.id === mark.id),
+      ).toBe(false);
+      expect(
+        listPrayersWithStats(db).some((p) => p.id === pMark.id),
+      ).toBe(false);
+      expect(listPrayerEvents(db, pMark.id)).toEqual([]);
+      // Other prayers remain intact
+      expect(listPrayersWithStats(db).map((p) => p.id)).toContain(pGeneral.id);
+      expect(sara.id).toBeTruthy();
+    } finally {
+      sqlite.close();
+    }
   });
 });

@@ -11,7 +11,13 @@ import {
   Settings,
 } from 'lucide-react-native';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { TabPager } from '../../components/TabPager';
 import { SafeAreaView } from '@/components/SafeAreaView';
@@ -37,31 +43,40 @@ import {
   setIntercessionReminderSettings,
 } from '../settings/tool-reminders';
 import {
+  DeletePersonDialog,
   DeletePrayerDialog,
   MarkAnsweredDialog,
+  PersonFormDialog,
+  PersonMenuDialog,
   PrayerFormDialog,
   PrayerMenuDialog,
   PrayerSortDialog,
   PrayNoteDialog,
+  type PersonFormValues,
   type PrayerFormValues,
 } from './IntercessionDialogs';
 import {
   countedPrayers,
   DEFAULT_PERSON_LABEL,
+  filterPeople,
   filterPrayers,
-  groupPrayersByPerson,
   sortPrayers,
+  type PersonWithStats,
   type PrayerSort,
   type PrayerWithStats,
 } from './models';
 import {
+  createPerson,
   createPrayer,
+  deletePerson,
   deletePrayer,
   getDefaultIntercessionSort,
+  listPeopleWithStats,
   listPrayersWithStats,
   logPrayerWithNote,
   markPrayerAnswered,
   togglePinPrayer,
+  updatePerson,
   updatePrayer,
 } from './repository';
 
@@ -97,6 +112,9 @@ export function IntercessionScreen() {
   const [prayers, setPrayers] = useState<PrayerWithStats[]>(() =>
     listPrayersWithStats(db),
   );
+  const [people, setPeople] = useState<PersonWithStats[]>(() =>
+    listPeopleWithStats(db),
+  );
   // The default sort is edited on the settings page; adopt it when it changes there.
   const defaultSortRef = useRef<PrayerSort>(getDefaultIntercessionSort(db));
   const [activeSort, setActiveSort] = useState<PrayerSort>(() =>
@@ -122,6 +140,14 @@ export function IntercessionScreen() {
   const [deleteTarget, setDeleteTarget] = useState<PrayerWithStats | null>(
     null,
   );
+  const [personFormOpen, setPersonFormOpen] = useState(false);
+  const [editingPerson, setEditingPerson] = useState<PersonWithStats | null>(
+    null,
+  );
+  const [personMenuTarget, setPersonMenuTarget] =
+    useState<PersonWithStats | null>(null);
+  const [deletePersonTarget, setDeletePersonTarget] =
+    useState<PersonWithStats | null>(null);
   const [reminder, setReminder] = useState<DailyToolReminderSettings>(() =>
     getIntercessionReminderSettings(db),
   );
@@ -135,6 +161,7 @@ export function IntercessionScreen() {
 
   const reload = useCallback(() => {
     setPrayers(listPrayersWithStats(db));
+    setPeople(listPeopleWithStats(db));
     const persistedDefault = getDefaultIntercessionSort(db);
     if (persistedDefault !== defaultSortRef.current) {
       defaultSortRef.current = persistedDefault;
@@ -175,15 +202,65 @@ export function IntercessionScreen() {
     return sortPrayers(filtered, activeSort, todayKey);
   }, [activePrayers, activeSort, searchOpen, searchQuery, todayKey]);
 
-  const peopleGroups = useMemo(() => {
-    const base = searchOpen ? filterPrayers(prayers, searchQuery) : prayers;
-    return groupPrayersByPerson(base).filter((group) => group.activeCount > 0);
-  }, [prayers, searchOpen, searchQuery]);
+  const displayedPeople = useMemo(
+    () => (searchOpen ? filterPeople(people, searchQuery) : people),
+    [people, searchOpen, searchQuery],
+  );
 
   const handleOpenCreate = useCallback(() => {
     setEditingPrayer(null);
     setFormOpen(true);
   }, []);
+
+  const handleOpenCreatePerson = useCallback(() => {
+    setEditingPerson(null);
+    setPersonFormOpen(true);
+  }, []);
+
+  const handleQuickCreatePerson = useCallback(
+    (name: string): PersonWithStats | null => {
+      const created = createPerson(db, deviceClock, { name });
+      reload();
+      return {
+        id: created.id,
+        name: created.name,
+        note: created.note,
+        createdAt: created.createdAt,
+        activeCount: 0,
+        answeredCount: 0,
+        lastPrayedAt: null,
+      };
+    },
+    [reload],
+  );
+
+  const handleSavePerson = useCallback(
+    (values: PersonFormValues) => {
+      if (editingPerson && editingPerson.id) {
+        updatePerson(db, deviceClock, {
+          id: editingPerson.id,
+          name: values.name,
+          note: values.note,
+        });
+      } else {
+        createPerson(db, deviceClock, {
+          name: values.name,
+          note: values.note,
+        });
+      }
+      reload();
+    },
+    [editingPerson, reload],
+  );
+
+  const handleConfirmDeletePerson = useCallback(() => {
+    if (!deletePersonTarget?.id) {
+      return;
+    }
+    deletePerson(db, deviceClock, deletePersonTarget.id);
+    setDeletePersonTarget(null);
+    reload();
+  }, [deletePersonTarget, reload]);
 
   const handleSaveForm = useCallback(
     (values: PrayerFormValues) => {
@@ -191,12 +268,14 @@ export function IntercessionScreen() {
         updatePrayer(db, deviceClock, {
           id: editingPrayer.id,
           body: values.body,
+          personId: values.personId,
           personName: values.personName,
           sinceLocalDate: values.sinceLocalDate,
         });
       } else {
         createPrayer(db, deviceClock, {
           body: values.body,
+          personId: values.personId,
           personName: values.personName,
           sinceLocalDate: values.sinceLocalDate,
         });
@@ -338,6 +417,10 @@ export function IntercessionScreen() {
         </View>
       </View>
 
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
       <TabPager
         tabs={INTERCESSION_TABS}
         activeIndex={INTERCESSION_TABS.findIndex((t) => t.id === activeTab)}
@@ -525,18 +608,18 @@ export function IntercessionScreen() {
 
             {/* Primary CTA */}
             <Pressable
-              onPress={handleOpenCreate}
+              onPress={handleOpenCreatePerson}
               accessibilityRole="button"
-              accessibilityLabel="أضف صلاة"
+              accessibilityLabel="أضف شخص"
               className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
             >
               <Text className="text-sm font-bold text-primary-foreground">
-                أضف صلاة
+                أضف شخص
               </Text>
               <Icon as={Plus} size={18} className="text-primary-foreground" />
             </Pressable>
 
-            {peopleGroups.length === 0 ? (
+            {displayedPeople.length === 0 ? (
               <View className="items-center gap-2 rounded-2xl border border-border bg-card p-6 py-8">
                 <Text
                   maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
@@ -549,37 +632,61 @@ export function IntercessionScreen() {
                 <Text className="text-center text-base text-muted-foreground">
                   {searchOpen && searchQuery.trim()
                     ? uiCopy('intercessionSearchEmptyBody', profile.gender)
-                    : 'لما تضيف صلاة وتكتب اسم الشخص، هتلاقيهم متجمعين هنا بالترتيب'}
+                    : 'اضغط "أضف شخص" عشان تضيف حد لقائمتك وتقدر تختاره في الصلوات'}
                 </Text>
               </View>
             ) : (
-              peopleGroups.map((group) => (
-                <Pressable
-                  key={group.personName}
-                  onPress={() =>
-                    router.push({
-                      pathname: ROUTES.intercessionPerson,
-                      params: { name: group.personName },
-                    })
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel={`${group.personName} — ${toArabicDigits(group.activeCount)} صلوات`}
-                  className="min-h-[44px] flex-row items-center justify-between rounded-2xl border border-border bg-card p-4"
+              displayedPeople.map((person) => (
+                <View
+                  key={person.id ?? `legacy:${person.name}`}
+                  className="flex-row items-center justify-between gap-2 rounded-2xl border border-border bg-card p-4"
                 >
-                  <Text className="text-start text-base font-bold text-foreground">
-                    {group.personName}
-                  </Text>
-                  <View className="rounded-lg bg-muted px-3 py-1">
-                    <Text className="text-sm font-bold text-foreground">
-                      {toArabicDigits(group.activeCount)}
+                  <Pressable
+                    onPress={() =>
+                      router.push({
+                        pathname: ROUTES.intercessionPerson,
+                        params: {
+                          ...(person.id ? { id: person.id } : {}),
+                          name: person.name,
+                        },
+                      })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`${person.name} — ${toArabicDigits(person.activeCount)} صلوات`}
+                    className="min-h-[44px] flex-1 justify-center gap-1"
+                  >
+                    <Text className="text-start text-base font-bold text-foreground">
+                      {person.name}
                     </Text>
-                  </View>
-                </Pressable>
+                    <Text className="text-start text-sm text-muted-foreground">
+                      {toArabicDigits(person.activeCount)} صلوات شغالة
+                      {person.lastPrayedAt !== null
+                        ? ` • آخر مرة: ${formatArabicDate(new Date(person.lastPrayedAt))}`
+                        : ' • لسه مفيش تسجيل'}
+                    </Text>
+                  </Pressable>
+
+                  {person.id !== null ? (
+                    <Pressable
+                      onPress={() => setPersonMenuTarget(person)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`خيارات ${person.name}`}
+                      className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
+                    >
+                      <Icon
+                        as={MoreVertical}
+                        size={18}
+                        className="text-muted-foreground"
+                      />
+                    </Pressable>
+                  ) : null}
+                </View>
               ))
             )}
           </View>,
         ]}
       />
+      </KeyboardAvoidingView>
 
       <ToolTour tool="intercession" targetRefs={tourRefs} />
 
@@ -587,8 +694,43 @@ export function IntercessionScreen() {
         open={formOpen}
         onOpenChange={setFormOpen}
         editingPrayer={editingPrayer}
+        people={people}
+        onQuickCreatePerson={handleQuickCreatePerson}
         todayKey={todayKey}
         onSave={handleSaveForm}
+      />
+
+      <PersonFormDialog
+        open={personFormOpen}
+        onOpenChange={setPersonFormOpen}
+        editingPerson={editingPerson}
+        onSave={handleSavePerson}
+      />
+
+      <PersonMenuDialog
+        open={personMenuTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPersonMenuTarget(null);
+          }
+        }}
+        person={personMenuTarget}
+        onEdit={(person) => {
+          setEditingPerson(person);
+          setPersonFormOpen(true);
+        }}
+        onDelete={(person) => setDeletePersonTarget(person)}
+      />
+
+      <DeletePersonDialog
+        open={deletePersonTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeletePersonTarget(null);
+          }
+        }}
+        personName={deletePersonTarget?.name ?? ''}
+        onConfirm={handleConfirmDeletePerson}
       />
 
       <PrayNoteDialog
