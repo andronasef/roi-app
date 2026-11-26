@@ -582,7 +582,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   {/* Pinterest-style 2-column grid for the remaining tools */}
                   <View className="flex-row items-stretch gap-2.5">
                     {/* Taller column: حفظ الآيات */}
-                    <View className="flex-1 justify-between gap-3 rounded-2xl border border-border bg-card p-3.5">
+                    <View className="flex-1 gap-2.5 rounded-2xl border border-border bg-card p-3.5">
                       <View className="flex-row items-center gap-2">
                         <View className="h-8 w-8 items-center justify-center rounded-xl bg-muted">
                           <Icon
