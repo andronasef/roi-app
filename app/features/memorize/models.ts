@@ -3,7 +3,6 @@ import {
   DefaultScheduler,
   Rating,
   State,
-  type Card,
   type Grade,
 } from 'ts-fsrs';
 import { z } from 'zod';
@@ -63,6 +62,11 @@ export function getMemorizeScheduler() {
   return schedulerPromise;
 }
 
+/** Card type produced and consumed by ts-fsrs 6.0.1 DefaultScheduler (FSRS-7). */
+export type MemorizeCard = ReturnType<
+  Awaited<ReturnType<typeof getMemorizeScheduler>>['newCard']
+>;
+
 const persistedCardSchema = z.object({
   stability: z.number(),
   stabilityFast: z.number().optional(),
@@ -86,7 +90,7 @@ export async function parseFsrsCard(
   fsrsJson: string | null | undefined,
   memVerseId: string,
   now: Date,
-): Promise<Card> {
+): Promise<MemorizeCard> {
   const scheduler = await getMemorizeScheduler();
   if (!fsrsJson) {
     return scheduler.newCard({ cardId: memVerseId, now });
@@ -113,7 +117,7 @@ export async function parseFsrsCard(
       dueAt,
       lastReviewAt,
       state: data.state as State,
-    } as Card;
+    } as MemorizeCard;
   } catch {
     return scheduler.newCard({ cardId: memVerseId, now });
   }
@@ -139,7 +143,7 @@ export function parseRecordings(
  * Preview scheduledDays for all 4 Rating grades using ts-fsrs 6.0.1 iterable preview.
  */
 export async function previewRatings(
-  card: Card,
+  card: MemorizeCard,
   now: Date,
 ): Promise<Record<Grade, number>> {
   const scheduler = await getMemorizeScheduler();
@@ -160,7 +164,7 @@ export async function previewRatings(
  * A verse counts as memorized at >= 30 days FSRS stability or manual override (D-02, MEM-09).
  */
 export function isVerseMemorized(
-  card: Pick<Card, 'stability'>,
+  card: Pick<MemorizeCard, 'stability'>,
   manualMemorized: boolean,
 ): boolean {
   return manualMemorized || card.stability >= MEMORIZED_STABILITY_DAYS;
