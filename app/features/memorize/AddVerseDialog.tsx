@@ -118,6 +118,7 @@ export function AddVerseDialog({
       return;
     }
     setLibraryQuery('');
+    setShown(PAGE_SIZE);
     setCustomSearch('');
     setAddedIds(new Set());
     setLibraryError(null);
@@ -147,7 +148,7 @@ export function AddVerseDialog({
     });
   }, [libraryPool, libraryQuery]);
 
-  // Searching resets the page size so new results start from the top.
+  // Searching resets the page size back to the first page of results.
   const onLibraryQuery = (value: string) => {
     setLibraryQuery(value);
     setShown(PAGE_SIZE);
