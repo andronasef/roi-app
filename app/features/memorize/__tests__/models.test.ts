@@ -8,6 +8,7 @@ import {
   evaluateTypingInput,
   getMemorizeScheduler,
   isVerseMemorized,
+  latestRecording,
   memorizeSettingsSchema,
   parseFsrsCard,
   parseRecordings,
@@ -104,5 +105,26 @@ describe('memorize models', () => {
     // Should auto-skip "!" at index 3 and complete
     expect(step2.completed).toBe(true);
     expect(step2.nextIndex).toBe(4);
+  });
+
+  describe('latestRecording', () => {
+    const rec = (id: string, recordedAt: number) => ({
+      id,
+      uri: `file:///memorize_voices/${id}.m4a`,
+      durationSec: 5,
+      recordedAt,
+    });
+
+    it('returns null for no recordings', () => {
+      expect(latestRecording([])).toBeNull();
+    });
+
+    it('returns the highest recordedAt regardless of array order', () => {
+      expect(latestRecording([rec('a', 30), rec('b', 10), rec('c', 20)])?.id).toBe('a');
+    });
+
+    it('returns the later element on equal recordedAt', () => {
+      expect(latestRecording([rec('a', 10), rec('b', 10)])?.id).toBe('b');
+    });
   });
 });

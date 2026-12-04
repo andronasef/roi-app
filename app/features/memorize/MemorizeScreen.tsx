@@ -6,6 +6,8 @@ import {
   Headphones,
   Mic,
   MoreVertical,
+  Pause,
+  Play,
   Plus,
   Settings,
 } from 'lucide-react-native';
@@ -49,8 +51,12 @@ import {
   type MemorizeToolSettings,
 } from '../settings/tool-reminders';
 import { AddVerseDialog } from './AddVerseDialog';
-import { deleteVoiceClip } from './audio';
-import type { MemorizeFilter } from './models';
+import { deleteVoiceClip, useMemorizePlayer } from './audio';
+import {
+  latestRecording,
+  type MemorizeFilter,
+  type MemRecording,
+} from './models';
 import { isSafeVoiceUri } from './PracticeFlowScreen';
 import {
   deleteMemVerse,
@@ -96,6 +102,10 @@ export function MemorizeScreen() {
   const [promptPermissionDenied, setPromptPermissionDenied] = useState(false);
   const [menuTarget, setMenuTarget] = useState<MemVerseItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MemVerseItem | null>(null);
+  // One shared player for every card (a player per row would allow overlapping audio).
+  const player = useMemorizePlayer();
+  // Keyed on the recording id so a newer clip made in practice plays instead of resuming the old one.
+  const [activeRecordingId, setActiveRecordingId] = useState<string | null>(null);
   const tourRefs = {
     'memorize-add': useRef<View>(null),
     'memorize-review': useRef<View>(null),
@@ -188,6 +198,21 @@ export function MemorizeScreen() {
     setDeleteTarget(null);
     await reload();
   }, [deleteTarget, reload]);
+
+  const handleCardPlayPress = async (rec: MemRecording) => {
+    if (rec.id === activeRecordingId && player.isPlaying) {
+      player.pause();
+    } else if (
+      rec.id === activeRecordingId &&
+      player.currentTimeSec < player.durationSec - 0.25
+    ) {
+      player.togglePlayPause();
+    } else {
+      // Also the finished-clip case: expo-audio leaves a finished player at the end, so replay from the start.
+      setActiveRecordingId(rec.id);
+      await player.playUri(rec.uri);
+    }
+  };
 
   const listHeader = (
     <View className="gap-4 pb-4">
@@ -426,6 +451,10 @@ export function MemorizeScreen() {
             { text: item.text ?? '', textFemale: item.textFemale },
             profile,
           );
+          const latest = latestRecording(
+            item.recordings.filter((r) => isSafeVoiceUri(r.uri)),
+          );
+          const isCardPlaying = latest?.id === activeRecordingId && player.isPlaying;
           return (
             <Pressable
               onPress={() =>
@@ -462,6 +491,21 @@ export function MemorizeScreen() {
                     <Icon as={Mic} size={16} className="text-accent" />
                   ) : null}
                 </View>
+
+                {latest ? (
+                  <Pressable
+                    onPress={() => void handleCardPlayPress(latest)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${isCardPlaying ? 'إيقاف مؤقت' : 'اسمع تسجيل'} ${item.ref || 'الآية'}`}
+                    className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-primary"
+                  >
+                    <Icon
+                      as={isCardPlaying ? Pause : Play}
+                      size={18}
+                      className="text-primary-foreground"
+                    />
+                  </Pressable>
+                ) : null}
 
                 <Pressable
                   onPress={() => setMenuTarget(item)}

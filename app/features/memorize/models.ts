@@ -142,6 +142,16 @@ export function parseRecordings(
   }
 }
 
+/** Newest recording by `recordedAt` (array order is unreliable after restore/merge); ties go to the later element. */
+export function latestRecording(
+  recordings: readonly MemRecording[],
+): MemRecording | null {
+  return recordings.reduce<MemRecording | null>(
+    (best, r) => (best === null || r.recordedAt >= best.recordedAt ? r : best),
+    null,
+  );
+}
+
 /**
  * Preview scheduledDays for all 4 Rating grades using ts-fsrs 6.0.1 iterable preview.
  */
