@@ -14,12 +14,12 @@
    - Navigate forward only with `router.push` / `<Link href>`. Don't use `router.replace` or `<Redirect>` for normal navigation (it skips the transition); `replace` is only for the no-history fallback in `BackButton`.
    - Never ship a full-screen view as a conditional render or a custom overlay in place of a route.
 
-4. **Keyboard & Safe Area (Every Screen, Modal, and Dialog with `TextInput`)**
-   - Every screen, `Modal`, or `Dialog` that contains a `TextInput` **must** handle both Safe Area and the on-screen keyboard:
-     - **Screens**: wrap with `app/components/SafeAreaView.tsx` (`edges={['top', 'bottom']}`) and a `KeyboardAvoidingView` (`className="flex-1"`, `behavior={Platform.OS === 'ios' ? 'padding' : undefined}`).
-     - **Full-screen `<Modal>`**: wrap with `SafeAreaView` from `react-native-safe-area-context` (`edges={['top', 'bottom']}`) and `KeyboardAvoidingView` (`className="flex-1"`, `behavior="padding"`).
-     - **Dialogs**: reuse `app/components/ui/dialog.tsx` (which already wraps `DialogOverlay` in `KeyboardAvoidingView` and caps `DialogContent` height using `useSafeAreaInsets`).
-     - **Scrollable lists/containers with inputs** (`ScrollView`, `FlatList`): always set `keyboardShouldPersistTaps="handled"` so tapping buttons or list items while the keyboard is open works on the first tap.
+4. **Safe Area & Keyboard (Every Screen, Gate, `<Modal>`, Dialog, and Floating Overlay)**
+   - **Every screen and full-screen gate/fallback** (even without `TextInput`, including dev routes): wrap with `app/components/SafeAreaView.tsx` (`edges={['top', 'bottom']}`). When it contains a `TextInput`, also wrap the content in `KeyboardAvoidingView` (`className="flex-1"`, `behavior={Platform.OS === 'ios' ? 'padding' : undefined}`).
+   - **Every `<Modal>`** (full-screen or bottom-sheet): wrap the `<Modal>`'s children in `<SafeAreaProvider>` + `<SafeAreaView>` from `react-native-safe-area-context` (`edges={['top', 'bottom']}` for full-screen, `edges={['bottom']}` for bottom sheets). A `<Modal>` creates its own native view hierarchy outside the root provider, so without a local `<SafeAreaProvider>` the native `SafeAreaView` receives zero insets on iOS Fabric. If the modal has a `TextInput`, also wrap with `KeyboardAvoidingView` (`className="flex-1"`, `behavior="padding"`).
+   - **Floating / `absolute` overlays & toasts**: position using `useSafeAreaInsets()` (e.g. `style={{ bottom: insets.bottom + 16 }}`) instead of hardcoded `bottom-6`, because `position: 'absolute'` ignores parent `SafeAreaView` padding.
+   - **Dialogs**: reuse `app/components/ui/dialog.tsx` (which wraps `DialogOverlay` with safe-area padding + `KeyboardAvoidingView` and caps `DialogContent` height using `useSafeAreaInsets`).
+   - **Scrollable lists/containers with inputs** (`ScrollView`, `FlatList`): always set `keyboardShouldPersistTaps="handled"` so tapping buttons or list items while the keyboard is open works on the first tap.
 
 5. **Native Builds (One Fast Build Path Only)**
    - **iOS**: build and run only with `npx expo run:ios` (from `app/`). Never use `xcodebuild -derivedDataPath ...`: it creates a separate DerivedData cache, so every switch between the two rebuilds everything from scratch.
