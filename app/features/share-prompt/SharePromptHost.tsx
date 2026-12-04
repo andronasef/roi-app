@@ -16,7 +16,15 @@ import {
   shouldSharePromptFor,
 } from './rule';
 import { SharePromptCard } from './SharePromptCard';
-import { countMeaningfulActions, readPromptState, recordCompleted, recordShown } from './state';
+import {
+  countMeaningfulActions,
+  readPromptState,
+  recordClosed,
+  recordCompleted,
+  recordLater,
+  recordNoThanks,
+  recordShown,
+} from './state';
 
 /**
  * Root-level owner of the automatic share prompt. Mounted only while the app lock is open
@@ -53,7 +61,34 @@ export function SharePromptHost() {
     return () => clearTimeout(timer);
   }, [pathname]);
 
-  const onShared = useCallback(() => recordCompleted(), []);
+  const onShared = useCallback(() => {
+    recordCompleted();
+    track('share_prompt_shared');
+  }, []);
+  const onLater = useCallback(() => {
+    recordLater();
+    track('share_prompt_later');
+    setOpen(false);
+  }, []);
+  const onNoThanks = useCallback(() => {
+    recordNoThanks();
+    track('share_prompt_no_thanks');
+    setOpen(false);
+  }, []);
+  // X, backdrop, Android back (and the thank-you timeout, where completed already wins).
+  const onOpenChange = useCallback((next: boolean) => {
+    if (!next) recordClosed();
+    setOpen(next);
+  }, []);
 
-  return <SharePromptCard open={open} onOpenChange={setOpen} mode="auto" onShared={onShared} />;
+  return (
+    <SharePromptCard
+      open={open}
+      onOpenChange={onOpenChange}
+      mode="auto"
+      onShared={onShared}
+      onLater={onLater}
+      onNoThanks={onNoThanks}
+    />
+  );
 }

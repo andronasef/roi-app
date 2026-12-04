@@ -2,7 +2,7 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => ({
   Platform: { OS: 'ios' },
@@ -39,11 +39,15 @@ vi.mock('../../../services/storage', () => {
 });
 
 import { SUPPORT_URLS } from '../../../constants/app';
+import { resetSharePromptState } from '../../../services/storage';
 import ar from '../../../locales/ar.json';
 import * as schema from '../../db/schema';
 import { UI_COPY, uiCopy, type UiCopyKey } from '../../profile/ui-copy';
+import { openSupportUrl, requestAppReview } from '../../settings/support';
 import {
+  getSharePromptSession,
   isWhatsNewPath,
+  resetSharePromptSession,
   SHARE_PROMPT_CLOSED_AFTER,
   SHARE_PROMPT_FIRST_AFTER,
   SHARE_PROMPT_LATER_AFTER,
@@ -51,8 +55,22 @@ import {
   type SharePromptSession,
   type SharePromptState,
 } from '../rule';
-import { buildShareText, buildStoryShare, getStoreLink } from '../share';
-import { countMeaningfulActions, readPromptState } from '../state';
+import {
+  buildShareText,
+  buildSocialShare,
+  buildStoryShare,
+  buildWhatsAppShareUrl,
+  getStoreLink,
+} from '../share';
+import {
+  countMeaningfulActions,
+  readPromptState,
+  recordClosed,
+  recordCompleted,
+  recordLater,
+  recordNoThanks,
+  recordShown,
+} from '../state';
 
 const MIGRATIONS_FOLDER = path.resolve(__dirname, '../../../drizzle');
 const IOS_STORE_URL = 'https://apps.apple.com/app/id6839772282';
@@ -221,5 +239,89 @@ describe('copy', () => {
 describe('persisted prompt state', () => {
   it('reads the default state', () => {
     expect(readPromptState()).toEqual(FRESH);
+  });
+});
+
+describe('channels', () => {
+  const link = 'https://apps.apple.com/app/id6839772282';
+
+  it('social share adds the url item on iOS only', () => {
+    expect(buildSocialShare('ios', link)).toEqual({
+      message: buildShareText(link),
+      url: link,
+    });
+    expect(buildSocialShare('android', link)).toEqual({ message: buildShareText(link) });
+  });
+
+  it('wa.me url has no phone number and carries the message', async () => {
+    const url = buildWhatsAppShareUrl(link);
+    const parsed = new URL(url);
+    expect(parsed.protocol).toBe('https:');
+    expect(parsed.host).toBe('wa.me');
+    expect(parsed.pathname).toBe('/');
+    expect(parsed.searchParams.get('text')).toBe(buildShareText(link));
+    const adapter = { canOpenURL: vi.fn(async () => true), openURL: vi.fn(async () => true) };
+    expect(await openSupportUrl(url, adapter)).toEqual({ ok: true });
+    expect(adapter.openURL).toHaveBeenCalledWith(url);
+  });
+});
+
+describe('prompt outcomes', () => {
+  beforeEach(() => {
+    resetSharePromptSession();
+    resetSharePromptState();
+  });
+
+  const decide = () =>
+    shouldSharePromptFor({
+      actions: 1000,
+      state: readPromptState(),
+      session: getSharePromptSession(),
+    });
+
+  it('بعدين uses the +10 gap, a plain close the +30 gap', () => {
+    recordShown(20);
+    recordLater();
+    expect(readPromptState()).toMatchObject({ later: true, lastShownAt: 20 });
+    recordShown(40);
+    recordClosed();
+    expect(readPromptState()).toMatchObject({ later: false, lastShownAt: 40 });
+  });
+
+  it('no-thanks and completed stop it for good', () => {
+    expect(decide()).toBe(true);
+    recordNoThanks();
+    expect(decide()).toBe(false);
+  });
+
+  it('completed stops it for good', () => {
+    expect(decide()).toBe(true);
+    recordCompleted();
+    expect(decide()).toBe(false);
+  });
+});
+
+describe('store review exclusion', () => {
+  it('requestAppReview marks the session before touching the native sheet', async () => {
+    resetSharePromptSession();
+    let flagAtCall: boolean | undefined;
+    await requestAppReview({
+      platform: 'ios',
+      storeReview: {
+        isAvailableAsync: async () => {
+          flagAtCall = getSharePromptSession().storeReviewThisSession;
+          return true;
+        },
+        requestReview: async () => undefined,
+      },
+    });
+    expect(flagAtCall).toBe(true);
+    expect(
+      shouldSharePromptFor({
+        actions: 1000,
+        state: FRESH,
+        session: getSharePromptSession(),
+      }),
+    ).toBe(false);
   });
 });

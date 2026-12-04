@@ -2,6 +2,7 @@ import { Platform, Share } from 'react-native';
 
 import ar from '../../locales/ar.json';
 import {
+  openSupportUrl,
   resolvePlatformStoreUrl,
   type AppReviewPlatform,
   type StoreReviewAdapter,
@@ -34,6 +35,17 @@ export function buildStoryShare(storeLink: string): SharePayload {
   return { message: buildShareText(storeLink) };
 }
 
+/** iOS also passes the link as the url item so Facebook (which keeps only the link) gets it. */
+export function buildSocialShare(os: string, storeLink: string): SharePayload {
+  const message = buildShareText(storeLink);
+  return os === 'ios' ? { message, url: storeLink } : { message };
+}
+
+/** WhatsApp's documented click-to-chat link without a number (contact picker). https only. */
+export function buildWhatsAppShareUrl(storeLink: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(buildShareText(storeLink))}`;
+}
+
 async function runSheet(payload: SharePayload): Promise<ShareResult> {
   try {
     const result = await Share.share(payload);
@@ -49,5 +61,8 @@ export async function runShare(channel: ShareChannel): Promise<ShareResult> {
   // no-dependency route (user taps WhatsApp then «حالتي»). A real Status/Stories composer needs
   // a native dependency (react-native-share + Facebook App ID): add only if the owner approves it.
   if (channel === 'story') return runSheet(buildStoryShare(link));
-  return 'failed';
+  if (channel === 'social') return runSheet(buildSocialShare(Platform.OS, link));
+  // Optimistic: there is no way to observe a sent message, opening WhatsApp counts as done.
+  const opened = await openSupportUrl(buildWhatsAppShareUrl(link));
+  return opened.ok ? 'shared' : 'failed';
 }

@@ -8,6 +8,7 @@ import { SUPPORT_URLS } from '../../constants/app';
 import ar from '../../locales/ar.json';
 import type { Gender, UserProfile } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
+import { markStoreReviewPrompted } from '../share-prompt/rule';
 
 export interface LinkingAdapter {
   canOpenURL?: (url: string) => Promise<boolean>;
@@ -145,6 +146,8 @@ export async function requestAppReview(options?: {
   linkingAdapter?: LinkingAdapter;
   fallbackRateUrl?: string;
 }): Promise<RequestAppReviewResult> {
+  // The auto share prompt must never share a session with a store-review request.
+  markStoreReviewPrompted();
   const rawPlatform = options?.platform ?? Platform.OS;
   const platform: AppReviewPlatform =
     rawPlatform === 'ios' ? 'ios' : rawPlatform === 'android' ? 'android' : 'other';

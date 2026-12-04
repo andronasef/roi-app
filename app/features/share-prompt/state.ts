@@ -23,3 +23,6 @@ export function recordShown(actions: number): void {
 }
 
 export const recordCompleted = (): void => setSharePromptState({ completed: true });
+export const recordLater = (): void => setSharePromptState({ later: true });
+export const recordClosed = (): void => setSharePromptState({ later: false });
+export const recordNoThanks = (): void => setSharePromptState({ noThanks: true });
