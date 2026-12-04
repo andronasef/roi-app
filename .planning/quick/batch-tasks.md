@@ -1,0 +1,9 @@
+- Verse card: add an outside play/pause button on the verse card (memorize list) that plays the latest recording of that verse, shown only when the verse has a recording.
+- Verse player: add 3 playback modes (normal, repeat-one verse loop, repeat-all from start) as a toggle, with a 1–2 word Arabic caption under the control describing the active mode.
+- Memorize session, "إخفاء تدريجي" tab: do not show the verse by default; the user must first pick how much to hide (25% / 50% / hide all), then the verse is shown with that hiding applied. "إظهار الكل" must not be the default selection.
+- Home tools: add more Homepage tools/widgets — today's blessing (بركة اليوم), today's name of God (اسم الله اليوم), and who to pray for today (هصلي لمين النهارده) — each registered in the Homepage Editor (أدواتك).
+- Tools registry: a registry of tools so when a new tool is added the user is told it was added (a "new" indicator / prompt in the Homepage Editor until seen).
+- Intercession widget: each day pick 5 random requests from the existing intercession list (stable for the whole day) to pray for.
+- Share popup: a directed share sheet with exactly two choices — WhatsApp story / Facebook, or a message — personal in tone (like Soundboard Maker), replacing the generic share.
+- Themes: the owner dislikes the current themes. Research platform guidelines (Apple HIG Dark Mode/Color, Material 3 color & dark theme) and improve the light/dark/system theme modes and palettes accordingly.
+- What's new: an in-app "إيه الجديد" screen shown once after each important update (version-keyed, dismissible, Arabic RTL).

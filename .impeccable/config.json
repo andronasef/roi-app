@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "admin/src/components/layout/AdminShell.tsx"
+        ],
+        "createdAt": "2026-11-25T17:12:03.837Z",
+        "reason": "Claude: active sidebar nav indicator (not a card), specified in 03-UI-SPEC line 104; not user-confirmed"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "admin/src/components/editor/RichContentEditor.tsx"
+        ],
+        "createdAt": "2026-11-25T17:12:43.729Z",
+        "reason": "Claude: border-s-4 is the standard blockquote rule inside the rich-text editor (40% opacity), not a card accent; not user-confirmed"
+      }
+    ]
+  }
+}
