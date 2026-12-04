@@ -6,7 +6,7 @@ import IntercessionWidget from './ios/IntercessionWidget';
 import LeyaanaWidget from './ios/LeyaanaWidget';
 import MemorizeWidget from './ios/MemorizeWidget';
 import RoiSpike from './ios/RoiSpike';
-import { buildWidgetSnapshots } from './snapshot';
+import { buildIntercessionWidgetTimeline, buildWidgetSnapshots } from './snapshot';
 import { readWidgetAppearance, resolveWidgetPalette } from './theme';
 
 const PS23_1 =
@@ -38,6 +38,11 @@ export async function pushAllWidgets(db: SyncDatabase): Promise<void> {
   };
   LeyaanaWidget.updateSnapshot(dropNulls({ ...snapshots.leyaana, ...palettes }));
   MemorizeWidget.updateSnapshot(dropNulls({ ...snapshots.memorize, ...palettes }));
-  IntercessionWidget.updateSnapshot(dropNulls({ ...snapshots.intercession, ...palettes }));
+  IntercessionWidget.updateTimeline(
+    buildIntercessionWidgetTimeline(db).map(({ date, props }) => ({
+      date,
+      props: dropNulls({ ...props, ...palettes }),
+    })),
+  );
   GratitudeWidget.updateSnapshot(dropNulls({ ...snapshots.gratitude, ...palettes }));
 }

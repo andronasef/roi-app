@@ -51,6 +51,7 @@ import { blessings, namesOfGod } from '../../db/schema';
 import { addCustomMemVerse } from '../../memorize/repository';
 import {
   buildIntercessionWidgetSnapshot,
+  buildIntercessionWidgetTimeline,
   buildWidgetSnapshots,
 } from '../snapshot';
 import {
@@ -502,5 +503,35 @@ describe('intercession widget selection', () => {
     );
     expect(b.prayers.at(-1)!.id).toBe(target);
     expect(b.remainingCount).toBe(6);
+  });
+
+  it('builds a 7-day iOS timeline that matches per-day snapshots', () => {
+    const db = openTestDb();
+    seed(db, 10, 1);
+    db.insert(prayerEvents)
+      .values({
+        id: 'ev1',
+        prayerId: 'p0',
+        prayedAt: nowMs,
+        localDate: todayKey,
+        note: null,
+        createdAt: nowMs,
+        updatedAt: nowMs,
+        deletedAt: null,
+      })
+      .run();
+    const tl = buildIntercessionWidgetTimeline(db, now);
+    expect(tl).toHaveLength(7);
+    expect(tl[0]!.date.getTime()).toBe(nowMs);
+    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    expect(tl[1]!.date.getTime()).toBe(nextMidnight.getTime());
+    for (const entry of tl) {
+      expect(entry.props).toEqual(buildIntercessionWidgetSnapshot(db, entry.date));
+      expect(entry.props.prayers.map((p) => p.id)).toContain('p0');
+    }
+    // prayed marks are today-only: p0 sinks today, future days count all 6 as unprayed
+    expect(tl[0]!.props.remainingCount).toBe(5);
+    expect(tl[1]!.props.remainingCount).toBe(6);
+    expect(tl[1]!.props.prayers[0]!.id).toBe('p0');
   });
 });

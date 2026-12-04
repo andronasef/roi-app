@@ -276,6 +276,32 @@ export function buildIntercessionWidgetSnapshot(
   };
 }
 
+export interface IntercessionWidgetTimelineEntry {
+  date: Date;
+  props: IntercessionWidgetSnapshot;
+}
+
+/**
+ * iOS widgets cannot read the DB, so pre-build one entry per day: the first is `now`, the rest
+ * are local midnights, so the random picks roll over without opening the app.
+ * ponytail: after `days` days without opening the app the widget holds the last day's picks;
+ * raise `days` if that matters.
+ */
+export function buildIntercessionWidgetTimeline(
+  db: SyncDatabase,
+  now = new Date(),
+  days = 7,
+): IntercessionWidgetTimelineEntry[] {
+  return Array.from({ length: days }, (_, i) => {
+    // Calendar arithmetic (not +24h) so a DST change does not drift midnight.
+    const date =
+      i === 0
+        ? now
+        : new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    return { date, props: buildIntercessionWidgetSnapshot(db, date) };
+  });
+}
+
 export function buildGratitudeWidgetSnapshot(
   db: SyncDatabase,
   now = new Date(),
