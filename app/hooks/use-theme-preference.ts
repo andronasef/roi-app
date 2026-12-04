@@ -25,6 +25,12 @@ export function useThemePreference() {
     setThemePreference(next);
     colorScheme.set(next);
     setThemeState(next);
+    void Promise.all([
+      import('@/features/db/client'),
+      import('@/features/widgets/update'),
+    ])
+      .then(([client, widgets]) => widgets.pushAllWidgets(client.db))
+      .catch(() => {});
   }, []);
 
   return { theme, setTheme } as const;

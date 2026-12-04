@@ -32,19 +32,38 @@ export function useAppearance() {
     return () => sub.remove();
   }, []);
 
+  const refreshWidgets = useCallback(() => {
+    void Promise.all([
+      import('@/features/db/client'),
+      import('@/features/widgets/update'),
+    ])
+      .then(([client, widgets]) => widgets.pushAllWidgets(client.db))
+      .catch(() => {});
+  }, []);
+
   const setPreset = useCallback(
-    (p: PresetId) => storage.set(STORAGE_KEYS.THEME_PRESET, p),
-    [],
+    (p: PresetId) => {
+      storage.set(STORAGE_KEYS.THEME_PRESET, p);
+      refreshWidgets();
+    },
+    [refreshWidgets],
   );
   const setAccent = useCallback(
-    (a: AccentId) => storage.set(STORAGE_KEYS.ACCENT, a),
-    [],
+    (a: AccentId) => {
+      storage.set(STORAGE_KEYS.ACCENT, a);
+      refreshWidgets();
+    },
+    [refreshWidgets],
   );
   /** Save an HSL triple as the custom accent and select it. */
-  const setCustomAccent = useCallback((triple: string) => {
-    storage.set(STORAGE_KEYS.ACCENT_CUSTOM, triple);
-    storage.set(STORAGE_KEYS.ACCENT, CUSTOM_ACCENT);
-  }, []);
+  const setCustomAccent = useCallback(
+    (triple: string) => {
+      storage.set(STORAGE_KEYS.ACCENT_CUSTOM, triple);
+      storage.set(STORAGE_KEYS.ACCENT, CUSTOM_ACCENT);
+      refreshWidgets();
+    },
+    [refreshWidgets],
+  );
 
   const vars = useMemo(
     () => appearanceVars(preset, accent, isDark, custom),
