@@ -15,6 +15,7 @@ import type { Clock, SyncDatabase } from '../../db/events';
 import * as schema from '../../db/schema';
 import {
   countedPrayers,
+  dailyPrayerPicks,
   dailyPrayerRank,
   filterPeople,
   filterPrayers,
@@ -425,5 +426,100 @@ describe('intercession people list and linking', () => {
     } finally {
       sqlite.close();
     }
+  });
+});
+
+describe('dailyPrayerPicks', () => {
+  const today = '2026-11-26';
+  const many = (n: number, extra: Partial<PrayerWithStats> = {}) =>
+    Array.from({ length: n }, (_, i) =>
+      makePrayer({ id: `u${String(i).padStart(2, '0')}`, body: `ب${i}`, createdAt: 1000 + i, ...extra }),
+    );
+  const ids = (l: readonly { id: string }[]) => l.map((p) => p.id);
+
+  it('picks 5 unpinned, stable across calls and input order', () => {
+    const list = many(20);
+    const a = dailyPrayerPicks(list, today);
+    expect(a).toHaveLength(5);
+    expect(ids(dailyPrayerPicks(list, today))).toEqual(ids(a));
+    expect(ids(dailyPrayerPicks([...list].reverse(), today))).toEqual(ids(a));
+  });
+
+  it('changes across days', () => {
+    const list = many(20);
+    const union = new Set<string>();
+    for (let d = 20; d < 27; d += 1) {
+      ids(dailyPrayerPicks(list, `2026-11-${d}`)).forEach((id) => union.add(id));
+    }
+    expect(union.size).toBeGreaterThan(5);
+  });
+
+  it('puts all pinned first (pinnedAt asc) then 5 unpinned picks', () => {
+    const unpinned = many(20);
+    const pinned = [
+      makePrayer({ id: 'p3', body: 'x', pinnedAt: 30 }),
+      makePrayer({ id: 'p1', body: 'x', pinnedAt: 10 }),
+      makePrayer({ id: 'p2', body: 'x', pinnedAt: 20 }),
+    ];
+    const res = dailyPrayerPicks([...unpinned, ...pinned], today);
+    expect(res).toHaveLength(8);
+    expect(ids(res).slice(0, 3)).toEqual(['p1', 'p2', 'p3']);
+    expect(ids(res).slice(3)).toEqual(ids(dailyPrayerPicks(unpinned, today)));
+  });
+
+  it('does not cap pins and returns all when fewer than 5 unpinned', () => {
+    const pinned = many(9, { pinnedAt: 5 }).map((p) => ({ ...p, id: `pin${p.id}` }));
+    expect(dailyPrayerPicks([...pinned, ...many(2)], today)).toHaveLength(11);
+    expect(dailyPrayerPicks([], today)).toEqual([]);
+    expect(dailyPrayerPicks(many(3), today)).toHaveLength(3);
+  });
+
+  it('never returns answered or deleted rows', () => {
+    const list = [
+      ...many(3),
+      makePrayer({ id: 'ans', body: 'x', answeredAt: 5 }),
+      makePrayer({ id: 'del', body: 'x', deletedAt: 5 }),
+      makePrayer({ id: 'pans', body: 'x', pinnedAt: 5, answeredAt: 5 }),
+      makePrayer({ id: 'pdel', body: 'x', pinnedAt: 5, deletedAt: 5 }),
+    ];
+    expect(ids(dailyPrayerPicks(list, today)).sort()).toEqual(['u00', 'u01', 'u02']);
+  });
+
+  it('ignores prayed state', () => {
+    const list = many(10);
+    const before = ids(dailyPrayerPicks(list, today));
+    const after = dailyPrayerPicks(
+      list.map((p) => (p.id === before[0] ? { ...p, lastPrayedLocalDate: today } : p)),
+      today,
+    );
+    expect(ids(after)).toEqual(before);
+  });
+
+  it('additions today only fill free slots', () => {
+    const todayMs = new Date(2026, 10, 26, 12).getTime();
+    const added = (id: string, off: number) =>
+      makePrayer({ id, body: 'x', createdAt: todayMs + off });
+
+    const older = many(6);
+    const base = ids(dailyPrayerPicks(older, today));
+    expect(ids(dailyPrayerPicks([...older, added('new', 0)], today))).toEqual(base);
+
+    const few = many(3);
+    const res = dailyPrayerPicks([...few, added('n1', 1), added('n2', 2), added('n3', 3)], today);
+    expect(ids(res).slice(3)).toEqual(['n1', 'n2']);
+    expect(res).toHaveLength(5);
+  });
+
+  it('pinning a pick keeps the other 4 and pulls in the next-ranked', () => {
+    const list = many(20);
+    const picks = ids(dailyPrayerPicks(list, today));
+    const pinnedPick = picks[0]!;
+    const res = dailyPrayerPicks(
+      list.map((p) => (p.id === pinnedPick ? { ...p, pinnedAt: 99 } : p)),
+      today,
+    );
+    expect(res[0]!.id).toBe(pinnedPick);
+    expect(res).toHaveLength(6);
+    expect(ids(res).slice(1, 5)).toEqual(picks.slice(1));
   });
 });

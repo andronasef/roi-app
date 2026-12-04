@@ -1,4 +1,4 @@
-import { matches, normalizeArabic } from '@roi/shared';
+import { localDateKey, matches, normalizeArabic } from '@roi/shared';
 
 import type { intercessionPeople, prayerEvents, prayers } from '../db/schema';
 
@@ -74,6 +74,54 @@ export function dailyPrayerRank(todayKey: string, prayerId: string): number {
     hash = Math.imul(hash, 16777619);
   }
   return hash >>> 0;
+}
+
+interface PickableRow {
+  id: string;
+  createdAt: number;
+  pinnedAt: number | null;
+  answeredAt: number | null;
+  deletedAt: number | null;
+}
+
+/**
+ * Daily widget / tile selection: every pinned active prayer first (pinnedAt asc, then id),
+ * then up to `randomCount` unpinned active prayers. Pure and deterministic per `todayKey`.
+ * Tell the two groups apart by `pinnedAt`.
+ *
+ * Stability rules (the picks must not move during the day):
+ * - Prayed state is ignored, so logging a prayer never changes the selection.
+ * - Prayers created before `todayKey` are ranked by `dailyPrayerRank`; prayers created on
+ *   or after it are appended by createdAt, so adding one only fills a free slot and never
+ *   bumps an existing pick.
+ * - Only pin/unpin (explicit user action), answering or deleting can change the picks.
+ */
+export function dailyPrayerPicks<T extends PickableRow>(
+  list: readonly T[],
+  todayKey: string,
+  randomCount = 5,
+): T[] {
+  const active = list.filter((p) => p.answeredAt === null && p.deletedAt === null);
+  const byId = (a: T, b: T) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+  const pinned = active
+    .filter((p) => p.pinnedAt !== null)
+    .sort((a, b) => a.pinnedAt! - b.pinnedAt! || byId(a, b));
+
+  const isOld = (p: T) => localDateKey(new Date(p.createdAt)) < todayKey;
+  const unpinned = active.filter((p) => p.pinnedAt === null);
+  const old = unpinned
+    .filter(isOld)
+    .sort(
+      (a, b) =>
+        dailyPrayerRank(todayKey, a.id) - dailyPrayerRank(todayKey, b.id) ||
+        byId(a, b),
+    );
+  const fresh = unpinned
+    .filter((p) => !isOld(p))
+    .sort((a, b) => a.createdAt - b.createdAt || byId(a, b));
+
+  return [...pinned, ...old.concat(fresh).slice(0, randomCount)];
 }
 
 function compareByMode(

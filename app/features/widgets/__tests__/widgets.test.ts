@@ -42,13 +42,17 @@ import * as schema from '../../db/schema';
 import {
   gratitudeId,
   gratitudeLines,
+  prayerEvents,
   prayers,
   settings,
   verseAssignments,
 } from '../../db/schema';
 import { blessings, namesOfGod } from '../../db/schema';
 import { addCustomMemVerse } from '../../memorize/repository';
-import { buildWidgetSnapshots } from '../snapshot';
+import {
+  buildIntercessionWidgetSnapshot,
+  buildWidgetSnapshots,
+} from '../snapshot';
 import {
   computeWidgetMetrics,
   hslToHex,
@@ -337,8 +341,8 @@ describe('buildWidgetSnapshots', () => {
     expect(snapshots.memorize.verses[0]?.ref).toBe('يوحنا ٣: ١٦');
 
     expect(snapshots.intercession.prayers).toHaveLength(5);
-    expect(snapshots.intercession.remainingCount).toBe(6);
-    expect(snapshots.intercession.remainingCountArabic).toBe('٦');
+    expect(snapshots.intercession.remainingCount).toBe(5);
+    expect(snapshots.intercession.remainingCountArabic).toBe('٥');
     expect(snapshots.intercession.prayers[0]?.personName).toMatch(/^شخص /);
 
     expect(snapshots.gratitude.writtenToday).toBe(true);
@@ -387,6 +391,7 @@ describe('widget theme, responsive metrics, and tap hint', () => {
     expect(medium.verseFontSize).toBeLessThan(large.verseFontSize);
     expect(small.maxLines).toBeLessThan(large.maxLines);
     expect(small.maxVisiblePrayers).toBeLessThanOrEqual(large.maxVisiblePrayers);
+    expect(computeWidgetMetrics({ width: 320, height: 480 }).maxVisiblePrayers).toBeGreaterThan(5);
   });
 
   it('tracks first-time tap hint state per widget', () => {
@@ -433,5 +438,69 @@ describe('Leyaana widget name of God and blessing', () => {
       period: 'blessing',
       ref: 'سلام — يوحنا ١٤: ٢٧',
     });
+  });
+});
+
+describe('intercession widget selection', () => {
+  const nowMs = Date.UTC(2026, 10, 26, 10, 0, 0);
+  const now = new Date(nowMs);
+  const todayKey = localDateKey(now);
+
+  function seed(db: SyncDatabase, unpinned: number, pinned: number) {
+    const row = (id: string, i: number, pinnedAt: number | null) => ({
+      id,
+      body: `صلاة ${id}`,
+      personName: `شخص ${id}`,
+      sinceLocalDate: todayKey,
+      pinnedAt,
+      answeredAt: null,
+      outcome: null,
+      createdAt: nowMs - 10 * 86_400_000 + i,
+      updatedAt: nowMs,
+      deletedAt: null,
+    });
+    for (let i = 0; i < unpinned; i += 1) {
+      db.insert(prayers).values(row(`u${i}`, i, null)).run();
+    }
+    for (let i = 0; i < pinned; i += 1) {
+      db.insert(prayers).values(row(`p${i}`, i, 100 + i)).run();
+    }
+  }
+
+  it('shows all pinned first then 5 unpinned, stable on repeat builds', () => {
+    const db = openTestDb();
+    seed(db, 8, 2);
+    const a = buildIntercessionWidgetSnapshot(db, now);
+    expect(a.prayers).toHaveLength(7);
+    expect(a.prayers.slice(0, 2).map((p) => p.id)).toEqual(['p0', 'p1']);
+    expect(a.remainingCount).toBe(7);
+    expect(buildIntercessionWidgetSnapshot(db, now).prayers.map((p) => p.id)).toEqual(
+      a.prayers.map((p) => p.id),
+    );
+  });
+
+  it('sinks a prayed pick without changing the set and drops the badge', () => {
+    const db = openTestDb();
+    seed(db, 8, 2);
+    const a = buildIntercessionWidgetSnapshot(db, now);
+    const target = a.prayers[2]!.id;
+    db.insert(prayerEvents)
+      .values({
+        id: 'ev1',
+        prayerId: target,
+        localDate: todayKey,
+        prayedAt: nowMs,
+        note: null,
+        createdAt: nowMs,
+        updatedAt: nowMs,
+        deletedAt: null,
+      })
+      .run();
+    const b = buildIntercessionWidgetSnapshot(db, now);
+    expect([...b.prayers.map((p) => p.id)].sort()).toEqual(
+      [...a.prayers.map((p) => p.id)].sort(),
+    );
+    expect(b.prayers.at(-1)!.id).toBe(target);
+    expect(b.remainingCount).toBe(6);
   });
 });

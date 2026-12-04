@@ -182,7 +182,7 @@ export function computeWidgetMetrics(widgetInfo?: {
   const rowHeight = prayerFontSize * 1.4 + prayerPaddingV * 2 + prayerGap;
   const maxVisiblePrayers = Math.max(
     1,
-    Math.min(5, Math.floor(prayerAvailHeight / rowHeight)),
+    Math.min(10, Math.floor(prayerAvailHeight / rowHeight)),
   );
 
   return {

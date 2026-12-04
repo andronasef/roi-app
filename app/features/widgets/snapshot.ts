@@ -14,6 +14,7 @@ import {
   verseAssignments,
 } from '../db/schema';
 import { getGratitudeLineByDate } from '../gratitude/repository';
+import { dailyPrayerPicks } from '../intercession/models';
 import { pickDailyBlessing, pickDailyNameOfGod } from '../leyaana/catalog';
 import { stripMarkdownForCopy } from '../leyaana/copy';
 import { listDueMemVerses, listMemVerses } from '../memorize/repository';
@@ -254,23 +255,18 @@ export function buildIntercessionWidgetSnapshot(
       .map((row) => row.prayerId),
   );
 
-  const pinned = activePrayers.filter((prayer) => prayer.pinnedAt !== null);
-  const counted = pinned.length > 0 ? pinned : activePrayers;
+  // Stable partition: unprayed picks first, prayed-today picks sink (selection itself never changes).
+  const picks = dailyPrayerPicks(activePrayers, todayKey);
+  const unprayed = picks.filter((prayer) => !prayedTodayIds.has(prayer.id));
+  const prayed = picks.filter((prayer) => prayedTodayIds.has(prayer.id));
 
-  const unprayedToday = counted.filter(
-    (prayer) => !prayedTodayIds.has(prayer.id),
-  );
-  const pool = unprayedToday.length > 0 ? unprayedToday : counted;
+  const selected = [...unprayed, ...prayed].map((prayer) => ({
+    id: prayer.id,
+    personName: prayer.personName?.trim() ?? '',
+    body: prayer.body,
+  }));
 
-  const selected = shuffleArray(pool)
-    .slice(0, 5)
-    .map((prayer) => ({
-      id: prayer.id,
-      personName: prayer.personName?.trim() ?? '',
-      body: prayer.body,
-    }));
-
-  const remainingCount = unprayedToday.length;
+  const remainingCount = unprayed.length;
 
   return {
     prayers: selected,
