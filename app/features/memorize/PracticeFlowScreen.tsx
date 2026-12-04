@@ -191,7 +191,7 @@ export function PracticeFlowScreen() {
   const [submittingRating, setSubmittingRating] = useState(false);
 
   // Reveal challenge state
-  const [revealPercent, setRevealPercent] = useState<RevealPercent>(25);
+  const [revealPercent, setRevealPercent] = useState<RevealPercent | null>(null);
   const [revealSeed, setRevealSeed] = useState(1);
   const [tappedRevealed, setTappedRevealed] = useState<Set<number>>(() => new Set());
 
@@ -211,6 +211,7 @@ export function PracticeFlowScreen() {
     setRevealed(false);
     setSingleVerseRated(false);
     setTappedRevealed(new Set());
+    setRevealPercent(null);
     setRevealSeed((prev) => prev + 1);
     setMatchedWordIndex(0);
     setTypingInput('');
@@ -277,7 +278,7 @@ export function PracticeFlowScreen() {
   const words = useMemo(() => tokenizeVerseWords(personalizedText), [personalizedText]);
 
   const hiddenIndices = useMemo(
-    () => buildRevealIndices(words.length, revealPercent, revealSeed),
+    () => buildRevealIndices(words.length, revealPercent ?? 0, revealSeed),
     [words.length, revealPercent, revealSeed],
   );
 
@@ -605,34 +606,40 @@ export function PracticeFlowScreen() {
 
       <View className="gap-3 rounded-2xl border border-border bg-card p-4">
         <Text className="text-sm font-bold text-accent">{currentVerse.ref}</Text>
-        <View className="flex-row flex-wrap items-center gap-x-2 gap-y-3">
-          {words.map((word, index) => {
-            const isHidden =
-              hiddenIndices.has(index) && !tappedRevealed.has(index);
-            if (!isHidden) {
-              return <Scripture key={`${index}-${word}`}>{word}</Scripture>;
-            }
-            const blankWidth = Math.max(44, Math.min(120, word.length * 11));
-            return (
-              <Pressable
-                key={`${index}-blank`}
-                onPress={() =>
-                  setTappedRevealed((prev) => {
-                    const next = new Set(prev);
-                    next.add(index);
-                    return next;
-                  })
-                }
-                accessibilityRole="button"
-                accessibilityLabel="إظهار الكلمة"
-                style={{ minWidth: blankWidth }}
-                className="min-h-[44px] items-center justify-center rounded-lg border-b-2 border-border bg-muted px-2"
-              >
-                <Text className="text-base text-muted-foreground">____</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {revealPercent === null ? (
+          <Text className="py-4 text-center text-base text-muted-foreground">
+            الآية هتظهر بعد اختيار نسبة الإخفاء
+          </Text>
+        ) : (
+          <View className="flex-row flex-wrap items-center gap-x-2 gap-y-3">
+            {words.map((word, index) => {
+              const isHidden =
+                hiddenIndices.has(index) && !tappedRevealed.has(index);
+              if (!isHidden) {
+                return <Scripture key={`${index}-${word}`}>{word}</Scripture>;
+              }
+              const blankWidth = Math.max(44, Math.min(120, word.length * 11));
+              return (
+                <Pressable
+                  key={`${index}-blank`}
+                  onPress={() =>
+                    setTappedRevealed((prev) => {
+                      const next = new Set(prev);
+                      next.add(index);
+                      return next;
+                    })
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel="إظهار الكلمة"
+                  style={{ minWidth: blankWidth }}
+                  className="min-h-[44px] items-center justify-center rounded-lg border-b-2 border-border bg-muted px-2"
+                >
+                  <Text className="text-base text-muted-foreground">____</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
       </View>
     </View>
   );
