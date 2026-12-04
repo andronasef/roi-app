@@ -106,6 +106,8 @@ export function MemorizeScreen() {
   const player = useMemorizePlayer();
   // Keyed on the recording id so a newer clip made in practice plays instead of resuming the old one.
   const [activeRecordingId, setActiveRecordingId] = useState<string | null>(null);
+  // `player` is a new object every render; only the callback is stable.
+  const { pause: pausePlayer } = player;
   const tourRefs = {
     'memorize-add': useRef<View>(null),
     'memorize-review': useRef<View>(null),
@@ -137,6 +139,20 @@ export function MemorizeScreen() {
     useCallback(() => {
       void reload();
     }, [reload]),
+  );
+
+  // The screen stays mounted under pushed screens, so stop card audio on blur/unmount.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        try {
+          pausePlayer();
+        } catch {
+          // On unmount the hook may already have released the native player, which stops audio by itself.
+        }
+      },
+      [pausePlayer],
+    ),
   );
 
   const existingLibraryVerseIds = useMemo(
@@ -189,6 +205,9 @@ export function MemorizeScreen() {
     if (!deleteTarget) {
       return;
     }
+    if (deleteTarget.recordings.some((r) => r.id === activeRecordingId)) {
+      pausePlayer();
+    }
     for (const rec of deleteTarget.recordings) {
       if (isSafeVoiceUri(rec.uri)) {
         deleteVoiceClip(rec.uri);
@@ -197,7 +216,7 @@ export function MemorizeScreen() {
     deleteMemVerse(db, deviceClock, deleteTarget.id);
     setDeleteTarget(null);
     await reload();
-  }, [deleteTarget, reload]);
+  }, [deleteTarget, reload, activeRecordingId, pausePlayer]);
 
   const handleCardPlayPress = async (rec: MemRecording) => {
     if (rec.id === activeRecordingId && player.isPlaying) {
