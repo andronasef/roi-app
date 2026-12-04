@@ -16,6 +16,7 @@ import Animated, {
   ReduceMotion,
 } from 'react-native-reanimated';
 import { SafeAreaView } from '@/components/SafeAreaView';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedCollapse } from '../../components/AnimatedCollapse';
 
@@ -217,6 +218,7 @@ export function HomeScreen() {
     }, [isEditing, stopEditing]),
   );
 
+  const insets = useSafeAreaInsets();
   const greetingText = profile.name.trim()
     ? `${uiCopy('homeGreetingPrefix', profile.gender)}${profile.name.trim()}`
     : uiCopy('homeGreetingNeutral', profile.gender);
@@ -401,7 +403,8 @@ export function HomeScreen() {
           entering={FadeInDown.duration(180).reduceMotion(ReduceMotion.System)}
           exiting={FadeOutDown.duration(160).reduceMotion(ReduceMotion.System)}
           pointerEvents="none"
-          className="absolute bottom-6 self-center rounded-full bg-primary px-6 py-3 shadow-md"
+          style={{ bottom: insets.bottom + 16 }}
+          className="absolute self-center rounded-full bg-primary px-6 py-3 shadow-md"
         >
           <Text className="text-sm font-bold text-primary-foreground">
             {ar.homeBackExitHint}

@@ -27,7 +27,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ZodError } from 'zod';
 
 import { BibleSearchButton } from '../../components/BibleSearchButton';
@@ -403,8 +403,9 @@ export function PersonalItemDialog({
       presentationStyle="fullScreen"
       onRequestClose={() => onOpenChange(false)}
     >
-      <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
-        <KeyboardAvoidingView className="flex-1" behavior="padding">
+      <SafeAreaProvider>
+        <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
+          <KeyboardAvoidingView className="flex-1" behavior="padding">
           <View className="flex-row items-center justify-between border-b border-border px-4 py-2">
             <Pressable
               onPress={() => onOpenChange(false)}
@@ -577,8 +578,9 @@ export function PersonalItemDialog({
               </Text>
             </View>
           ) : null}
-        </KeyboardAvoidingView>
-      </SafeAreaView>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   );
 }

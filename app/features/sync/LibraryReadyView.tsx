@@ -4,6 +4,7 @@ import { CheckCircle2 } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { SafeAreaView } from '@/components/SafeAreaView';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { DEV_TOOLS_ENABLED, ROUTES } from '@/constants/app';
@@ -54,10 +55,11 @@ export function LibraryReadyView() {
   ] as const;
 
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
-    >
+    <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-background">
+      <ScrollView
+        className="flex-1 bg-background"
+        contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
+      >
       <View className="w-full items-center px-6 py-8">
         <Text
           accessibilityRole="header"
@@ -156,6 +158,7 @@ export function LibraryReadyView() {
           </View>
         ) : null}
       </View>
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 }

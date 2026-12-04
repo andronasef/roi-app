@@ -6,7 +6,17 @@ import {
   TORTURE_FIXTURES,
 } from '@roi/shared';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+
+import { SafeAreaView } from '@/components/SafeAreaView';
 
 import {
   Dialog,
@@ -66,10 +76,16 @@ export default function TortureScreen() {
   const digitsSample = `${toArabicDigits(1234567890)} · ${formatArabicDate(new Date())}`;
 
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerClassName="px-5 py-10 gap-5"
-    >
+    <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-background">
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          className="flex-1 bg-background"
+          contentContainerClassName="px-5 py-6 gap-5"
+          keyboardShouldPersistTaps="handled"
+        >
       <Text
         accessibilityRole="header"
         className="text-center text-2xl font-bold text-foreground"
@@ -227,6 +243,8 @@ export default function TortureScreen() {
           })
         )}
       </View>
-    </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

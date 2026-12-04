@@ -280,7 +280,11 @@ export function PrayerFormDialog({
               />
             </View>
 
-            <ScrollView className="max-h-[280px]" contentContainerClassName="gap-2">
+            <ScrollView
+              className="max-h-[280px]"
+              contentContainerClassName="gap-2"
+              keyboardShouldPersistTaps="handled"
+            >
               {!personSearch.trim() ? (
                 <Pressable
                   onPress={() => {

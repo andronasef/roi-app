@@ -10,6 +10,7 @@ import { AppState, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import migrations from '@/drizzle/migrations';
+import { SafeAreaView } from '@/components/SafeAreaView';
 import { useAppearance } from '@/hooks/use-appearance';
 import { SCREEN_OPTIONS } from '@/constants/navigation';
 import { ERROR_CODES } from '@/constants/telemetry';
@@ -100,12 +101,15 @@ export default function RootLayout() {
 
   if (error) {
     return (
-      <View className="flex-1 items-center justify-center bg-background px-6">
+      <SafeAreaView
+        edges={['top', 'bottom']}
+        className="flex-1 items-center justify-center bg-background px-6"
+      >
         {statusBar}
         <Text className="text-center text-base text-foreground">
           {ar.migrationError}
         </Text>
-      </View>
+      </SafeAreaView>
     );
   }
 

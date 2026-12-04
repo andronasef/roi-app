@@ -116,14 +116,23 @@ function Text({
     /\bfont-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)\b/g,
     '',
   );
-  // On Android Fabric, Yoga rounds shrink-wrapped Text width to the pixel grid,
-  // which can be <1px narrower than StaticLayout needs and cause numberOfLines={1}
-  // button labels to break at spaces and drop the last word.
+  // Android root cause: a shrink-wrapped label (button, chip) is re-measured with
+  // AT_MOST = its own measured width after a dp<->px round trip, and RN's
+  // TextLayoutManager does floor(width) there, so 236.99998px -> 236 < 237 needed
+  // and StaticLayout wraps the last word onto a clipped second line. A trailing
+  // THIN SPACE adds >=1px to the measured (desired) width but hangs at line end,
+  // so the real glyphs always fit. Applies to every plain-text Text, no opt-in.
+  // numberOfLines={1} labels also get NBSPs so they can never break at spaces.
+  const plain =
+    typeof props.children === 'string' || typeof props.children === 'number'
+      ? String(props.children)
+      : Array.isArray(props.children) &&
+          props.children.every((c) => typeof c === 'string' || typeof c === 'number')
+        ? props.children.join('')
+        : null;
   const resolvedChildren =
-    Platform.OS === 'android' &&
-    props.numberOfLines === 1 &&
-    typeof props.children === 'string'
-      ? props.children.replace(/ /g, '\u00A0')
+    Platform.OS === 'android' && plain
+      ? (props.numberOfLines === 1 ? plain.replace(/ /g, '\u00A0') : plain) + '\u2009'
       : props.children;
   return (
     <Component

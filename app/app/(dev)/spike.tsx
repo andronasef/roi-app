@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 
+import { SafeAreaView } from '@/components/SafeAreaView';
 import { SPIKE_CHECK_TIMEOUT_MS } from '@/constants/spike';
 import { MIN_TOUCH } from '@/constants/theme';
 import {
@@ -136,10 +137,11 @@ export default function SpikeScreen() {
           : ar.spikeStatusPending;
 
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerClassName="px-5 py-10 gap-4"
-    >
+    <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-background">
+      <ScrollView
+        className="flex-1 bg-background"
+        contentContainerClassName="px-5 py-6 gap-4"
+      >
       {from === 'widget' ? (
         <View className="rounded-2xl border border-accent bg-card px-4 py-3">
           <Text className="text-center text-base font-bold text-foreground">
@@ -303,6 +305,7 @@ export default function SpikeScreen() {
           </Text>
         </View>
       </View>
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 }

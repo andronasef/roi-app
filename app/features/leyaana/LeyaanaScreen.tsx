@@ -26,6 +26,7 @@ import {
   useState,
 } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   FadeInDown,
   FadeOutDown,
@@ -178,6 +179,7 @@ export function useCopiedToast() {
 
 /** Calm non-blocking 2-second bottom pill toast ("اتنسخت"). */
 export function CopiedToast({ visible }: { visible: boolean }) {
+  const insets = useSafeAreaInsets();
   if (!visible) {
     return null;
   }
@@ -186,7 +188,8 @@ export function CopiedToast({ visible }: { visible: boolean }) {
       entering={FadeInDown.duration(180).reduceMotion(ReduceMotion.System)}
       exiting={FadeOutDown.duration(160).reduceMotion(ReduceMotion.System)}
       pointerEvents="none"
-      className="absolute bottom-6 self-center rounded-full bg-primary px-6 py-3 shadow-md"
+      style={{ bottom: insets.bottom + 16 }}
+      className="absolute self-center rounded-full bg-primary px-6 py-3 shadow-md"
     >
       <Text className="text-sm font-bold text-primary-foreground">
         {ar.copiedToast}

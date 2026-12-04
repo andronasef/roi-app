@@ -9,8 +9,10 @@ import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
  * The insets hook is right on the first render (expo-router seeds the provider
  * with initialWindowMetrics), so the padding is there from the start.
  *
- * Inside a <Modal>, keep the native SafeAreaView: it measures the modal's own
- * overlap with the system bars, which the window insets don't describe.
+ * Inside a <Modal>, keep the native SafeAreaView wrapped in a <SafeAreaProvider>
+ * (from react-native-safe-area-context): a Modal presents in its own native
+ * view hierarchy outside the root provider, so without a local SafeAreaProvider
+ * the native SafeAreaView receives zero insets on iOS Fabric.
  */
 export function SafeAreaView({
   edges = ['top', 'right', 'bottom', 'left'],

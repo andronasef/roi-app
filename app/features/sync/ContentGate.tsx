@@ -19,6 +19,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { SafeAreaView } from '../../components/SafeAreaView';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { DEV_TOOLS_ENABLED } from '../../constants/app';
@@ -326,7 +327,10 @@ export function ContentGate({ children }: { children: ReactNode }) {
 
   if (mode === 'offline_empty') {
     return (
-      <View className="flex-1 items-center justify-center bg-background px-6 py-8">
+      <SafeAreaView
+        edges={['top', 'bottom']}
+        className="flex-1 items-center justify-center bg-background px-6 py-8"
+      >
         <View className="w-full items-center gap-4 rounded-2xl border border-border bg-card p-6">
           <Icon as={WifiOff} size={32} className="text-accent" />
           <Text
@@ -352,7 +356,7 @@ export function ContentGate({ children }: { children: ReactNode }) {
             </Text>
           </Pressable>
         </View>
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -360,7 +364,10 @@ export function ContentGate({ children }: { children: ReactNode }) {
   const stageStep = CONTENT_STAGES.indexOf(activeStage) + 1;
 
   return (
-    <View className="flex-1 items-center justify-center bg-background px-6 py-8">
+    <SafeAreaView
+      edges={['top', 'bottom']}
+      className="flex-1 items-center justify-center bg-background px-6 py-8"
+    >
       <View className="w-full items-center gap-4 rounded-2xl border border-border bg-card p-6">
         <Text
           accessibilityRole="header"
@@ -428,6 +435,6 @@ export function ContentGate({ children }: { children: ReactNode }) {
           </>
         ) : null}
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
