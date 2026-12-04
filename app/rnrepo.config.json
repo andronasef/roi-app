@@ -1,0 +1,3 @@
+{
+  "denyList": { "ios": ["react-native-svg"] }
+}

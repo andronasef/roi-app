@@ -1,4 +1,4 @@
-const { withAppBuildGradle, withGradleProperties } = require('expo/config-plugins');
+const { withAppBuildGradle, withGradleProperties, withStringsXml } = require('expo/config-plugins');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -98,7 +98,42 @@ function withGradleHeap(config) {
   });
 }
 
+// ponytail: build types, not product flavors — debug installs as ".dev" next to release,
+// so no prebuild/env switch is needed to have both on one device (same as mydash).
+// Ceiling: "dev" == debug. A signed *release* dev build would need real flavors.
+function withAndroidDevVariant(config) {
+  const releaseName = config.name || 'روعي';
+  const devName = `${releaseName} Dev`;
+
+  // resValue owns app_name, so the generated strings.xml must not also define it.
+  config = withStringsXml(config, (c) => {
+    const strings = c.modResults.resources.string;
+    if (Array.isArray(strings)) {
+      c.modResults.resources.string = strings.filter((item) => item.$?.name !== 'app_name');
+    }
+    return c;
+  });
+
+  return withAppBuildGradle(config, (c) => {
+    let gradle = c.modResults.contents;
+    if (gradle.includes('applicationIdSuffix ".dev"')) return c;
+
+    gradle = gradle.replace(
+      /(buildTypes\s*\{[\s\S]*?debug\s*\{)/,
+      `$1\n            applicationIdSuffix ".dev"\n            resValue "string", "app_name", "${devName}"`,
+    );
+    gradle = gradle.replace(
+      /(buildTypes\s*\{[\s\S]*?release\s*\{)/,
+      `$1\n            resValue "string", "app_name", "${releaseName}"`,
+    );
+
+    c.modResults.contents = gradle;
+    return c;
+  });
+}
+
 module.exports = ({ config }) => {
+  config = withAndroidDevVariant(config);
   config = withGradleHeap(config);
   if (fs.existsSync(SIGNING_ENV_PATH) && fs.existsSync(KEYSTORE_PATH)) {
     config = withAndroidReleaseSigning(config);

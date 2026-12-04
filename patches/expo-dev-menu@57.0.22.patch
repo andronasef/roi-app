@@ -1,0 +1,15 @@
+diff --git a/ios/FAB/DevMenuFABView.swift b/ios/FAB/DevMenuFABView.swift
+index d9b523c510a6396ed41a27a5dba4c20f0a3e5b72..c8fc94fc05d3a7388f62bcf8af5a241ea6089738 100644
+--- a/ios/FAB/DevMenuFABView.swift
++++ b/ios/FAB/DevMenuFABView.swift
+@@ -185,6 +185,10 @@ struct DevMenuFABView: View {
+         .animation(didPosition ? (isDragging ? dragSpring : FABConstants.snapAnimation) : nil, value: position)
+     }
+     .ignoresSafeArea()
++    // Ro'i patch: the window hit-tests `fabFrame` in unmirrored UIKit coords, but under
++    // forced RTL SwiftUI mirrors `.position`, so the visible pill and its touch area end up on
++    // opposite sides and the invisible one eats taps (e.g. the header back button). Pin LTR.
++    .environment(\.layoutDirection, .leftToRight)
+   }
+ 
+   private func dragGesture(bounds: CGSize, safeArea: EdgeInsets) -> some Gesture {
