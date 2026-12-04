@@ -19,7 +19,9 @@ files_modified:
   - app/features/settings/SettingsScreen.tsx
   - app/features/settings/support.ts
   - app/features/settings/__tests__/settings.test.ts
+  - app/features/profile/ui-copy.ts
   - app/locales/ar.json
+  - app/app.json
 autonomous: true
 must_haves:
   truths:
@@ -30,7 +32,8 @@ must_haves:
     - "All three channels send the same owner-written message with the sharer's own store link (App Store on iOS, Play Store on Android via resolvePlatformStoreUrl)"
     - "If the user backs out of the OS share sheet the card comes back open; on a successful share the state is marked completed and a short thank-you shows"
     - "The Settings share row opens the same card in manual mode at any time: no counter reads or writes, no بعدين/لا شكراً, only a successful share changes persisted state (completed)"
-    - "All copy is the owner's final text, neutral, in ar.json; nothing is a placeholder"
+    - "All copy is the owner's final text, nothing is a placeholder: the title, body, three button labels and the thank-you have male and female versions in ui-copy.ts (read through the profile gender like other gendered copy); the shared message and the بعدين / لا شكراً / open-failed strings are neutral in ar.json"
+    - "The iOS store link is the App Store URL https://apps.apple.com/app/id6839772282, set as ios.appStoreUrl in app.json so StoreReview.storeUrl() and resolvePlatformStoreUrl return it; Android keeps the Play Store URL"
     - "Analytics are four generic allowlisted events with no payload (shown, shared, later, no_thanks); the shared message and the prompt state contain no personal data"
     - "A dev-only route (deep link roi://share-prompt) force-shows the card, arms the real host for the next Home visit, and resets prompt state"
   artifacts:
@@ -67,18 +70,24 @@ Output: a `features/share-prompt` module (rule, state, share builders, card, hos
 
 The card (auto mode), top to bottom: title, body, three buttons, بعدين, لا شكراً. Manual mode (Settings): title, body, three buttons.
 
-Copy is FINAL, written by the owner, neutral, used verbatim. Ten keys in `app/locales/ar.json`:
-- shareTitle: «متوقفش البركة عندك»
-- shareBody: «زي ما التطبيق ده كان سبب بركة كبيرة ليك، عاوزينك كمان تبارك غيرك إنه يعرفه هو كمان. فبنطلب منك إنك تشاركه مع اللي حواليك بالطريقة اللي تحبها.»
-- shareStoryCta: «شاركه ستوري واتساب»
-- shareSocialCta: «شاركه على السوشيال ميديا»
-- shareMessageCta: «شاركه في رسالة لأصحابك»
-- shareText (the message, same for all three channels; four lines joined by a newline, `{storeLink}` is a token replaced at runtime): «ده أبلكيشن حبيت أشاركك بيه.» / «ده أبلكيشن روعي، فكرته إنه كل يوم بيديك آيات باسمك.» / «فيه تقدر تحفظ آيات أو تكتب أسماء ناس تصلّيلهم.» / «أشجعك تحمّله: {storeLink}»
+Copy is FINAL, written by the owner, used verbatim. Ten keys in two places.
+
+Gendered, in `app/features/profile/ui-copy.ts` (`UI_COPY`, read with `uiCopy(key, profile.gender)` and `useProfile()` exactly like `appLockBody` in `AppLockGate.tsx`), six keys, male / female:
+- shareTitle: «متوقفش البركة عندك» / «متوقفيش البركة عندك»
+- shareBody: «زي ما التطبيق ده كان سبب بركة كبيرة ليك، عاوزينك كمان تبارك غيرك إنه يعرفه هو كمان. فبنطلب منك إنك تشاركه مع اللي حواليك بالطريقة اللي تحبها.» / «زي ما التطبيق ده كان سبب بركة كبيرة ليكي، عاوزينك كمان تباركي غيرك إنه يعرفه هو كمان. فبنطلب منك إنك تشاركيه مع اللي حواليكي بالطريقة اللي تحبيها.»
+- shareStoryCta: «شاركه ستوري واتساب» / «شاركيه ستوري واتساب»
+- shareSocialCta: «شاركه على السوشيال ميديا» / «شاركيه على السوشيال ميديا»
+- shareMessageCta: «شاركه في رسالة لأصحابك» / «شاركيه في رسالة لأصحابك»
+- shareThanks: «شكراً إنك شاركته 🤍» / «شكراً إنك شاركتيه 🤍» (female form written by the planner)
+
+Neutral, in `app/locales/ar.json`, four keys:
+- shareText (the message, same for all three channels, first-person so it stays neutral; four lines joined by a newline, `{storeLink}` is a token replaced at runtime): «ده أبلكيشن حبيت أشاركك بيه.» / «ده أبلكيشن روعي، فكرته إنه كل يوم بيديك آيات باسمك.» / «فيه تقدر تحفظ آيات أو تكتب أسماء ناس تصلّيلهم.» / «أشجعك تحمّله: {storeLink}»
 - shareLaterCta: «بعدين»
 - shareNoThanksCta: «لا شكراً»
-- shareThanks: «شكراً إنك شاركته 🤍»
 - shareOpenFailed: «مقدرناش نفتح التطبيق ده»
-The last four were written by the planner as short Egyptian Arabic at the coordinator's request (the owner may still tweak them). Existing keys reused unchanged: `settingsShareCta` (Settings row label), `close`. No gendered ui-copy keys: the owner's text is neutral, so `ui-copy.ts` is not touched.
+The last three and the female thank-you were written by the planner as short Egyptian Arabic at the coordinator's request (the owner may still tweak them). Existing keys reused unchanged: `settingsShareCta` (Settings row label), `close`.
+
+Store link: `ios.appStoreUrl` = "https://apps.apple.com/app/id6839772282" is added to `app/app.json` (App Store id 6839772282, taken from App Store Connect), so iOS shares the App Store URL and Android keeps the Play Store URL.
 
 Call-site audit (done at planning time):
 - `app/features/settings/SettingsScreen.tsx` (the OS share call in `runSupportAction`, "شارك التطبيق" row) is the ONLY app-share call site. Task 3 replaces it.
@@ -105,7 +114,7 @@ No new dependency and no native change. Not a new tool or widget, so no Homepage
 @app/services/storage.ts
 @app/constants/telemetry.ts
 
-Git hygiene. These files have unrelated uncommitted edits from other work: `app/app/_layout.tsx` (a SafeAreaView import and the migration-error screen), `app/features/home/HomeScreen.tsx`, `app/components/SafeAreaView.tsx`, `app/components/ui/text.tsx`, root `package.json`, `app/app.json`, `app/app.config.js`. This plan edits `_layout.tsx` but must NOT touch the others. Stage only your own hunks of `_layout.tsx` (`git add -p`); never `git add -A`. Do not edit HomeScreen.tsx: the dev route is reached by the deep link `roi://share-prompt` (the `(dev)` group does not appear in the URL).
+Git hygiene. The earlier uncommitted work is now committed (HEAD 994f9b0), so `app/app/_layout.tsx`, `app/app.json` and the rest start clean. Stage only your own files; never `git add -A`. Do not edit `app/features/home/HomeScreen.tsx`, `app/components/SafeAreaView.tsx`, `app/components/ui/text.tsx`, root `package.json` or `app/app.config.js`: the dev route is reached by the deep link `roi://share-prompt` (the `(dev)` group does not appear in the URL).
 
 Sibling 261204-qig (What's new) already lists 261204-qie in its `depends_on`, so it runs after this plan; it also edits `SettingsScreen.tsx` and `storage.ts`, so keep your changes small and additive there. qig needs NO change from this plan: What's new is a pushed route at `/whats-new` (`app/app/whats-new.tsx`, pushed on Home focus), and the share host, mounted at the root, observes the pathname itself (see Task 1).
 
@@ -122,34 +131,36 @@ Facts established during planning that the tasks rely on:
   - Story button: OS share sheet with the message. It is the closest no-dependency route to a WhatsApp Status (the user taps WhatsApp then «حالتي»). A direct `whatsapp://` open is NOT used: it cannot reach Status and would make this button identical to the message button. Leave a `ponytail:` comment at this call naming the ceiling: no public Status deep link; a real Status/Stories composer needs a native dependency (`react-native-share` plus a Facebook App ID), add only if the owner approves it.
   - Social button: OS share sheet with the same message; on iOS also pass the store link as the `url` item so Facebook (which drops prefilled text and keeps only the link) gets it. On Android this is the same call as the story button.
   - Message button: `https://wa.me/?text=` (WhatsApp's documented click-to-chat link without a number, shows the contact picker). https, so it passes the https-only `openSupportUrl` guard. Different from the social sheet, so no duplicate.
-- Store link: `resolvePlatformStoreUrl(platform)` in `support.ts` (prefers `StoreReview.storeUrl()`; on Android falls back to `android.playStoreUrl` in `app.json`; on iOS falls back to `SUPPORT_URLS.rate`, which is `https://promote.increasinglabs.com/l/roi` unless `EXPO_PUBLIC_RATE_URL` is set). `app.json` has no `ios.appStoreUrl` today (only `android.playStoreUrl`), so iOS currently shares that promote link, not an apps.apple.com URL. Do not edit `app.json` here.
+- Store link: `resolvePlatformStoreUrl(platform)` in `support.ts` prefers `StoreReview.storeUrl()`, which expo-store-review reads from `expo.ios.appStoreUrl` / `expo.android.playStoreUrl` in the app config (`app.config.js` receives `app.json` as `config` and returns it, so the new key reaches `Constants.expoConfig`; it is JS-only config, no native rebuild). Its Android fallback reads `android.playStoreUrl` from `app.json` directly; its iOS fallback is `SUPPORT_URLS.rate`. Mirror the Android pattern for iOS (read `ios.appStoreUrl` from `app.json` before the rate fallback) so the link is correct and unit-testable even when `storeUrl()` returns null. Existing settings tests do not depend on the iOS fallback (the iOS store-url test uses a fake adapter that returns its own URL).
 
 Open items for the owner (none block execution; the default is what the plan builds):
 1. Story and social are the same OS sheet on Android; on iOS they differ only by the extra `url` item. Truly separate WhatsApp-Status and Facebook-Stories composers need `react-native-share` plus a Facebook App ID (native dependency and prebuild). Default: no dependency.
-2. iOS store link: confirm `promote.increasinglabs.com/l/roi` redirects iOS to the App Store, or set `ios.appStoreUrl` / `EXPO_PUBLIC_RATE_URL`. Android is the Play Store URL.
-3. Android cannot tell "shared" from "backed out of the sheet", so there a sheet close counts as shared (iOS is exact); the wa.me message channel is optimistic on both platforms (opening WhatsApp counts as done).
-4. Body text and the button imperatives are male-addressed (ليك، عاوزينك، منك). The owner chose neutral copy; a female variant would need gendered `ui-copy.ts` keys.
-5. Facebook may still show only the link, not the prefilled text; that is Facebook's own policy.
+2. Android cannot tell "shared" from "backed out of the sheet", so there a sheet close counts as shared (iOS is exact); the wa.me message channel is optimistic on both platforms (opening WhatsApp counts as done).
+3. Facebook may still show only the link, not the prefilled text; that is Facebook's own policy.
+4. The shared message is first-person and addressed to a friend whose gender is unknown, so it stays one neutral text (it uses masculine forms like «تقدر», «أشجعك تحمّله»); a gendered recipient variant is not possible.
 </context>
 
 <tasks>
 
 <task type="tracer" tdd="true">
   <name>Task 1: Auto path end to end with the story channel (counter, rule, host at root, card, share sheet)</name>
-  <files>app/features/share-prompt/rule.ts, app/features/share-prompt/state.ts, app/features/share-prompt/share.ts, app/features/share-prompt/SharePromptCard.tsx, app/features/share-prompt/SharePromptHost.tsx, app/features/share-prompt/__tests__/share-prompt.test.ts, app/app/_layout.tsx, app/features/security/AppLockGate.tsx, app/services/storage.ts, app/constants/telemetry.ts, app/locales/ar.json</files>
-  <read_first>app/components/ui/dialog.tsx, app/features/sync/RestorePreviewDialog.tsx (Dialog usage and button styling), app/features/security/AppLockGate.tsx, app/app/_layout.tsx, app/services/storage.ts (follow the getReminderPromptDismissed getter/setter pattern), app/constants/telemetry.ts, app/features/db/schema.ts, app/features/settings/support.ts (resolvePlatformStoreUrl), app/features/profile/__tests__/profile.test.ts (in-memory DB helper), app/features/settings/__tests__/settings.test.ts and app/features/notifications/__tests__/scheduler.test.ts (vi.mock patterns), app/features/memorize/PracticeFlowScreen.tsx (how track() is imported and called), app/constants/theme.ts (MIN_TOUCH)</read_first>
+  <files>app/features/share-prompt/rule.ts, app/features/share-prompt/state.ts, app/features/share-prompt/share.ts, app/features/share-prompt/SharePromptCard.tsx, app/features/share-prompt/SharePromptHost.tsx, app/features/share-prompt/__tests__/share-prompt.test.ts, app/app/_layout.tsx, app/features/security/AppLockGate.tsx, app/services/storage.ts, app/constants/telemetry.ts, app/features/profile/ui-copy.ts, app/locales/ar.json, app/app.json, app/features/settings/support.ts</files>
+  <read_first>app/features/profile/ui-copy.ts (UI_COPY shape, uiCopy), app/features/profile/context.tsx (useProfile), app/app.json (ios block), app/components/ui/dialog.tsx, app/features/sync/RestorePreviewDialog.tsx (Dialog usage and button styling), app/features/security/AppLockGate.tsx, app/app/_layout.tsx, app/services/storage.ts (follow the getReminderPromptDismissed getter/setter pattern), app/constants/telemetry.ts, app/features/db/schema.ts, app/features/settings/support.ts (resolvePlatformStoreUrl), app/features/profile/__tests__/profile.test.ts (in-memory DB helper), app/features/settings/__tests__/settings.test.ts and app/features/notifications/__tests__/scheduler.test.ts (vi.mock patterns), app/features/memorize/PracticeFlowScreen.tsx (how track() is imported and called), app/constants/theme.ts (MIN_TOUCH)</read_first>
   <behavior>
     - shouldSharePromptFor, input {actions, state {completed, noThanks, later, lastShownAt}, session {promptedThisSession, storeReviewThisSession, whatsNewThisSession}}: false when completed; false when noThanks; false when actions < SHARE_PROMPT_FIRST_AFTER (15); false when any of the three session flags is true; true at actions == 15 with lastShownAt 0 and clean flags
     - after a show with later=true at lastShownAt=L: false at L+9, true at L+10 (SHARE_PROMPT_LATER_AFTER = 10); with later=false: false at L+29, true at L+30 (SHARE_PROMPT_CLOSED_AFTER = 30)
     - isWhatsNewPath('/whats-new') is true; isWhatsNewPath('/') and isWhatsNewPath('/settings') are false
     - countMeaningfulActions(db) on a migrated in-memory DB equals live prayer events + review events + gratitude lines, and ignores rows whose deletedAt is set
     - buildShareText(link) equals ar.shareText with the {storeLink} token replaced by link, contains link exactly once and no leftover brace; buildStoryShare(link) returns {message: that text} on every platform
-    - getStoreLink('android', fakeAdapter whose storeUrl returns null) contains the Android package id (the Play Store URL); getStoreLink('ios', fake adapter returning null) equals the SUPPORT_URLS.rate fallback; when the adapter returns an App Store URL, that URL wins
+    - getStoreLink('android', fakeAdapter whose storeUrl returns null) contains the Android package id (the Play Store URL); getStoreLink('ios', fake adapter returning null) equals https://apps.apple.com/app/id6839772282 (from app.json ios.appStoreUrl, not the rate-link fallback); when the adapter returns its own URL, that URL wins; an unknown OS falls back to SUPPORT_URLS.rate
+    - for each of shareTitle, shareBody, shareStoryCta, shareSocialCta, shareMessageCta, shareThanks: UI_COPY has the key, uiCopy(key, 'male') and uiCopy(key, 'female') are both non-empty and different from each other; ar.json holds shareText, shareLaterCta, shareNoThanksCta, shareOpenFailed
   </behavior>
   <action>
 Start with the failing tests above in the new `share-prompt.test.ts` (migrated in-memory DB helper copied from the profile test; `vi.mock` for `react-native` with Platform and Share, for `expo-linking` and `expo-store-review` as in the settings test, and for `../../../services/storage` with in-memory getters/setters for the prompt state). Then implement. This is the tracer: one real path from counter to the OS share sheet, production quality, nothing stubbed that would need an architectural change later.
 
-Copy: add the ten ar.json keys from the objective with the owner's text verbatim, including the `{storeLink}` token and the newlines inside shareText. Do not reword, add punctuation, or add a hint line under the buttons. Keep `settingsShareCta` untouched; do not touch ui-copy.ts.
+Copy: add the six gendered keys to `UI_COPY` in `ui-copy.ts` (male and female objects, same style as the neighbouring entries) and the four neutral keys to `ar.json`, all with the owner's text verbatim from the objective, including the `{storeLink}` token and the newlines inside shareText. Do not reword, add punctuation, or add a hint line under the buttons. Keep `settingsShareCta` untouched.
+
+Store link config: add `"appStoreUrl": "https://apps.apple.com/app/id6839772282"` to the `ios` block of `app/app.json` (one line; JS-only config, no native change, no `app.config.js` edit). In `support.ts`, mirror the Android branch of `resolvePlatformStoreUrl` for iOS: after the `storeReview.storeUrl()` check, return `appConfig.expo.ios.appStoreUrl`, falling back to `fallbackRateUrl` only when it is empty. The existing settings tests do not rely on the old iOS fallback.
 
 `rule.ts` (leaf module, no react-native, no MMKV, no drizzle, so `support.ts` can import it safely): constants SHARE_PROMPT_FIRST_AFTER = 15, SHARE_PROMPT_LATER_AFTER = 10, SHARE_PROMPT_CLOSED_AFTER = 30, SHARE_PROMPT_HOST_DELAY_MS = 1200, SHARE_PROMPT_SHEET_DELAY_MS = 200, SHARE_PROMPT_THANKS_MS = 1800; WHATS_NEW_PATHNAME = '/whats-new' with the pure `isWhatsNewPath(pathname)`; the pure `shouldSharePromptFor` with the behavior above, porting Soundboard's logic and adding the three session guards; module-level session flags (reset on every cold start, which is exactly one app session) with `markPromptedThisSession`, `markStoreReviewPrompted`, `markWhatsNewShown` and read accessors.
 
@@ -159,13 +170,13 @@ Copy: add the ten ar.json keys from the objective with the owner's text verbatim
 
 `share.ts`: `getStoreLink(os = Platform.OS, storeReview?)` mapping the OS to 'ios' | 'android' | 'other' and delegating to the existing `resolvePlatformStoreUrl` (reuse it, do not re-implement store URLs); `buildShareText(storeLink)` replacing the token in `ar.shareText`; `buildStoryShare(storeLink)`; `runShare('story')` which calls React Native's `Share` API with the story payload and maps the result to 'shared' | 'dismissed' | 'failed' (iOS dismissedAction is 'dismissed'; everything else 'shared'; a thrown error is 'failed'). Put the `ponytail:` comment from the context on the story call. No profile, DB or other user input reaches any builder.
 
-`SharePromptCard.tsx`: props `open`, `onOpenChange`, `mode: 'auto' | 'manual'`, `onShared`. Built on `components/ui/dialog` (it already handles safe-area insets and keyboard; do not hand-roll an RN Modal, per AGENTS.md rules 4 and 6). Local phase state `note | sharing | thanks`; the Dialog's open prop is `open && phase !== 'sharing'`. Layout: DialogTitle `ar.shareTitle` (`pe-6 text-start` so it clears the X), DialogDescription `ar.shareBody` (`text-start`), then DialogFooter with `className="flex-col"` (the default column-reverse would flip the order) holding the story button (primary, min height MIN_TOUCH, accessibilityRole button, label `ar.shareStoryCta`). No image, no name, no signature. Story press: set phase `sharing`, wait SHARE_PROMPT_SHEET_DELAY_MS for the exit animation, call `runShare('story')`, then: 'shared' calls `onShared()` and `onOpenChange(false)`; 'dismissed' sets phase back to `note` so the card reappears; 'failed' returns to `note` with a small inline `ar.shareOpenFailed` notice. Never auto-close on error. Task 2 adds the other two buttons, the later/no-thanks row and the thank-you phase.
+`SharePromptCard.tsx`: props `open`, `onOpenChange`, `mode: 'auto' | 'manual'`, `onShared`. Built on `components/ui/dialog` (it already handles safe-area insets and keyboard; do not hand-roll an RN Modal, per AGENTS.md rules 4 and 6). Local phase state `note | sharing | thanks`; the Dialog's open prop is `open && phase !== 'sharing'`. The card reads the user's gender with `useProfile()` (it renders inside `ProfileProvider`; the AppLockGate slot, the Settings overlay and the dev screen all do) and resolves every gendered string with `uiCopy(key, profile.gender)`. Layout: DialogTitle `uiCopy('shareTitle', gender)` (`pe-6 text-start` so it clears the X), DialogDescription `uiCopy('shareBody', gender)` (`text-start`), then DialogFooter with `className="flex-col"` (the default column-reverse would flip the order) holding the story button (primary, min height MIN_TOUCH, accessibilityRole button, label `uiCopy('shareStoryCta', gender)`). No image, no name, no signature. Story press: set phase `sharing`, wait SHARE_PROMPT_SHEET_DELAY_MS for the exit animation, call `runShare('story')`, then: 'shared' calls `onShared()` and `onOpenChange(false)`; 'dismissed' sets phase back to `note` so the card reappears; 'failed' returns to `note` with a small inline `ar.shareOpenFailed` notice. Never auto-close on error. Task 2 adds the other two buttons, the later/no-thanks row and the thank-you phase.
 
 `SharePromptHost.tsx` (renders the card in auto mode, owns the decision): `usePathname()`; an effect that calls `markWhatsNewShown()` whenever `isWhatsNewPath(pathname)` is true (the host sits at the root, so it sees the What's new route without any change to its screen); when the pathname equals `ROUTES.home`, after SHARE_PROMPT_HOST_DELAY_MS evaluate once (cancel the timer on pathname change or unmount, so quickly leaving Home, including into What's new, never pops the card elsewhere): require `AppState.currentState === 'active'` and `getOnboardingCompleted()`, then `shouldSharePromptFor({actions: await countMeaningfulActions(db), state: readPromptState(), session})`. On true: `markPromptedThisSession()`, `recordShown(actions)`, `track('share_prompt_shown')`, open the card. A false decision does not set the session flag, so a later Home visit in the same session (after more actions) re-evaluates. `onShared` calls `recordCompleted()`.
 
 `AppLockGate.tsx`: add one optional prop that is rendered only while the app is not locked. The lock screen is a plain absolute View and an iOS FullWindowOverlay Dialog would draw above it, so the host must not be mounted while locked. No other change to the gate.
 
-`_layout.tsx`: pass `SharePromptHost` through that prop on the existing `AppLockGate`. One line plus an import; keep the pre-existing uncommitted hunks out of your commit (see Git hygiene).
+`_layout.tsx`: pass `SharePromptHost` through that prop on the existing `AppLockGate`. One line plus an import.
 
 `constants/telemetry.ts`: add share_prompt_shown, share_prompt_shared, share_prompt_later, share_prompt_no_thanks to ALLOWED_EVENTS. Task 1 emits only `shown`; Task 2 emits the others. Events carry no payload, no counts, no text.
 
@@ -176,12 +187,14 @@ Do not add the social or message channel, بعدين, لا شكراً, or the th
   </verify>
   <acceptance_criteria>
     - Share-prompt tests and the app type check pass
-    - `grep -c "متوقفش البركة عندك" app/locales/ar.json` [HEAD=0 EXPECT==1]
+    - `grep -c "متوقفش البركة عندك" app/features/profile/ui-copy.ts` [HEAD=0 EXPECT==1]
+    - `grep -c "متوقفيش البركة عندك" app/features/profile/ui-copy.ts` [HEAD=0 EXPECT==1]
     - `grep -c "storeLink" app/locales/ar.json` [HEAD=0 EXPECT==1]
+    - `grep -c "apps.apple.com/app/id6839772282" app/app.json` [HEAD=0 EXPECT==1]
     - `grep -rn "SharePromptHost" app/app/_layout.tsx | wc -l` [HEAD=0 EXPECT>=2]
-    - `git diff --stat -- app/features/home app/components package.json app/app.json` shows nothing from this task
+    - `git diff --stat -- app/features/home app/components package.json app/app.config.js` shows nothing from this task
   </acceptance_criteria>
-  <done>With 15 live prayer/review/gratitude rows, opening Home shows the card once; the story button hides the card, opens the OS share sheet with the owner's message and the platform store link, and a backed-out sheet (iOS) brings the card back; a successful share marks completed and closes. Opening What's new, requesting a store review, or being locked suppresses the auto prompt for the session.</done>
+  <done>With 15 live prayer/review/gratitude rows, opening Home shows the card once in the user's gender; the story button hides the card, opens the OS share sheet with the owner's message and the platform store link (App Store URL on iOS), and a backed-out sheet (iOS) brings the card back; a successful share marks completed and closes. Opening What's new, requesting a store review, or being locked suppresses the auto prompt for the session.</done>
 </task>
 
 <task type="auto" tdd="true">
@@ -200,7 +213,7 @@ Write the failing tests above first, then implement.
 
 `share.ts`: add `buildSocialShare(os, storeLink)` and `buildWhatsAppShareUrl(storeLink)` (`https://wa.me/?text=` plus `encodeURIComponent` of the share text). Use https, not the `whatsapp:` scheme: `openSupportUrl` rejects non-https and a custom scheme would need native query declarations. Extend `runShare` with 'social' (OS share sheet with the social payload, same result mapping as story) and 'message' (open the wa.me URL through `openSupportUrl`; return 'shared' when it opens, optimistic because there is no way to observe a sent message; 'failed' when it does not). The store link comes from `getStoreLink()` inside `runShare`. No user input reaches any builder.
 
-`SharePromptCard.tsx`: under the story button add the social button (secondary, bordered, min height MIN_TOUCH, accessibilityRole button, label `ar.shareSocialCta`) and the message button (same style, label `ar.shareMessageCta`), all three using the same hide-then-run flow. In auto mode add a final footer row with two quiet text buttons: `ar.shareLaterCta` and `ar.shareNoThanksCta`. In manual mode render neither (the Settings row must not be able to silently switch the auto prompt off). Add the `thanks` phase: DialogTitle `ar.shareThanks`, no description, shown for SHARE_PROMPT_THANKS_MS and then closed automatically (the X also closes it). After a 'shared' result the card moves to `thanks` instead of closing immediately, and `onShared` fires once on that transition. X, backdrop and Android back count as a close, not as a share.
+`SharePromptCard.tsx`: under the story button add the social button (secondary, bordered, min height MIN_TOUCH, accessibilityRole button, label `uiCopy('shareSocialCta', gender)`) and the message button (same style, label `uiCopy('shareMessageCta', gender)`), all three using the same hide-then-run flow. In auto mode add a final footer row with two quiet text buttons: `ar.shareLaterCta` and `ar.shareNoThanksCta` (neutral strings). In manual mode render neither (the Settings row must not be able to silently switch the auto prompt off). Add the `thanks` phase: DialogTitle `uiCopy('shareThanks', gender)`, no description, shown for SHARE_PROMPT_THANKS_MS and then closed automatically (the X also closes it). After a 'shared' result the card moves to `thanks` instead of closing immediately, and `onShared` fires once on that transition. X, backdrop and Android back count as a close, not as a share.
 
 `state.ts` + `SharePromptHost.tsx`: add `recordLater()`, `recordClosed()` (X, backdrop, Android back in auto mode) and `recordNoThanks()`; the host routes the card's callbacks to them. Call sequence per outcome: بعدين writes later=true and `track('share_prompt_later')`; لا شكراً writes noThanks=true and `track('share_prompt_no_thanks')`; close without a choice writes later=false; completed writes completed=true and `track('share_prompt_shared')`. Persisted `lastShownAt` was already set to the action count when the card opened, so each outcome only decides which gap applies.
 
@@ -242,13 +255,13 @@ Dev force-show, only when DEV_TOOLS_ENABLED: in `rule.ts` add a session-level `a
 
 New route `app/app/(dev)/share-prompt.tsx` (deep link `roi://share-prompt`): a screen wrapped in `components/SafeAreaView` with `edges={['top', 'bottom']}` per AGENTS.md rule 4; the `(dev)` Stack already applies the shared push transition and is entered with `router.push`/deep link only. Content: a readout of the current action count, persisted prompt state, session flags and the `shouldSharePromptFor` result; a button "Show card now (auto mode)" that renders `SharePromptCard` in auto mode on this screen; a button "Arm host for next Home visit" (then go Home, the real root host path runs with its delay); a button "Reset prompt state" calling `resetSharePromptState()` and clearing the session flags. Plain English labels are fine (dev-only, never shipped to users). No reference from HomeScreen.tsx.
 
-Do not touch zip-backup.ts, HomeScreen.tsx, package.json or app.json.
+Do not touch zip-backup.ts, HomeScreen.tsx, package.json or app.config.js.
   </action>
   <verify>
     <automated>bun run test app/features/share-prompt app/features/settings && bunx tsc -p app/tsconfig.json --noEmit && (cd app && bunx eslint features/share-prompt features/settings/SettingsScreen.tsx features/settings/support.ts "app/(dev)/share-prompt.tsx" --max-warnings 0)</automated>
     <human-check>
       On ONE dev build (`npx expo run:ios` or `npx expo run:android` from app/, single target, no clean):
-      1. Open `roi://share-prompt`. "Show card now": card renders RTL inside safe areas with the title, body, three buttons, بعدين and لا شكراً, and nothing else (no photo, no name).
+      1. Open `roi://share-prompt`. "Show card now": card renders RTL inside safe areas with the title, body, three buttons, بعدين and لا شكراً, and nothing else (no photo, no name). Switch the profile gender in Settings and reopen: title, body, the three buttons and the thank-you switch to the female forms (شاركيه, متوقفيش, ليكي), بعدين / لا شكراً stay the same.
       2. Story button: card disappears, OS share sheet fully visible and tappable (iOS especially), message text ends with the platform store link; on a real device with WhatsApp, check whether «حالتي» is offered; back out of the sheet and the card is back; share through WhatsApp or Facebook and the thank-you shows, then closes by itself.
       3. Social button: same sheet; on iOS Facebook receives the link.
       4. Message button: WhatsApp contact picker opens with the message (web wa.me page if WhatsApp is absent).
@@ -299,11 +312,11 @@ Do not touch zip-backup.ts, HomeScreen.tsx, package.json or app.json.
 <verification>
 - `bun run test app/features/share-prompt app/features/settings` and `bunx tsc -p app/tsconfig.json --noEmit` pass
 - ESLint `--max-warnings 0` clean on the new share-prompt files, the dev route, SettingsScreen.tsx and support.ts
-- No change to package.json, app.json, ui-copy.ts, zip-backup.ts, HomeScreen.tsx, SafeAreaView.tsx, text.tsx
+- app.json changes by exactly one line (`ios.appStoreUrl`); no change to package.json, app.config.js, zip-backup.ts, HomeScreen.tsx, SafeAreaView.tsx, text.tsx
 </verification>
 
 <success_criteria>
-- The generic app share is gone; the Settings share row and an automatic root-level prompt both open the same card (title, body, three channels; plus بعدين and لا شكراً when automatic)
+- The generic app share is gone; the Settings share row and an automatic root-level prompt both open the same gender-aware card (title, body, three channels; plus بعدين and لا شكراً when automatic)
 - The prompt fires once at 15 meaningful actions, re-arms by the configured gaps, never after completed or no-thanks, never twice in a session, never in a store-review session or a What's new session, never over the lock screen
 - Every channel carries the owner's message with the platform store link and no personal data; analytics are four payload-free events
 </success_criteria>
