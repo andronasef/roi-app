@@ -128,6 +128,9 @@ export function resolvePlatformStoreUrl(
       `https://play.google.com/store/apps/details?id=${androidPkg}`
     );
   }
+  if (platform === 'ios') {
+    return appConfig.expo.ios.appStoreUrl || fallbackRateUrl;
+  }
   return fallbackRateUrl;
 }
 

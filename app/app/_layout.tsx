@@ -19,6 +19,7 @@ import type { SyncDatabase } from '@/features/db/events';
 import { ProfileProvider } from '@/features/profile/context';
 import { ScriptureSizeProvider } from '@/features/scripture/scripture';
 import { AppLockGate } from '@/features/security/AppLockGate';
+import { SharePromptHost } from '@/features/share-prompt/SharePromptHost';
 import { ContentGate } from '@/features/sync/ContentGate';
 import { registerDailyDriveSyncTask } from '@/features/sync/background-sync';
 import { runDriveSync } from '@/features/sync/drive-sync';
@@ -129,7 +130,7 @@ export default function RootLayout() {
         <ScriptureSizeProvider>
           <ContentGate>
             <ProfileProvider>
-              <AppLockGate>
+              <AppLockGate unlockedOverlay={<SharePromptHost />}>
                 <Stack screenOptions={SCREEN_OPTIONS} />
               </AppLockGate>
               <DriveSyncEffects />

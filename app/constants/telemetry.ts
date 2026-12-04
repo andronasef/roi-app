@@ -20,6 +20,10 @@ export const ALLOWED_EVENTS = [
   'zip_backup_exported',
   'first_download_started',
   'first_download_completed',
+  'share_prompt_shown',
+  'share_prompt_shared',
+  'share_prompt_later',
+  'share_prompt_no_thanks',
 ] as const;
 
 export type AllowedEvent = (typeof ALLOWED_EVENTS)[number];

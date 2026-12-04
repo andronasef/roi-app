@@ -23,7 +23,14 @@ import {
  * Keeps children mounted underneath so Expo Router continues processing
  * incoming widget deep links while locked; reveals the target screen on unlock.
  */
-export function AppLockGate({ children }: { children: ReactNode }) {
+export function AppLockGate({
+  children,
+  unlockedOverlay,
+}: {
+  children: ReactNode;
+  /** Mounted only while the app is not locked (e.g. dialogs that must never draw over the lock screen). */
+  unlockedOverlay?: ReactNode;
+}) {
   const { profile } = useProfile();
   const [locked, setLocked] = useState(() => getLockSettings().enabled);
   // Neutral cover while the app is not active so the OS app-switcher snapshot shows no content.
@@ -97,6 +104,7 @@ export function AppLockGate({ children }: { children: ReactNode }) {
       >
         {children}
       </View>
+      {locked ? null : unlockedOverlay}
       {covered && !locked ? (
         <View className="absolute inset-0 z-50 bg-background" pointerEvents="none" />
       ) : null}

@@ -51,6 +51,10 @@ export const STORAGE_KEYS = {
   LAST_BACKGROUND_AT: 'security.last_background_at',
   DRIVE_INITIAL_SYNC_DONE: 'sync.drive_initial_sync_done',
   DRIVE_LAST_SYNC_AT: 'sync.drive_last_sync_at',
+  SHARE_PROMPT_COMPLETED: 'pref.share_prompt_completed',
+  SHARE_PROMPT_NO_THANKS: 'pref.share_prompt_no_thanks',
+  SHARE_PROMPT_LATER: 'pref.share_prompt_later',
+  SHARE_PROMPT_LAST_SHOWN_AT: 'pref.share_prompt_last_shown_at',
 } as const;
 
 function isThemePreference(value: string | undefined): value is ThemePreference {
@@ -226,4 +230,32 @@ export function setDriveLastSyncAt(timestampMs: number | null): void {
     return;
   }
   storage.set(STORAGE_KEYS.DRIVE_LAST_SYNC_AT, timestampMs);
+}
+
+/** Device-local share-prompt state (deliberately not in the Drive-synced settings table). */
+export interface SharePromptStored {
+  completed: boolean;
+  noThanks: boolean;
+  later: boolean;
+  lastShownAt: number;
+}
+
+export function getSharePromptState(): SharePromptStored {
+  return {
+    completed: storage.getBoolean(STORAGE_KEYS.SHARE_PROMPT_COMPLETED) ?? false,
+    noThanks: storage.getBoolean(STORAGE_KEYS.SHARE_PROMPT_NO_THANKS) ?? false,
+    later: storage.getBoolean(STORAGE_KEYS.SHARE_PROMPT_LATER) ?? false,
+    lastShownAt: storage.getNumber(STORAGE_KEYS.SHARE_PROMPT_LAST_SHOWN_AT) ?? 0,
+  };
+}
+
+export function setSharePromptState(partial: Partial<SharePromptStored>): void {
+  if (partial.completed !== undefined) storage.set(STORAGE_KEYS.SHARE_PROMPT_COMPLETED, partial.completed);
+  if (partial.noThanks !== undefined) storage.set(STORAGE_KEYS.SHARE_PROMPT_NO_THANKS, partial.noThanks);
+  if (partial.later !== undefined) storage.set(STORAGE_KEYS.SHARE_PROMPT_LATER, partial.later);
+  if (partial.lastShownAt !== undefined) storage.set(STORAGE_KEYS.SHARE_PROMPT_LAST_SHOWN_AT, partial.lastShownAt);
+}
+
+export function resetSharePromptState(): void {
+  setSharePromptState({ completed: false, noThanks: false, later: false, lastShownAt: 0 });
 }
