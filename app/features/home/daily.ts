@@ -35,8 +35,8 @@ function articlePeek(
 }
 
 /**
- * The تشفع widget's picks (pinned first, then up to 5 random), unprayed first, prayed-today
- * last with a check mark. Shows every pick; the tile clips to its height.
+ * The تشفع widget's picks (pinned first, then up to 5 random) in a stable order, prayed-today
+ * ones marked in place: moving them last pushed them out of the clipped tile, hiding the check.
  */
 function prayersPeek(
   prayers: readonly PrayerWithStats[],
@@ -50,12 +50,7 @@ function prayersPeek(
     const text = person ? `${person}: ${p.body}` : p.body;
     return prayed(p) ? `✓ ${text}` : text;
   };
-  return {
-    lines: [
-      ...picks.filter((p) => !prayed(p)),
-      ...picks.filter(prayed),
-    ].map(line),
-  };
+  return { lines: picks.map(line) };
 }
 
 /** Pure: everything the content tiles show, built from already-loaded rows. */

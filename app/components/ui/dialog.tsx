@@ -136,7 +136,7 @@ function DialogContent({
             accessibilityRole="button"
             accessibilityLabel={ar.close}
             className={cn(
-              'absolute end-4 top-4 rounded opacity-70 active:opacity-100',
+              'absolute end-4 top-4 rounded active:opacity-70',
               Platform.select({
                 web: 'ring-offset-background focus:ring-ring data-[state=open]:bg-accent transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-offset-2',
               })
@@ -144,7 +144,7 @@ function DialogContent({
             hitSlop={12}>
             <Icon
               as={X}
-              className={cn('text-accent-foreground web:pointer-events-none size-4 shrink-0')}
+              className={cn('text-muted-foreground web:pointer-events-none size-5 shrink-0')}
             />
             <Text className="sr-only">{ar.close}</Text>
           </DialogPrimitive.Close>

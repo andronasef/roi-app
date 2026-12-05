@@ -2,6 +2,7 @@ import { colorScheme } from 'nativewind';
 import { useCallback, useEffect, useState } from 'react';
 
 import { type ThemePreference } from '@/constants/theme';
+import { setAppNightMode } from '@/modules/app-night-mode';
 import {
   getThemePreference,
   setThemePreference,
@@ -24,6 +25,7 @@ export function useThemePreference() {
   const setTheme = useCallback((next: ThemePreference) => {
     setThemePreference(next);
     colorScheme.set(next);
+    setAppNightMode(next);
     setThemeState(next);
     void Promise.all([
       import('@/features/db/client'),

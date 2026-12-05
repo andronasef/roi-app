@@ -89,7 +89,7 @@ describe("prayToday peek", () => {
     );
   });
 
-  it("moves prayed-today picks last with a check mark without changing the set", () => {
+  it("marks prayed-today picks in place so the check stays visible", () => {
     const list = Array.from({ length: 3 }, (_, i) => prayer(i + 1));
     const [first] = dailyPrayerPicks(list as never[], TODAY) as unknown as { id: string }[];
     const marked = list.map((p) =>
@@ -99,8 +99,8 @@ describe("prayToday peek", () => {
     );
     const lines = build(marked).lines;
     expect(lines).toHaveLength(3);
-    expect(lines[2]).toMatch(/^✓ /);
-    expect(lines.slice(0, 2).some((l) => l.startsWith("✓"))).toBe(false);
+    expect(lines[0]).toMatch(/^✓ /);
+    expect(lines.slice(1).some((l) => l.startsWith("✓"))).toBe(false);
   });
 
   it("shows the empty line with no active prayers", () => {

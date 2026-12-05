@@ -63,6 +63,7 @@ import {
   buildStoryShare,
   buildWhatsAppShareUrl,
   getStoreLink,
+  runSheet,
 } from '../share';
 import {
   countMeaningfulActions,
@@ -136,6 +137,13 @@ describe('shouldSharePromptFor', () => {
     expect(rule(L + 10, { lastShownAt: L, later: true })).toBe(true);
     expect(rule(L + 29, { lastShownAt: L, later: false })).toBe(false);
     expect(rule(L + 30, { lastShownAt: L, later: false })).toBe(true);
+  });
+});
+
+describe('runSheet', () => {
+  it("never counts Android's chooser as a share (it can't report a back-out)", async () => {
+    expect(await runSheet({ message: 'x' }, 'android')).toBe('dismissed');
+    expect(await runSheet({ message: 'x' }, 'ios')).toBe('shared');
   });
 });
 

@@ -49,3 +49,6 @@ example
 /ios
 /android
 .rnrepo-cache/
+
+# local expo modules
+modules/*/android/build/

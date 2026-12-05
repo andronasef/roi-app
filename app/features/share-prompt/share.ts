@@ -46,9 +46,18 @@ export function buildWhatsAppShareUrl(storeLink: string): string {
   return `https://wa.me/?text=${encodeURIComponent(buildShareText(storeLink))}`;
 }
 
-async function runSheet(payload: SharePayload): Promise<ShareResult> {
+/**
+ * Android's Share.share resolves sharedAction as soon as the chooser opens and never
+ * reports a back-out, so it can't prove a share: treat it as dismissed (the card comes
+ * back and nothing is recorded). iOS reports the real outcome.
+ */
+export async function runSheet(
+  payload: SharePayload,
+  os: string = Platform.OS,
+): Promise<ShareResult> {
   try {
     const result = await Share.share(payload);
+    if (os === 'android') return 'dismissed';
     return result.action === Share.dismissedAction ? 'dismissed' : 'shared';
   } catch {
     return 'failed';

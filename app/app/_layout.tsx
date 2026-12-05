@@ -4,12 +4,14 @@ import { PortalHost } from '@rn-primitives/portal';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack, ThemeProvider, DarkTheme, DefaultTheme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import { colorScheme, vars } from 'nativewind';
 import { useEffect, useRef } from 'react';
 import { AppState, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import migrations from '@/drizzle/migrations';
+import { setAppNightMode } from '@/modules/app-night-mode';
 import { SafeAreaView } from '@/components/SafeAreaView';
 import { useAppearance } from '@/hooks/use-appearance';
 import { SCREEN_OPTIONS } from '@/constants/navigation';
@@ -36,6 +38,7 @@ installGlobalErrorScrubber();
 void setTelemetryConsent(getTelemetryConsent()).catch(() => {});
 // Apply the saved light/dark/system choice before the first render (not in an effect).
 colorScheme.set(getThemePreference());
+setAppNightMode(getThemePreference());
 
 /**
  * Silent pull -> merge -> push Drive sync on app open and every foreground (SYNC-03/SYNC-06).
@@ -90,6 +93,10 @@ function DriveSyncEffects() {
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
   const { vars: themeVars, isDark, colors } = useAppearance();
+  // Root window color behind every view (and on cold start before JS paints).
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(colors.background).catch(() => undefined);
+  }, [colors.background]);
   // Navigation's default light theme otherwise shows behind transitions in dark mode.
   const base = isDark ? DarkTheme : DefaultTheme;
   const navTheme = {
@@ -111,24 +118,28 @@ export default function RootLayout() {
     }
   }, [error]);
 
+  // Gates sit inside the vars() View too, or bg-background falls back to the light
+  // default and a forced-dark cold start flashes light.
   if (error) {
     return (
-      <SafeAreaView
-        edges={['top', 'bottom']}
-        className="flex-1 items-center justify-center bg-background px-6"
-      >
-        {statusBar}
-        <Text className="text-center text-base text-foreground">
-          {ar.migrationError}
-        </Text>
-      </SafeAreaView>
+      <View style={[{ flex: 1 }, vars(themeVars)]}>
+        <SafeAreaView
+          edges={['top', 'bottom']}
+          className="flex-1 items-center justify-center bg-background px-6"
+        >
+          {statusBar}
+          <Text className="text-center text-base text-foreground">
+            {ar.migrationError}
+          </Text>
+        </SafeAreaView>
+      </View>
     );
   }
 
   if (!success) {
     return (
-      <View className="flex-1 bg-background">
-        {statusBar}
+      <View style={[{ flex: 1 }, vars(themeVars)]}>
+        <View className="flex-1 bg-background">{statusBar}</View>
       </View>
     );
   }
