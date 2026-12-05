@@ -1,0 +1,122 @@
+diff --git a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+index 196a5d5..ed9734a 100644
+--- a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
++++ b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+@@ -90,6 +90,10 @@ class AudioControlsService : MediaSessionService() {
+ 
+         ACTION_SEEK_FORWARD -> currentPlayerRef.seekTo(currentPlayerRef.currentPosition + SEEK_INTERVAL_MS)
+         ACTION_SEEK_BACKWARD -> currentPlayerRef.seekTo(currentPlayerRef.currentPosition - SEEK_INTERVAL_MS)
++        ACTION_STOP -> {
++          stopFromControls()
++          return@launch
++        }
+       }
+     }
+ 
+@@ -229,6 +233,15 @@ class AudioControlsService : MediaSessionService() {
+         compactViewIndices.add(currentIndex)
+       }
+ 
++      // Ro'i patch: Stop clears playback and dismisses the controls.
++      builder.addAction(
++        NotificationCompat.Action(
++          androidx.media3.session.R.drawable.media3_icon_stop,
++          "Stop",
++          buildActionPendingIntent(ACTION_STOP)
++        )
++      )
++
+       style.setShowActionsInCompactView(*compactViewIndices.toIntArray())
+     }
+ 
+@@ -274,6 +287,16 @@ class AudioControlsService : MediaSessionService() {
+       )
+     }
+ 
++    // Ro'i patch: Stop clears playback and dismisses the controls.
++    mediaButtons.add(
++      CommandButton.Builder(CommandButton.ICON_STOP)
++        .setDisplayName("Stop")
++        .setEnabled(true)
++        .setSessionCommand(SessionCommand(ACTION_STOP, Bundle.EMPTY))
++        .setSlots(CommandButton.SLOT_OVERFLOW)
++        .build()
++    )
++
+     session.setCustomLayout(mediaButtons)
+     session.setMediaButtonPreferences(mediaButtons)
+   }
+@@ -371,7 +394,7 @@ class AudioControlsService : MediaSessionService() {
+           updateMetadata(metadata)
+         }
+         val session = MediaSession.Builder(context, sessionPlayer)
+-          .setCallback(AudioMediaSessionCallback())
++          .setCallback(AudioMediaSessionCallback { stopFromControls() })
+           .build()
+ 
+         // Replace the basic media session with a session connected to our playback service.
+@@ -452,7 +475,7 @@ class AudioControlsService : MediaSessionService() {
+           updateMetadata(metadata)
+         }
+         val session = MediaSession.Builder(context, sessionPlayer)
+-          .setCallback(AudioMediaSessionCallback())
++          .setCallback(AudioMediaSessionCallback { stopFromControls() })
+           .build()
+ 
+         player.mediaSession.release()
+@@ -478,6 +501,17 @@ class AudioControlsService : MediaSessionService() {
+     }
+   }
+ 
++  // Ro'i patch: pause, rewind and remove the notification. JS sees a normal
++  // pause; calling setActiveForLockScreen(true) again brings the controls back.
++  fun stopFromControls() {
++    val player = currentPlayer ?: return
++    player.ref.pause()
++    player.ref.seekTo(0)
++    hideNotification()
++    clearSessionInternal()
++    player.assignBasicMediaSession()
++  }
++
+   fun unregisterPlayer() {
+     clearSessionInternal()
+   }
+@@ -559,6 +593,8 @@ class AudioControlsService : MediaSessionService() {
+     const val ACTION_SEEK_FORWARD = "expo.modules.audio.action.SEEK_FORWARD"
+     const val ACTION_SEEK_BACKWARD = "expo.modules.audio.action.SEEK_BACKWARD"
+ 
++    const val ACTION_STOP = "expo.modules.audio.action.STOP"
++
+     const val SEEK_INTERVAL_MS = 10000L
+   }
+ }
+diff --git a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
+index 839aaef..dec8f91 100644
+--- a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
++++ b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
+@@ -10,7 +10,7 @@ import androidx.media3.common.util.UnstableApi
+ import com.google.common.util.concurrent.ListenableFuture
+ 
+ @OptIn(UnstableApi::class)
+-class AudioMediaSessionCallback : MediaSession.Callback {
++class AudioMediaSessionCallback(private val onStop: () -> Unit = {}) : MediaSession.Callback {
+   override fun onConnect(
+     session: MediaSession,
+     controller: MediaSession.ControllerInfo
+@@ -35,6 +35,7 @@ class AudioMediaSessionCallback : MediaSession.Callback {
+           MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+             .add(SessionCommand(AudioControlsService.ACTION_SEEK_BACKWARD, Bundle.EMPTY))
+             .add(SessionCommand(AudioControlsService.ACTION_SEEK_FORWARD, Bundle.EMPTY))
++            .add(SessionCommand(AudioControlsService.ACTION_STOP, Bundle.EMPTY))
+             .build()
+         )
+         .build()
+@@ -56,6 +57,7 @@ class AudioMediaSessionCallback : MediaSession.Callback {
+       AudioControlsService.ACTION_SEEK_BACKWARD -> {
+         session.player.seekTo(session.player.currentPosition - AudioControlsService.SEEK_INTERVAL_MS)
+       }
++      AudioControlsService.ACTION_STOP -> onStop()
+     }
+     return super.onCustomCommand(session, controller, command, args)
+   }

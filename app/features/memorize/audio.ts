@@ -8,10 +8,13 @@ import {
   useAudioPlayerStatus,
   useAudioRecorder,
   useAudioRecorderState,
+  type AudioMetadata,
   type RecordingOptions,
 } from 'expo-audio';
 import { Directory, File, Paths } from 'expo-file-system';
 import { useCallback, useEffect, useRef } from 'react';
+
+import { onlyWhenFinished } from './models';
 
 export const MEMORIZE_VOICES_DIR = 'memorize_voices';
 export const MAX_RECORDING_DURATION_SEC = 120;
@@ -107,6 +110,21 @@ export async function configurePlaybackAudioMode(): Promise<void> {
   });
 }
 
+/**
+ * Playback that keeps going with the phone locked or the app backgrounded.
+ * doNotMix is required for the OS to attach lock-screen controls. Each
+ * setAudioModeAsync call replaces the whole mode, so the next
+ * configurePlaybackAudioMode call returns to foreground-only playback.
+ */
+export async function configureBackgroundPlaybackAudioMode(): Promise<void> {
+  await setAudioModeAsync({
+    allowsRecording: false,
+    playsInSilentMode: true,
+    shouldPlayInBackground: true,
+    interruptionMode: 'doNotMix',
+  });
+}
+
 export interface StartRecordingResult {
   ok: true;
 }
@@ -191,15 +209,33 @@ export function useMemorizeRecorder(onAutoStop?: (result: StoppedRecording) => v
 
 /**
  * React hook wrapping `expo-audio` player for recitation playback.
+ *
+ * Passing `metadata` to `playUri` switches this player to background playback
+ * with lock-screen / media-notification controls; without it, playback stays
+ * foreground-only as before.
  */
 export function useMemorizePlayer(initialUri: string | null = null) {
   const player = useAudioPlayer(initialUri, { updateInterval: 250 });
   const status = useAudioPlayerStatus(player);
+  // Metadata of the current lock-screen session; null = foreground-only.
+  const lockScreenMetaRef = useRef<AudioMetadata | null>(null);
 
   const playUri = useCallback(
-    async (uri: string) => {
-      await configurePlaybackAudioMode().catch(() => undefined);
+    async (uri: string, metadata?: AudioMetadata) => {
+      if (!metadata) {
+        await configurePlaybackAudioMode().catch(() => undefined);
+        player.replace(uri);
+        player.play();
+        return;
+      }
+      if (lockScreenMetaRef.current === null) {
+        await configureBackgroundPlaybackAudioMode().catch(() => undefined);
+      }
+      lockScreenMetaRef.current = metadata;
       player.replace(uri);
+      // Re-activated before every play: the patched Android Stop button
+      // deactivates the controls natively without JS knowing.
+      player.setActiveForLockScreen(true, metadata);
       player.play();
     },
     [player],
@@ -209,9 +245,25 @@ export function useMemorizePlayer(initialUri: string | null = null) {
     if (status.playing) {
       player.pause();
     } else {
+      if (lockScreenMetaRef.current !== null) {
+        player.setActiveForLockScreen(true, lockScreenMetaRef.current);
+      }
       player.play();
     }
   }, [player, status.playing]);
+
+  /** Remove the lock-screen entry / media notification. */
+  const stopLockScreen = useCallback(() => {
+    if (lockScreenMetaRef.current === null) return;
+    lockScreenMetaRef.current = null;
+    try {
+      player.clearLockScreenControls();
+    } catch {
+      // The player may already be released on unmount.
+    }
+  }, [player]);
+
+  useEffect(() => stopLockScreen, [stopLockScreen]);
 
   const pause = useCallback(() => {
     player.pause();
@@ -221,6 +273,13 @@ export function useMemorizePlayer(initialUri: string | null = null) {
     async (seconds: number) => {
       await player.seekTo(seconds);
     },
+    [player],
+  );
+
+  /** Subscribe to clip-finished events (didJustFinish only, never a pause). */
+  const onFinish = useCallback(
+    (listener: () => void) =>
+      player.addListener('playbackStatusUpdate', onlyWhenFinished(listener)),
     [player],
   );
 
@@ -234,5 +293,7 @@ export function useMemorizePlayer(initialUri: string | null = null) {
     togglePlayPause,
     pause,
     seekTo,
+    onFinish,
+    stopLockScreen,
   };
 }

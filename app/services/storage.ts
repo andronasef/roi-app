@@ -12,6 +12,7 @@ import {
   THEME_OPTIONS,
   type ThemePreference,
 } from '../constants/theme';
+import { parsePlaybackMode, type PlaybackMode } from '../features/memorize/models';
 
 export const storage = createMMKV({ id: 'roi-preferences' });
 
@@ -54,6 +55,7 @@ export const STORAGE_KEYS = {
   SHARE_PROMPT_NO_THANKS: 'pref.share_prompt_no_thanks',
   SHARE_PROMPT_LATER: 'pref.share_prompt_later',
   SHARE_PROMPT_LAST_SHOWN_AT: 'pref.share_prompt_last_shown_at',
+  PLAYBACK_MODE: 'pref.playback_mode',
 } as const;
 
 function isThemePreference(value: string | undefined): value is ThemePreference {
@@ -281,4 +283,12 @@ export function setSharePromptState(partial: Partial<SharePromptStored>): void {
 
 export function resetSharePromptState(): void {
   setSharePromptState({ completed: false, noThanks: false, later: false, lastShownAt: 0 });
+}
+
+export function getPlaybackMode(): PlaybackMode {
+  return parsePlaybackMode(storage.getString(STORAGE_KEYS.PLAYBACK_MODE));
+}
+
+export function setPlaybackMode(mode: PlaybackMode): void {
+  storage.set(STORAGE_KEYS.PLAYBACK_MODE, mode);
 }

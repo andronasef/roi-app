@@ -2,6 +2,7 @@ import { Rating } from 'ts-fsrs';
 import { describe, expect, it } from 'vitest';
 
 import {
+  autoAdvanceIndex,
   buildRevealIndices,
   computeForgivingStreak,
   customVerseInputSchema,
@@ -10,7 +11,9 @@ import {
   isVerseMemorized,
   latestRecording,
   memorizeSettingsSchema,
+  onlyWhenFinished,
   parseFsrsCard,
+  parsePlaybackMode,
   parseRecordings,
   previewRatings,
   tokenizeVerseWords,
@@ -125,6 +128,57 @@ describe('memorize models', () => {
 
     it('returns the later element on equal recordedAt', () => {
       expect(latestRecording([rec('a', 10), rec('b', 10)])?.id).toBe('b');
+    });
+  });
+
+  describe('autoAdvanceIndex', () => {
+    it('normal plays in order and stops after the last row', () => {
+      expect(autoAdvanceIndex('normal', 0, 3)).toBe(1);
+      expect(autoAdvanceIndex('normal', 2, 3)).toBeNull();
+    });
+
+    it('repeatOne replays the same row', () => {
+      expect(autoAdvanceIndex('repeatOne', 1, 3)).toBe(1);
+      expect(autoAdvanceIndex('repeatOne', 2, 3)).toBe(2);
+    });
+
+    it('repeatAll wraps from the last row to the first', () => {
+      expect(autoAdvanceIndex('repeatAll', 0, 3)).toBe(1);
+      expect(autoAdvanceIndex('repeatAll', 2, 3)).toBe(0);
+      expect(autoAdvanceIndex('repeatAll', 0, 1)).toBe(0);
+    });
+
+    it('stops in every mode when the row is no longer in the list', () => {
+      for (const mode of ['normal', 'repeatOne', 'repeatAll'] as const) {
+        expect(autoAdvanceIndex(mode, 3, 3)).toBeNull();
+        expect(autoAdvanceIndex(mode, 0, 0)).toBeNull();
+      }
+    });
+  });
+
+  describe('parsePlaybackMode', () => {
+    it('keeps the three known modes', () => {
+      expect(parsePlaybackMode('repeatOne')).toBe('repeatOne');
+      expect(parsePlaybackMode('repeatAll')).toBe('repeatAll');
+      expect(parsePlaybackMode('normal')).toBe('normal');
+    });
+
+    it('falls back to normal for missing or unknown values', () => {
+      for (const value of [undefined, '', 'loop', 1]) {
+        expect(parsePlaybackMode(value)).toBe('normal');
+      }
+    });
+  });
+
+  describe('onlyWhenFinished', () => {
+    it('fires on didJustFinish only, never on a pause (including a lock-screen Stop: paused at 0)', () => {
+      const calls: number[] = [];
+      const handle = onlyWhenFinished(() => calls.push(1));
+      handle({ playing: false, currentTime: 0, didJustFinish: false });
+      handle({ playing: false, currentTime: 2.5 });
+      expect(calls).toHaveLength(0);
+      handle({ playing: false, currentTime: 3, didJustFinish: true });
+      expect(calls).toHaveLength(1);
     });
   });
 });
