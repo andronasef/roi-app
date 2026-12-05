@@ -30,6 +30,7 @@ export const ROUTES = {
   settingsMemorize: '/settings/memorize',
   settingsIntercession: '/settings/intercession',
   settingsGratitude: '/settings/gratitude',
+  settingsChangelog: '/settings/changelog',
   leyaana: '/leyaana',
   leyaanaHistory: '/leyaana/history',
   leyaanaBrowse: '/leyaana/browse',
