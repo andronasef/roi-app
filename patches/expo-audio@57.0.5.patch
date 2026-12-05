@@ -120,6 +120,3 @@ index 839aaef..dec8f91 100644
      }
      return super.onCustomCommand(session, controller, command, args)
    }
-diff --git a/b/expo-audio.patch b/b/expo-audio.patch
-new file mode 100644
-index 0000000..e69de29
