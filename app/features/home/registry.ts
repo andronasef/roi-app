@@ -1,7 +1,9 @@
 import {
   BookOpen,
   CalendarDays,
+  Crown,
   Gift,
+  HandHeart,
   HeartHandshake,
   NotebookPen,
   Sparkles,
@@ -77,6 +79,21 @@ export const HOME_REGISTRY: Record<HomeToolId, HomeItemDef> = {
     icon: Gift,
     route: ROUTES.leyaana,
     params: { tab: 'blessings' },
+    kind: 'peek',
+  },
+  dailyName: {
+    title: 'اسم الله اليوم',
+    subtitle: 'اسم من أسماء الله كل يوم',
+    icon: Crown,
+    route: ROUTES.leyaana,
+    params: { tab: 'names' },
+    kind: 'peek',
+  },
+  prayToday: {
+    title: 'هصلي لمين النهارده',
+    subtitle: 'خمس طلبات لكل يوم',
+    icon: HandHeart,
+    route: ROUTES.intercession,
     kind: 'peek',
   },
 };

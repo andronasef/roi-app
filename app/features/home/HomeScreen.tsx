@@ -37,7 +37,7 @@ import {
   getOrAssignPeriodVerse,
   type VerseAssignmentRow,
 } from '../leyaana/assignments';
-import { pickDailyBlessing } from '../leyaana/catalog';
+import { pickDailyBlessing, pickDailyNameOfGod } from '../leyaana/catalog';
 import { listDueMemVerses } from '../memorize/repository';
 import { useProfile } from '../profile/context';
 import {
@@ -226,7 +226,11 @@ export function HomeScreen() {
   const peeks = useMemo(() => {
     const now = new Date(deviceClock.now());
     return buildHomePeeks(
-      { blessing: pickDailyBlessing(db, now) },
+      {
+        blessing: pickDailyBlessing(db, now),
+        name: pickDailyNameOfGod(db, now),
+        prayers: listPrayersWithStats(db),
+      },
       profile,
       localDateKey(now),
     );

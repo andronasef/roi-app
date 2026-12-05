@@ -164,7 +164,7 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
         { id: "intercession", visible: true, order: 3 },
       ];
       const saved = saveHomeTiles(db, clock, customTiles);
-      expect(saved).toHaveLength(7);
+      expect(saved).toHaveLength(9);
       const toolIds = (tiles: readonly HomeTileConfig[]) =>
         tiles.map((t) => t.id).filter((id) => !id.endsWith("Verse"));
       expect(toolIds(readHomeTiles(db))).toEqual([
@@ -173,6 +173,8 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
         "leyaana",
         "intercession",
         "dailyBlessing",
+        "dailyName",
+        "prayToday",
       ]);
 
       // In Phase 5 (D-13), leyaana, intercession, and gratitude are rendered while memorize stays hidden
@@ -181,6 +183,8 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
         "leyaana",
         "intercession",
         "dailyBlessing",
+        "dailyName",
+        "prayToday",
       ]);
 
       // When future tools are implemented, visibility and order sort apply deterministically
@@ -226,6 +230,8 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
         ["memorize", 4],
         ["gratitude", 5],
         ["dailyBlessing", 6],
+        ["dailyName", 7],
+        ["prayToday", 8],
       ]);
       expect(readHomeTiles(db)).toEqual(reordered);
     } finally {

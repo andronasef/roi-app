@@ -104,6 +104,8 @@ describe("profile repository & gender-aware personalization", () => {
         ["intercession", true, 4],
         ["gratitude", true, 5],
         ["dailyBlessing", true, 6],
+        ["dailyName", true, 7],
+        ["prayToday", true, 8],
       ]);
 
       // Phase 5 enables leyaana, intercession, and gratitude; turning off the last visible tool is blocked
@@ -115,6 +117,8 @@ describe("profile repository & gender-aware personalization", () => {
         "intercession",
         "gratitude",
         "dailyBlessing",
+        "dailyName",
+        "prayToday",
       ]);
       const singleImplemented = new Set<HomeToolId>(["leyaana"]);
       const blocked = toggleHomeTileVisibility(
@@ -164,6 +168,8 @@ describe("profile repository & gender-aware personalization", () => {
         "gratitude",
         "intercession",
         "dailyBlessing",
+        "dailyName",
+        "prayToday",
       ]);
       expect(readHomeTiles(db).map((t) => [t.id, t.order])).toEqual([
         ["dailyVerse", 0],
@@ -173,6 +179,8 @@ describe("profile repository & gender-aware personalization", () => {
         ["gratitude", 4],
         ["intercession", 5],
         ["dailyBlessing", 6],
+        ["dailyName", 7],
+        ["prayToday", 8],
       ]);
 
       // Explicit saveHomeTiles persists and creates/reuses verse seed
@@ -224,9 +232,15 @@ describe("profile repository & gender-aware personalization", () => {
         const t = read.find((r) => r.id === o.id)!;
         expect([t.x, t.y, t.w, t.h]).toEqual([o.x, o.y, o.w, o.h]);
       }
-      const added = read.find((t) => t.id === "dailyBlessing")!;
-      expect(added.visible).toBe(true);
-      expect([added.x, added.y]).toEqual([0, 12]);
+      // Stacked below the old layout (rows 0..11), none overlapping: 4x2, 4x2, 4x3.
+      const rect = (id: string) => {
+        const t = read.find((r) => r.id === id)!;
+        expect(t.visible).toBe(true);
+        return [t.x, t.y, t.w, t.h];
+      };
+      expect(rect("dailyBlessing")).toEqual([0, 12, 4, 2]);
+      expect(rect("dailyName")).toEqual([0, 14, 4, 2]);
+      expect(rect("prayToday")).toEqual([0, 16, 4, 3]);
     } finally {
       sqlite.close();
     }

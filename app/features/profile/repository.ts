@@ -37,6 +37,8 @@ export const HOME_TOOL_IDS = [
   'intercession',
   'gratitude',
   'dailyBlessing',
+  'dailyName',
+  'prayToday',
 ] as const;
 
 export type HomeToolId = (typeof HOME_TOOL_IDS)[number];
@@ -51,6 +53,8 @@ export const IMPLEMENTED_HOME_TOOLS: ReadonlySet<HomeToolId> =
     'intercession',
     'gratitude',
     'dailyBlessing',
+    'dailyName',
+    'prayToday',
   ]);
 
 export const HOME_TILE_SIZES = ['S', 'M', 'L'] as const;
@@ -64,6 +68,8 @@ export const DEFAULT_TILE_SIZE: Record<HomeToolId, HomeTileSize> = {
   intercession: 'M',
   gratitude: 'M',
   dailyBlessing: 'M',
+  dailyName: 'M',
+  prayToday: 'L',
 };
 
 export const LAST_VISIBLE_TOOL_ERROR =
@@ -90,6 +96,8 @@ const CONTENT_TOOLS: ReadonlySet<HomeToolId> = new Set([
   'dailyVerse',
   'weeklyVerse',
   'dailyBlessing',
+  'dailyName',
+  'prayToday',
 ]);
 
 /** Smallest grid size a tile may shrink to. */
