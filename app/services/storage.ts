@@ -23,6 +23,7 @@ export const STORAGE_KEYS = {
   TELEMETRY_CONSENT: 'pref.telemetry_consent',
   ONBOARDING_COMPLETED: 'pref.onboarding_completed',
   HOME_INTRO_DISMISSED: 'pref.home_intro_dismissed_v2',
+  HOME_TOOLS_SEEN: 'pref.home_tools_seen',
   /** Legacy surface preset; read and removed only by the getAccent migration. */
   THEME_PRESET: 'pref.theme_preset',
   ACCENT: 'pref.accent',
@@ -114,6 +115,23 @@ export function getHomeIntroDismissed(): boolean {
 
 export function setHomeIntroDismissed(dismissed: boolean): void {
   storage.set(STORAGE_KEYS.HOME_INTRO_DISMISSED, dismissed);
+}
+
+// Frozen: the tools that existed before "new tool" badges. Never derive it from
+// HOME_TOOL_IDS, or users upgrading past a newer tool would not be told about it.
+const HOME_TOOLS_BASELINE =
+  'dailyVerse,weeklyVerse,leyaana,memorize,intercession,gratitude';
+
+/** Ids of Home tools the user has not seen yet (device-local; not synced). */
+export function getNewHomeTools<T extends string>(ids: Iterable<T>): T[] {
+  const seen = new Set(
+    (storage.getString(STORAGE_KEYS.HOME_TOOLS_SEEN) ?? HOME_TOOLS_BASELINE).split(','),
+  );
+  return [...ids].filter((id) => !seen.has(id));
+}
+
+export function setHomeToolsSeen(ids: Iterable<string>): void {
+  storage.set(STORAGE_KEYS.HOME_TOOLS_SEEN, [...ids].join(','));
 }
 
 export type NotificationIdKey =

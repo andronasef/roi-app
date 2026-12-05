@@ -27,7 +27,9 @@ import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import ar from '../../locales/ar.json';
 import {
   getHomeIntroDismissed,
+  getNewHomeTools,
   setHomeIntroDismissed,
+  setHomeToolsSeen,
 } from '../../services/storage';
 import { db, deviceClock } from '../db/client';
 import { getGratitudeLineByDate } from '../gratitude/repository';
@@ -104,6 +106,10 @@ export function HomeScreen() {
   const [introDismissed, setIntroDismissed] = useState<boolean>(() =>
     getHomeIntroDismissed(),
   );
+  // Tools added since the user last closed the editor (dot + «جديد» badges).
+  const [newTools, setNewTools] = useState(() =>
+    getNewHomeTools(IMPLEMENTED_HOME_TOOLS),
+  );
   // Edit mode works on a draft; «حفظ» persists it, «إلغاء» drops it.
   const [draft, setDraft] = useState<HomeTileConfig[] | null>(null);
   const isEditing = draft !== null;
@@ -173,6 +179,8 @@ export function HomeScreen() {
         const edited = new Map(draft.map((t) => [t.id, t]));
         setLayout(tiles.map((t) => edited.get(t.id) ?? t));
       }
+      setHomeToolsSeen(IMPLEMENTED_HOME_TOOLS);
+      setNewTools([]);
       setDraft(null);
       setDragging(false);
       setEditError(null);
@@ -298,10 +306,23 @@ export function HomeScreen() {
               <Pressable
                 onPress={startEditing}
                 accessibilityRole="button"
-                accessibilityLabel={ar.homeEditAction}
+                accessibilityLabel={
+                  newTools.length
+                    ? `${ar.homeEditAction}، ${ar.homeNewToolsNotice} ${newTools
+                        .map((id) => HOME_REGISTRY[id].title)
+                        .join('، ')}`
+                    : ar.homeEditAction
+                }
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card"
               >
                 <Icon as={Pencil} size={20} className="text-foreground" />
+                {newTools.length ? (
+                  <View
+                    pointerEvents="none"
+                    className="absolute h-2 w-2 rounded-full bg-accent"
+                    style={{ top: 8, end: 8 }}
+                  />
+                ) : null}
               </Pressable>
 
               <Link href={ROUTES.settings} asChild>

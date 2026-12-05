@@ -48,6 +48,7 @@ import { Text } from '../../components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import {
   setDriveInitialSyncDone,
+  setHomeToolsSeen,
   setOnboardingCompleted,
 } from '../../services/storage';
 import { track } from '../../services/telemetry';
@@ -55,7 +56,7 @@ import { db } from '../db/client';
 import type { SyncDatabase } from '../db/events';
 import { signInWithGoogleDriveScope } from '../google/auth';
 import { useProfile } from '../profile/context';
-import type { Gender } from '../profile/repository';
+import { IMPLEMENTED_HOME_TOOLS, type Gender } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
 import { Scripture } from '../scripture/scripture';
 import { inspectRemoteDriveBackup, runDriveSync } from '../sync/drive-sync';
@@ -203,6 +204,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   const completeOnboarding = useCallback(() => {
     setOnboardingCompleted(true);
+    setHomeToolsSeen(IMPLEMENTED_HOME_TOOLS);
     try {
       track('onboarding_completed');
     } catch {

@@ -98,8 +98,10 @@ vi.mock("../../sync/staging", () => ({
 import {
   STORAGE_KEYS,
   getHomeIntroDismissed,
+  getNewHomeTools,
   getOnboardingCompleted,
   setHomeIntroDismissed,
+  setHomeToolsSeen,
   setOnboardingCompleted,
 } from "../../../services/storage";
 import ar from "../../../locales/ar.json";
@@ -254,6 +256,24 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
     expect(getHomeIntroDismissed()).toBe(true);
   });
 
+  it("flags only Home tools the user has not seen yet", () => {
+    mmkvStore.clear();
+    expect(STORAGE_KEYS.HOME_TOOLS_SEEN).toBe("pref.home_tools_seen");
+    const shipped = [
+      "dailyVerse",
+      "weeklyVerse",
+      "leyaana",
+      "memorize",
+      "intercession",
+      "gratitude",
+    ];
+    const all = [...shipped, "futureTool"];
+    expect(getNewHomeTools(all)).toEqual(["futureTool"]);
+    setHomeToolsSeen(all);
+    expect(getNewHomeTools(all)).toEqual([]);
+    expect(getNewHomeTools([...all, "later"])).toEqual(["later"]);
+  });
+
   it("exports ContentRefreshContext/useContentVersion and wires intro card, edit mode, and Arabic strings", () => {
     expect(ContentRefreshContext).toBeDefined();
     expect(typeof useContentVersion).toBe("function");
@@ -264,6 +284,11 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
     expect(homeSource).toContain("setHomeIntroDismissed");
     expect(homeSource).toContain("ar.homeEditAction");
     expect(homeSource).toContain("ar.homeSaveOrder");
+    expect(homeSource).toContain("getNewHomeTools");
+    expect(homeSource).toContain("setHomeToolsSeen");
+    expect(
+      fs.readFileSync(path.resolve(__dirname, "../../onboarding/OnboardingFlow.tsx"), "utf8"),
+    ).toContain("setHomeToolsSeen");
     expect(
       fs.readFileSync(HOME_SCREEN_PATH.replace("HomeScreen", "HomeEditor"), "utf8"),
     ).toContain("LAST_VISIBLE_TOOL_ERROR");
