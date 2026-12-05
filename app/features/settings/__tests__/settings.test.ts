@@ -18,9 +18,7 @@ vi.mock('react-native', () => ({
 }));
 
 import { SUPPORT_URLS } from '../../../constants/app';
-import ar from '../../../locales/ar.json';
 import {
-  buildShareMessage,
   formatAppVersionLabel,
   openSupportUrl,
   requestAppReview,
@@ -88,13 +86,6 @@ describe('settings support helpers', () => {
     ).resolves.toEqual({ ok: false, reason: 'failed' });
   });
 
-  it('builds a share message containing app name, tagline, and share URL', () => {
-    const message = buildShareMessage(SUPPORT_URLS.share);
-    expect(message).toContain(ar.appName);
-    expect(message).toContain(ar.appTagline);
-    expect(message).toContain(SUPPORT_URLS.share);
-  });
-
   it('validates settings profile name and trims valid input cleanly', () => {
     const emptyMale = validateSettingsProfile('   ', 'male');
     expect(emptyMale.valid).toBe(false);
@@ -141,7 +132,9 @@ describe('settings support helpers', () => {
     expect(screenSource).toContain('updateProfile');
     expect(screenSource).toContain('getGoogleAccountStatus');
     expect(screenSource).toContain('signInWithGoogleDriveScope');
-    expect(screenSource).toContain('Share.share');
+    expect(screenSource).toContain('SharePromptCard');
+    expect(screenSource).toContain('mode="manual"');
+    expect(screenSource).not.toContain('Share.share');
     expect(screenSource).toContain('openSupportUrl');
     expect(screenSource).toContain('requestAppReview');
     expect(screenSource).toContain('formatAppVersionLabel');

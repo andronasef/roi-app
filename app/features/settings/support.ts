@@ -41,14 +41,6 @@ export function formatAppVersionLabel(version: string): string {
   return `${ar.settingsAboutPrefix} ${toArabicDigits(normalized)}`;
 }
 
-/** Build the Egyptian Arabic Share.share message including Ro'i tagline and link. */
-export function buildShareMessage(
-  shareUrl: string = SUPPORT_URLS.share,
-): string {
-  const trimmedUrl = shareUrl.trim() || SUPPORT_URLS.share;
-  return `${ar.appName} — ${ar.appTagline}\n${trimmedUrl}`;
-}
-
 /** Validate profile name and gender before persisting Settings changes. */
 export function validateSettingsProfile(
   name: string,

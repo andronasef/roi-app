@@ -45,6 +45,8 @@ import * as schema from '../../db/schema';
 import { UI_COPY, uiCopy, type UiCopyKey } from '../../profile/ui-copy';
 import { openSupportUrl, requestAppReview } from '../../settings/support';
 import {
+  armDevForceShow,
+  consumeDevForceShow,
   getSharePromptSession,
   isWhatsNewPath,
   resetSharePromptSession,
@@ -323,5 +325,17 @@ describe('store review exclusion', () => {
         session: getSharePromptSession(),
       }),
     ).toBe(false);
+  });
+});
+
+describe('dev force-show', () => {
+  it('is ignored unless dev tools are enabled, and is consumed once', () => {
+    armDevForceShow(false);
+    expect(consumeDevForceShow(true)).toBe(false);
+    armDevForceShow(true);
+    expect(consumeDevForceShow(false)).toBe(false);
+    armDevForceShow(true);
+    expect(consumeDevForceShow(true)).toBe(true);
+    expect(consumeDevForceShow(true)).toBe(false);
   });
 });

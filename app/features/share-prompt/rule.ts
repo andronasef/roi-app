@@ -3,6 +3,8 @@
  * settings/support.ts can import it safely.
  */
 
+import { DEV_TOOLS_ENABLED } from '../../constants/app';
+
 export const SHARE_PROMPT_FIRST_AFTER = 15;
 /** Extra actions before the card returns after بعدين. */
 export const SHARE_PROMPT_LATER_AFTER = 10;
@@ -75,3 +77,16 @@ export const resetSharePromptSession = () => {
   session.storeReviewThisSession = false;
   session.whatsNewThisSession = false;
 };
+
+// Dev-only: skip the decision once on the next Home evaluation. Second line of defense behind
+// the (dev) layout redirect, so both no-op unless dev tools are enabled.
+let devForceShow = false;
+export const armDevForceShow = (enabled: boolean = DEV_TOOLS_ENABLED): void => {
+  devForceShow = enabled;
+};
+export const consumeDevForceShow = (enabled: boolean = DEV_TOOLS_ENABLED): boolean => {
+  const armed = enabled && devForceShow;
+  devForceShow = false;
+  return armed;
+};
+export const isDevForceShowArmed = (): boolean => devForceShow;

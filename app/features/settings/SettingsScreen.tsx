@@ -12,7 +12,6 @@ import {
   UserRound,
 } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
-import { Share } from 'react-native';
 
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
@@ -21,6 +20,7 @@ import { PRESETS } from '../../constants/appearance';
 import { useAppearance } from '../../hooks/use-appearance';
 import { useThemePreference } from '../../hooks/use-theme-preference';
 import ar from '../../locales/ar.json';
+import { track } from '../../services/telemetry';
 import { db } from '../db/client';
 import { getGoogleAccountStatus } from '../google/auth';
 import { formatArabicTime12h } from '../gratitude/ArabicPickers';
@@ -32,10 +32,11 @@ import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
 import { useScriptureSize } from '../scripture/scripture';
 import { getLockSettings } from '../security/app-lock';
+import { SharePromptCard } from '../share-prompt/SharePromptCard';
+import { recordCompleted } from '../share-prompt/state';
 import { FONT_UI, THEME_OPTIONS_UI } from './options';
 import { SettingsGroup, SettingsPage, SettingsRow } from './SettingsLayout';
 import {
-  buildShareMessage,
   formatAppVersionLabel,
   openSupportUrl,
   requestAppReview,
@@ -85,6 +86,7 @@ export function SettingsScreen() {
   const [supportNotice, setSupportNotice] = useState<string | null>(null);
   const [isRunningSupportAction, setIsRunningSupportAction] = useState(false);
   const supportActionLockRef = useRef(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   // Summaries change on the sub-pages; re-read them whenever the list is shown.
   useFocusEffect(
@@ -104,7 +106,7 @@ export function SettingsScreen() {
     }, [refreshProfile]),
   );
 
-  // 'share' = share sheet; 'rate' = native in-app review (with platform store fallback); otherwise external URL.
+  // 'share' = directed share card (manual mode); 'rate' = native in-app review (with platform store fallback); otherwise external URL.
   const runSupportAction = useCallback(
     async (action: { type: 'share' } | { type: 'rate' } | { type: 'url'; url: string }) => {
       if (supportActionLockRef.current) {
@@ -116,7 +118,7 @@ export function SettingsScreen() {
 
       try {
         if (action.type === 'share') {
-          await Share.share({ message: buildShareMessage(SUPPORT_URLS.share) });
+          setShareOpen(true);
         } else if (action.type === 'rate') {
           const result = await requestAppReview({ fallbackRateUrl: SUPPORT_URLS.rate });
           if (!result.ok) {
@@ -190,6 +192,17 @@ export function SettingsScreen() {
     <SettingsPage
       title={ar.settingsTitle}
       isRoot
+      overlays={
+        <SharePromptCard
+          open={shareOpen}
+          onOpenChange={setShareOpen}
+          mode="manual"
+          onShared={() => {
+            recordCompleted();
+            track('share_prompt_shared');
+          }}
+        />
+      }
     >
       <SettingsGroup title={ar.settingsGeneralSection}>
         <SettingsRow

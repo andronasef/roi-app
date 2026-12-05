@@ -8,6 +8,7 @@ import { track } from '../../services/telemetry';
 import { db } from '../db/client';
 import type { SyncDatabase } from '../db/events';
 import {
+  consumeDevForceShow,
   getSharePromptSession,
   isWhatsNewPath,
   markPromptedThisSession,
@@ -45,6 +46,7 @@ export function SharePromptHost() {
       if (AppState.currentState !== 'active' || !getOnboardingCompleted()) return;
       const actions = countMeaningfulActions(db as unknown as SyncDatabase);
       if (
+        !consumeDevForceShow() &&
         !shouldSharePromptFor({
           actions,
           state: readPromptState(),
