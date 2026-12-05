@@ -25,7 +25,7 @@ vi.mock('expo-store-review', () => ({
 }));
 
 vi.mock('../../../services/storage', () => {
-  const initial = { completed: false, noThanks: false, later: false, lastShownAt: 0 };
+  const initial = { completed: false, later: false, lastShownAt: 0 };
   let state = { ...initial };
   return {
     getSharePromptState: () => ({ ...state }),
@@ -71,7 +71,6 @@ import {
   recordClosed,
   recordCompleted,
   recordLater,
-  recordNoThanks,
   recordShown,
 } from '../state';
 
@@ -85,7 +84,6 @@ const CLEAN_SESSION: SharePromptSession = {
 };
 const FRESH: SharePromptState = {
   completed: false,
-  noThanks: false,
   later: false,
   lastShownAt: 0,
 };
@@ -114,9 +112,8 @@ describe('shouldSharePromptFor', () => {
     expect(rule(SHARE_PROMPT_FIRST_AFTER)).toBe(true);
   });
 
-  it('never fires after completed or no-thanks', () => {
+  it('never fires after completed', () => {
     expect(rule(500, { completed: true })).toBe(false);
-    expect(rule(500, { noThanks: true })).toBe(false);
   });
 
   it('is blocked by each session flag', () => {
@@ -239,8 +236,8 @@ describe('copy', () => {
     }
   });
 
-  it('keeps the four neutral strings in ar.json', () => {
-    for (const key of ['shareText', 'shareLaterCta', 'shareNoThanksCta', 'shareOpenFailed']) {
+  it('keeps the three neutral strings in ar.json', () => {
+    for (const key of ['shareText', 'shareLaterCta', 'shareOpenFailed']) {
       expect((ar as Record<string, string>)[key]).toBeTruthy();
     }
   });
@@ -296,12 +293,6 @@ describe('prompt outcomes', () => {
     recordShown(40);
     recordClosed();
     expect(readPromptState()).toMatchObject({ later: false, lastShownAt: 40 });
-  });
-
-  it('no-thanks and completed stop it for good', () => {
-    expect(decide()).toBe(true);
-    recordNoThanks();
-    expect(decide()).toBe(false);
   });
 
   it('completed stops it for good', () => {

@@ -23,13 +23,12 @@ interface SharePromptCardProps {
   open: boolean;
   /** X, backdrop, Android back and the thank-you timeout. A close is never a share. */
   onOpenChange: (open: boolean) => void;
-  /** Auto mode adds بعدين / لا شكراً; manual (Settings) shows only the three channels. */
+  /** Auto mode adds بعدين; manual (Settings) shows only the three channels. */
   mode: 'auto' | 'manual';
   /** Fires once, on the transition to the thank-you. */
   onShared: () => void;
   /** Auto mode: the host persists the choice and closes the card itself. */
   onLater?: () => void;
-  onNoThanks?: () => void;
 }
 
 const CHANNELS: readonly { channel: ShareChannel; label: UiCopyKey; primary?: boolean }[] = [
@@ -48,7 +47,6 @@ export function SharePromptCard({
   mode,
   onShared,
   onLater,
-  onNoThanks,
 }: SharePromptCardProps) {
   const { profile } = useProfile();
   const gender = profile.gender;
@@ -146,24 +144,14 @@ export function SharePromptCard({
               </Pressable>
             ))}
             {mode === 'auto' ? (
-              <View className="flex-row items-center justify-center gap-2">
-                <Pressable
-                  onPress={onLater}
-                  accessibilityRole="button"
-                  style={{ minHeight: MIN_TOUCH }}
-                  className="flex-1 items-center justify-center px-4 active:opacity-70"
-                >
-                  <Text className="text-sm text-muted-foreground">{ar.shareLaterCta}</Text>
-                </Pressable>
-                <Pressable
-                  onPress={onNoThanks}
-                  accessibilityRole="button"
-                  style={{ minHeight: MIN_TOUCH }}
-                  className="flex-1 items-center justify-center px-4 active:opacity-70"
-                >
-                  <Text className="text-sm text-muted-foreground">{ar.shareNoThanksCta}</Text>
-                </Pressable>
-              </View>
+              <Pressable
+                onPress={onLater}
+                accessibilityRole="button"
+                style={{ minHeight: MIN_TOUCH }}
+                className="items-center justify-center px-4 active:opacity-70"
+              >
+                <Text className="text-sm text-muted-foreground">{ar.shareLaterCta}</Text>
+              </Pressable>
             ) : null}
           </DialogFooter>
         ) : null}

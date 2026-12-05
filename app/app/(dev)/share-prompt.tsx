@@ -84,7 +84,6 @@ export default function SharePromptDevScreen() {
         mode="auto"
         onShared={() => setTick((n) => n + 1)}
         onLater={() => setCardOpen(false)}
-        onNoThanks={() => setCardOpen(false)}
       />
     </SafeAreaView>
   );

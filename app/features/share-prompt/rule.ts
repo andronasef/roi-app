@@ -22,7 +22,6 @@ export function isWhatsNewPath(pathname: string): boolean {
 
 export interface SharePromptState {
   completed: boolean;
-  noThanks: boolean;
   /** True when the last outcome was بعدين (short gap), false when it was a plain close. */
   later: boolean;
   /** Meaningful-action count when the card last opened; 0 = never shown. */
@@ -41,7 +40,7 @@ export function shouldSharePromptFor(input: {
   session: SharePromptSession;
 }): boolean {
   const { actions, state, session } = input;
-  if (state.completed || state.noThanks) return false;
+  if (state.completed) return false;
   if (
     session.promptedThisSession ||
     session.storeReviewThisSession ||

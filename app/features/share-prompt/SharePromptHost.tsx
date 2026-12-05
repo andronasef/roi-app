@@ -23,7 +23,6 @@ import {
   recordClosed,
   recordCompleted,
   recordLater,
-  recordNoThanks,
   recordShown,
 } from './state';
 
@@ -72,11 +71,6 @@ export function SharePromptHost() {
     track('share_prompt_later');
     setOpen(false);
   }, []);
-  const onNoThanks = useCallback(() => {
-    recordNoThanks();
-    track('share_prompt_no_thanks');
-    setOpen(false);
-  }, []);
   // X, backdrop, Android back (and the thank-you timeout, where completed already wins).
   const onOpenChange = useCallback((next: boolean) => {
     if (!next) recordClosed();
@@ -90,7 +84,6 @@ export function SharePromptHost() {
       mode="auto"
       onShared={onShared}
       onLater={onLater}
-      onNoThanks={onNoThanks}
     />
   );
 }
