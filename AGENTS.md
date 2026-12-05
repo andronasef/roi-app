@@ -30,3 +30,15 @@
 6. **Reuse Shared Components & Read Their Comments First**
    - Before building any new UI pattern (collapsible/dismissible cards or banners, tabs, safe-area wrappers, back buttons, switches, dialogs, empty states, etc.), always check `app/components/` (and `app/components/ui/`) first and reuse the existing shared component instead of reimplementing it.
    - Read the component's JSDoc/comments and prop docs first (for example `AnimatedCollapse.tsx` for height + opacity + `collapseGap` animations, `TabPager.tsx`, `SafeAreaView.tsx`, `BackButton.tsx`, `ThemedSwitch.tsx`, `TeachingEmptyState.tsx`, `ui/dialog.tsx`) so you understand its behavior, edge cases, and why it is built that way instead of repeating past mistakes.
+
+7. **What's New Entries**
+   - Every slide in `app/features/whats-new/releases.ts` needs a `where` tap path (e.g. `'الإعدادات › المظهر والقراءة'`) so users know where the change lives.
+
+## Gotchas (learned the hard way)
+
+- **Android dev build target:** `npx expo run:android --device <AVD name>` (e.g. `Pixel_9`), not the adb serial (`emulator-5554` is rejected). With `--no-bundler`, run `adb reverse tcp:8081 tcp:8081` so the app reaches Metro.
+- **Local Expo modules** live in `app/modules/<name>/` (autolinked via `expo-module.config.json`). Their `android/build/` is gitignored; never commit it. Import native helpers from `'expo'` (`requireOptionalNativeModule`), not `expo-modules-core` (not resolvable from app code).
+- **Dark mode on cold start:** RN/NativeWind/AppCompat night mode is per-process only. The native splash follows the per-app mode set by `setAppNightMode` (`app/modules/app-night-mode`, Android 12+, no-op on iOS). Any new theme-switching path must call it too.
+- **Android share sheet result is unreliable**: a dismissed chooser can report success. Never treat `Share.share` on Android as proof the user shared (`features/share-prompt/share.ts`).
+- **Text inside resizable Home tiles**: reuse `useFitLines()` in `features/home/HomeTile.tsx` (measures box + line height, clamps `numberOfLines`) instead of fixed line counts. Minimum tile sizes are in `minTileSize` (`features/profile/repository.ts`).
+- **Known failing tests** (pre-existing, not regressions): `__tests__/guards.test.ts` (physical-direction classes in `SpotlightTour.tsx`) and `features/profile/__tests__/profile.test.ts` (gender phrasing). Fix them or update this note when they change.
