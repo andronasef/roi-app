@@ -297,7 +297,7 @@ export function HomeEditor({
           />
           <SafeAreaView
             edges={['bottom']}
-            className="gap-3 rounded-t-3xl border border-border bg-background px-6 pb-4 pt-3"
+            className="gap-3 rounded-t-3xl border border-border bg-popover px-6 pb-4 pt-3"
           >
           <View className="h-1.5 w-10 self-center rounded-full bg-border" />
           <Text

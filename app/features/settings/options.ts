@@ -2,7 +2,7 @@ import type { ScriptureFontCandidate, ThemePreference } from '../../constants/th
 import ar from '../../locales/ar.json';
 
 export const THEME_OPTIONS_UI: readonly { value: ThemePreference; label: string }[] = [
-  { value: 'system', label: 'تلقائي' },
+  { value: 'system', label: ar.themeSystem },
   { value: 'light', label: ar.themeLight },
   { value: 'dark', label: ar.themeDark },
 ] as const;

@@ -7,9 +7,9 @@ export function ThemedSwitch(props: SwitchProps) {
   const { colors } = useAppearance();
   return (
     <Switch
-      trackColor={{ false: colors.border, true: colors.accent }}
-      ios_backgroundColor={colors.border}
-      thumbColor={colors.card}
+      trackColor={{ false: colors.input, true: colors.accent }}
+      ios_backgroundColor={colors.input}
+      thumbColor={props.value ? colors.primaryForeground : colors.card}
       {...props}
     />
   );

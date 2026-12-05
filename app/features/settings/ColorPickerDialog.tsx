@@ -12,15 +12,18 @@ import {
 } from '../../components/ui/dialog';
 import { Text } from '../../components/ui/text';
 import {
+  deriveScheme,
   formatHsl,
   hslColor,
   parseHsl,
   type Hsl,
 } from '../../constants/appearance';
+import { useAppearance } from '../../hooks/use-appearance';
 import ar from '../../locales/ar.json';
 
 const TRACK_H = 28;
 const THUMB = 32;
+const SEED_L = 50;
 
 interface Props {
   open: boolean;
@@ -30,17 +33,26 @@ interface Props {
   onPick: (triple: string) => void;
 }
 
-/** Hue / saturation / lightness picker; every track shows its own live gradient. */
+/**
+ * Seed picker: hue and saturation only (lightness is held at 50; the theme
+ * derives its own tones). Every track shows its own live gradient.
+ */
 export function ColorPickerDialog({ open, initial, onClose, onPick }: Props) {
-  const [c, setC] = useState<Hsl>(() => parseHsl(initial));
+  const seedOf = (t: string): Hsl => ({ ...parseHsl(t), l: SEED_L });
+  const [c, setC] = useState<Hsl>(() => seedOf(initial));
+  const { isDark } = useAppearance();
 
   // Re-seed from the stored colour each time the dialog opens.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reseed on open
-    if (open) setC(parseHsl(initial));
+    if (open) setC({ ...parseHsl(initial), l: SEED_L });
   }, [open, initial]);
 
   const color = hslColor(formatHsl(c));
+  // What the app will actually use for buttons with this seed, in the current mode.
+  const scheme = deriveScheme(formatHsl(c), isDark);
+  const applied = hslColor(scheme['--primary']!);
+  const appliedText = hslColor(scheme['--primary-foreground']!);
   const hueStops = [0, 60, 120, 180, 240, 300, 360].map((h) =>
     hslColor(formatHsl({ ...c, h })),
   );
@@ -61,11 +73,11 @@ export function ColorPickerDialog({ open, initial, onClose, onPick }: Props) {
           />
           <View
             className="rounded-xl px-5 py-2.5"
-            style={{ backgroundColor: color }}
+            style={{ backgroundColor: applied }}
           >
             <Text
               className="text-sm font-bold"
-              style={{ color: c.l > 60 ? '#1d1a16' : '#ffffff' }}
+              style={{ color: appliedText }}
             >
               {ar.customColorSample}
             </Text>
@@ -89,18 +101,6 @@ export function ColorPickerDialog({ open, initial, onClose, onPick }: Props) {
           thumb={color}
           onChange={(v) => setC((p) => ({ ...p, s: v * 100 }))}
         />
-        <GradientSlider
-          label={ar.customColorLightness}
-          // Keep away from pure black/white so the accent stays usable.
-          value={(c.l - 15) / 70}
-          stops={[
-            hslColor(formatHsl({ ...c, l: 15 })),
-            hslColor(formatHsl({ ...c, l: 50 })),
-            hslColor(formatHsl({ ...c, l: 85 })),
-          ]}
-          thumb={color}
-          onChange={(v) => setC((p) => ({ ...p, l: 15 + v * 70 }))}
-        />
 
         <DialogFooter>
           <Pressable
@@ -119,11 +119,11 @@ export function ColorPickerDialog({ open, initial, onClose, onPick }: Props) {
             }}
             accessibilityRole="button"
             className="min-h-[44px] items-center justify-center rounded-xl px-4 py-3"
-            style={{ backgroundColor: color }}
+            style={{ backgroundColor: applied }}
           >
             <Text
               className="text-sm font-bold"
-              style={{ color: c.l > 60 ? '#1d1a16' : '#ffffff' }}
+              style={{ color: appliedText }}
             >
               {ar.customColorApply}
             </Text>
