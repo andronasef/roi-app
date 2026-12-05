@@ -177,6 +177,7 @@
     "better-sqlite3",
   ],
   "patchedDependencies": {
+    "expo-audio@57.0.5": "patches/expo-audio@57.0.5.patch",
     "expo-dev-menu@57.0.22": "patches/expo-dev-menu@57.0.22.patch",
     "react-native-screens@4.26.2": "patches/react-native-screens@4.26.2.patch",
   },
