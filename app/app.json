@@ -17,6 +17,8 @@
       "googleServicesFile": "./GoogleService-Info.plist",
       "supportsTablet": false,
       "infoPlist": {
+        "AppStoreID": "6839772282",
+        "AppStoreCountry": "eg",
         "CFBundleDevelopmentRegion": "ar",
         "CFBundleLocalizations": [
           "ar"
