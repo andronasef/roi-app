@@ -7,7 +7,7 @@ import {
 } from '@roi/shared';
 import { useAppearance } from '@/hooks/use-appearance';
 import * as Clipboard from 'expo-clipboard';
-import { Link, useFocusEffect, useRouter } from 'expo-router';
+import { Link, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowLeft,
   BookOpen,
@@ -413,7 +413,11 @@ export function LeyaanaScreen() {
   const { colors } = useAppearance();
   const accentHex = colors.accent;
 
-  const [activeTab, setActiveTab] = useState<LeyaanaTab>('verses');
+  // Deep link / Home tile can open a tab; the param is untrusted, so allow-list it.
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const [activeTab, setActiveTab] = useState<LeyaanaTab>(
+    () => TABS.find((t) => t.id === tabParam)?.id ?? 'verses',
+  );
   const [favFilter, setFavFilter] = useState<ContentKind | 'all'>('all');
   const [refreshTick, setRefreshTick] = useState(0);
   const [copyDialogVerse, setCopyDialogVerse] =
@@ -1125,7 +1129,8 @@ export function LeyaanaScreen() {
       />
 
       <CopiedToast visible={copiedVisible} />
-      <ToolTour tool="leyaana" targetRefs={tourRefs} />
+      {/* The tour spotlights the verses tab, so skip it when a tab was requested. */}
+      {tabParam ? null : <ToolTour tool="leyaana" targetRefs={tourRefs} />}
     </SafeAreaView>
   );
 }

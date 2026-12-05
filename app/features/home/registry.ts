@@ -1,6 +1,7 @@
 import {
   BookOpen,
   CalendarDays,
+  Gift,
   HeartHandshake,
   NotebookPen,
   Sparkles,
@@ -17,8 +18,10 @@ export interface HomeItemDef {
   subtitle: string;
   icon: LucideIcon;
   route: (typeof ROUTES)[keyof typeof ROUTES];
-  /** 'verse' items render the verse itself; 'tool' items render an icon card. */
-  kind: 'tool' | 'verse';
+  /** Route search params (e.g. which ليا أنا tab to open). */
+  params?: { tab: 'names' | 'blessings' };
+  /** 'verse' renders the verse itself, 'peek' today's article/list (see daily.ts), 'tool' an icon card. */
+  kind: 'tool' | 'verse' | 'peek';
 }
 
 /**
@@ -67,5 +70,13 @@ export const HOME_REGISTRY: Record<HomeToolId, HomeItemDef> = {
     icon: NotebookPen,
     route: ROUTES.gratitude,
     kind: 'tool',
+  },
+  dailyBlessing: {
+    title: 'بركة اليوم',
+    subtitle: 'بركة جديدة كل يوم',
+    icon: Gift,
+    route: ROUTES.leyaana,
+    params: { tab: 'blessings' },
+    kind: 'peek',
   },
 };

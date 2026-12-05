@@ -6,6 +6,7 @@ import { Text } from '../../components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import type { VerseAssignmentRow } from '../leyaana/assignments';
 import type { HomeTileConfig, UserProfile } from '../profile/repository';
+import type { HomePeek } from './daily';
 import { Scripture } from '../scripture/scripture';
 import { HOME_REGISTRY } from './registry';
 
@@ -66,11 +67,13 @@ export function HomeTileBody({
   verse,
   profile,
   dailyCounts,
+  peek,
 }: {
   tile: HomeTileConfig;
   verse: VerseAssignmentRow | null;
   profile: UserProfile;
   dailyCounts?: HomeDailyCounts;
+  peek?: HomePeek;
 }) {
   const meta = HOME_REGISTRY[tile.id];
   const w = tile.w ?? 4;
@@ -102,6 +105,34 @@ export function HomeTileBody({
             افتح ليا أنا عشان تقرأ آيتك
           </Text>
         )}
+      </View>
+    );
+  }
+
+  if (meta.kind === 'peek') {
+    const lines = peek?.lines ?? [];
+    return (
+      <View className="flex-1 gap-1.5 p-4">
+        <Text className="text-start text-sm font-bold text-accent">
+          {meta.title}
+        </Text>
+        {peek?.heading ? (
+          <Text
+            numberOfLines={1}
+            className="text-start text-base font-bold text-foreground"
+          >
+            {peek.heading}
+          </Text>
+        ) : null}
+        {lines.slice(0, h * 2 - 1).map((line, i) => (
+          <Text
+            key={i}
+            numberOfLines={peek?.heading ? Math.max(1, h * 2 - 2) : 1}
+            className="text-start text-sm text-muted-foreground"
+          >
+            {line}
+          </Text>
+        ))}
       </View>
     );
   }

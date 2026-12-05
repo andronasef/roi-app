@@ -1,7 +1,14 @@
 /* eslint-disable react-hooks/immutability -- reanimated shared values */
 import { Minus, MoveDiagonal2, Plus } from 'lucide-react-native';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Dimensions, I18nManager, Modal, Pressable, View } from 'react-native';
+import {
+  Dimensions,
+  I18nManager,
+  Modal,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -23,6 +30,7 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import ar from '../../locales/ar.json';
 import type { VerseAssignmentRow } from '../leyaana/assignments';
+import type { HomePeek, HomePeeks } from './daily';
 import {
   hasGrid,
   LAST_VISIBLE_TOOL_ERROR,
@@ -79,6 +87,7 @@ const Body = memo(
     a.tile.w === b.tile.w &&
     a.tile.h === b.tile.h &&
     a.verse === b.verse &&
+    a.peek === b.peek &&
     a.profile === b.profile,
 );
 
@@ -143,6 +152,7 @@ interface Props {
   tiles: readonly HomeTileConfig[];
   onChange: (next: HomeTileConfig[]) => void;
   verses: Partial<Record<HomeToolId, VerseAssignmentRow | null>>;
+  peeks: HomePeeks;
   profile: UserProfile;
   /** True while a tile is moved or resized (parent locks scrolling). */
   onDragActive: (active: boolean) => void;
@@ -158,6 +168,7 @@ export function HomeEditor({
   tiles,
   onChange,
   verses,
+  peeks,
   profile,
   onDragActive,
   onError,
@@ -258,6 +269,7 @@ export function HomeEditor({
                 step={step}
                 cols={cols}
                 verse={verses[tile.id] ?? null}
+                peek={peeks[tile.id]}
                 profile={profile}
                 g={g}
                 onBegin={begin}
@@ -311,7 +323,12 @@ export function HomeEditor({
               {ar.homeEditorNoHidden}
             </Text>
           ) : (
-            hidden.map((t) => {
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              style={{ maxHeight: Dimensions.get('window').height * 0.6 }}
+              contentContainerClassName="gap-3"
+            >
+              {hidden.map((t) => {
               const meta = HOME_REGISTRY[t.id];
               return (
                 <Pressable
@@ -341,7 +358,8 @@ export function HomeEditor({
                   <Icon as={Plus} size={20} className="text-accent" />
                 </Pressable>
               );
-            })
+              })}
+            </ScrollView>
           )}
           </SafeAreaView>
         </SafeAreaProvider>
@@ -356,6 +374,7 @@ function EditableTile({
   step,
   cols,
   verse,
+  peek,
   profile,
   g,
   onBegin,
@@ -369,6 +388,7 @@ function EditableTile({
   step: number;
   cols: number;
   verse: VerseAssignmentRow | null;
+  peek: HomePeek | undefined;
   profile: UserProfile;
   g: GestureState;
   onBegin: () => void;
@@ -634,7 +654,7 @@ function EditableTile({
           onAccessibilityAction={(e) => a11y[e.nativeEvent.actionName]?.()}
           className={TILE_CARD}
         >
-          <Body tile={tile} verse={verse} profile={profile} />
+          <Body tile={tile} verse={verse} peek={peek} profile={profile} />
         </View>
 
         {/* Hide: top corner on the start side (top-right in Arabic). */}

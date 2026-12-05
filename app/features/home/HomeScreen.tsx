@@ -1,7 +1,7 @@
 import { localDateKey } from '@roi/shared';
 import { Link, useFocusEffect } from 'expo-router';
 import { Pencil, Settings } from 'lucide-react-native';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BackHandler,
   Dimensions,
@@ -37,6 +37,7 @@ import {
   getOrAssignPeriodVerse,
   type VerseAssignmentRow,
 } from '../leyaana/assignments';
+import { pickDailyBlessing } from '../leyaana/catalog';
 import { listDueMemVerses } from '../memorize/repository';
 import { useProfile } from '../profile/context';
 import {
@@ -48,6 +49,7 @@ import {
 } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
 import { useContentVersion } from '../sync/ContentGate';
+import { buildHomePeeks } from './daily';
 import { gridMetrics, GRID_GAP, rectStyle, rows } from './grid';
 import { fitTiles, HomeEditor } from './HomeEditor';
 import { HomeTileBody, TILE_CARD, type HomeDailyCounts } from './HomeTile';
@@ -97,6 +99,8 @@ export function HomeScreen() {
     memorizeDueCount: 0,
     ...loadSyncDailyCounts(),
   }));
+  // Bumped on coming back to Home so the content tiles re-read today's content.
+  const [peekTick, setPeekTick] = useState(0);
   const [introDismissed, setIntroDismissed] = useState<boolean>(() =>
     getHomeIntroDismissed(),
   );
@@ -139,6 +143,7 @@ export function HomeScreen() {
       if (focusedOnce.current) {
         refreshProfile();
         setVerses(loadVerses());
+        setPeekTick((n) => n + 1);
         void refreshDailyCounts();
       }
       focusedOnce.current = true;
@@ -217,6 +222,17 @@ export function HomeScreen() {
       };
     }, [isEditing, stopEditing]),
   );
+
+  const peeks = useMemo(() => {
+    const now = new Date(deviceClock.now());
+    return buildHomePeeks(
+      { blessing: pickDailyBlessing(db, now) },
+      profile,
+      localDateKey(now),
+    );
+    // peekTick / contentVersion are refresh triggers, not inputs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile, peekTick, contentVersion]);
 
   const insets = useSafeAreaInsets();
   const greetingText = profile.name.trim()
@@ -333,6 +349,7 @@ export function HomeScreen() {
               tiles={draft}
               onChange={setDraft}
               verses={verses}
+              peeks={peeks}
               profile={profile}
               onDragActive={setDragging}
               onError={setEditError}
@@ -349,7 +366,15 @@ export function HomeScreen() {
               visibleTools.map((tile) => {
                 const meta = HOME_REGISTRY[tile.id];
                 return (
-                  <Link key={tile.id} href={meta.route} asChild>
+                  <Link
+                    key={tile.id}
+                    href={
+                      meta.params
+                        ? { pathname: meta.route, params: meta.params }
+                        : meta.route
+                    }
+                    asChild
+                  >
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={meta.title}
@@ -365,6 +390,7 @@ export function HomeScreen() {
                         }
                         profile={profile}
                         dailyCounts={dailyCounts}
+                        peek={peeks[tile.id]}
                       />
                     </Pressable>
                   </Link>

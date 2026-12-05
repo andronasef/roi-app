@@ -10,6 +10,7 @@ import {
   clampRect,
   MAX_COLS,
   firstFreeSpot,
+  rows,
   settle,
   type Rect,
 } from '../home/grid';
@@ -35,6 +36,7 @@ export const HOME_TOOL_IDS = [
   'memorize',
   'intercession',
   'gratitude',
+  'dailyBlessing',
 ] as const;
 
 export type HomeToolId = (typeof HOME_TOOL_IDS)[number];
@@ -48,6 +50,7 @@ export const IMPLEMENTED_HOME_TOOLS: ReadonlySet<HomeToolId> =
     'memorize',
     'intercession',
     'gratitude',
+    'dailyBlessing',
   ]);
 
 export const HOME_TILE_SIZES = ['S', 'M', 'L'] as const;
@@ -60,6 +63,7 @@ export const DEFAULT_TILE_SIZE: Record<HomeToolId, HomeTileSize> = {
   memorize: 'M',
   intercession: 'M',
   gratitude: 'M',
+  dailyBlessing: 'M',
 };
 
 export const LAST_VISIBLE_TOOL_ERROR =
@@ -81,18 +85,20 @@ export const homeTilesSchema = z.array(homeTileSchema).min(1);
 
 export type HomeTileConfig = z.infer<typeof homeTileSchema>;
 
-const VERSE_TOOLS: ReadonlySet<HomeToolId> = new Set([
+/** Tiles that show content (not just an icon card): min 2x2 and the taller default rects. */
+const CONTENT_TOOLS: ReadonlySet<HomeToolId> = new Set([
   'dailyVerse',
   'weeklyVerse',
+  'dailyBlessing',
 ]);
 
 /** Smallest grid size a tile may shrink to. */
 export const minTileSize = (id: HomeToolId) =>
-  VERSE_TOOLS.has(id) ? { w: 2, h: 2 } : { w: 1, h: 1 };
+  CONTENT_TOOLS.has(id) ? { w: 2, h: 2 } : { w: 1, h: 1 };
 
 /** Grid size matching the legacy S/M/L flow sizes, used to migrate old configs. */
 function legacyRect(id: HomeToolId, size: HomeTileSize) {
-  if (VERSE_TOOLS.has(id)) {
+  if (CONTENT_TOOLS.has(id)) {
     return { S: { w: 2, h: 2 }, M: { w: 4, h: 2 }, L: { w: 4, h: 3 } }[size];
   }
   return { S: { w: 2, h: 2 }, M: { w: 4, h: 1 }, L: { w: 4, h: 2 } }[size];
@@ -229,14 +235,20 @@ function normalizeHomeTiles(
     HOME_TOOL_IDS.map((id, index) => [id, index]),
   );
 
+  // Tools added by a newer build go under the saved layout instead of at their default
+  // cell, so they never push the user's tiles around.
+  let bottom = rows(
+    [...byId.values()].filter(
+      (t): t is HomeTileConfig & Rect => t.visible && hasGrid(t),
+    ),
+  );
   const complete = HOME_TOOL_IDS.map((id, index) => {
     const existing = byId.get(id);
-    return existing
-      ? { ...existing }
-      : {
-          ...DEFAULT_HOME_TILES.find((t) => t.id === id)!,
-          order: index,
-        };
+    if (existing) return { ...existing };
+    const base = DEFAULT_HOME_TILES.find((t) => t.id === id)!;
+    const tile = { ...base, order: index, x: 0, y: bottom };
+    bottom += tile.h ?? 1;
+    return tile;
   });
 
   complete.sort((a, b) => {

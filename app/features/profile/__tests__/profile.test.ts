@@ -90,7 +90,7 @@ describe("profile repository & gender-aware personalization", () => {
     }
   });
 
-  it("returns all 6 canonical home tiles, guards hiding the last visible implemented tool, and persists toggles and reorders", () => {
+  it("returns all canonical home tiles, guards hiding the last visible implemented tool, and persists toggles and reorders", () => {
     const { sqlite, db } = openMigratedMemoryDb();
     try {
       const clock = createDeterministicClock();
@@ -103,6 +103,7 @@ describe("profile repository & gender-aware personalization", () => {
         ["memorize", true, 3],
         ["intercession", true, 4],
         ["gratitude", true, 5],
+        ["dailyBlessing", true, 6],
       ]);
 
       // Phase 5 enables leyaana, intercession, and gratitude; turning off the last visible tool is blocked
@@ -113,6 +114,7 @@ describe("profile repository & gender-aware personalization", () => {
         "memorize",
         "intercession",
         "gratitude",
+        "dailyBlessing",
       ]);
       const singleImplemented = new Set<HomeToolId>(["leyaana"]);
       const blocked = toggleHomeTileVisibility(
@@ -161,6 +163,7 @@ describe("profile repository & gender-aware personalization", () => {
         "memorize",
         "gratitude",
         "intercession",
+        "dailyBlessing",
       ]);
       expect(readHomeTiles(db).map((t) => [t.id, t.order])).toEqual([
         ["dailyVerse", 0],
@@ -169,6 +172,7 @@ describe("profile repository & gender-aware personalization", () => {
         ["memorize", 3],
         ["gratitude", 4],
         ["intercession", 5],
+        ["dailyBlessing", 6],
       ]);
 
       // Explicit saveHomeTiles persists and creates/reuses verse seed
@@ -179,6 +183,50 @@ describe("profile repository & gender-aware personalization", () => {
       const seed2 = readOrCreateVerseSeed(db, clock);
       expect(seed1.length).toBeGreaterThan(10);
       expect(seed2).toBe(seed1);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("places newly added home tiles under a saved layout without moving it", () => {
+    const { sqlite, db } = openMigratedMemoryDb();
+    try {
+      const ids = [
+        "dailyVerse",
+        "weeklyVerse",
+        "leyaana",
+        "memorize",
+        "intercession",
+        "gratitude",
+      ] as const;
+      // A custom layout of six full-width tiles, stacked.
+      const old = ids.map((id, i) => ({
+        id,
+        visible: true,
+        order: i,
+        size: "M",
+        x: 0,
+        y: i * 2,
+        w: 4,
+        h: 2,
+      }));
+      db.insert(schema.settings)
+        .values({
+          id: SETTINGS_KEYS.HOME_TILES,
+          value: JSON.stringify(old),
+          createdAt: 1,
+          updatedAt: 1,
+          deletedAt: null,
+        })
+        .run();
+      const read = readHomeTiles(db);
+      for (const o of old) {
+        const t = read.find((r) => r.id === o.id)!;
+        expect([t.x, t.y, t.w, t.h]).toEqual([o.x, o.y, o.w, o.h]);
+      }
+      const added = read.find((t) => t.id === "dailyBlessing")!;
+      expect(added.visible).toBe(true);
+      expect([added.x, added.y]).toEqual([0, 12]);
     } finally {
       sqlite.close();
     }
