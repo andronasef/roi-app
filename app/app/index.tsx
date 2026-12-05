@@ -19,6 +19,8 @@ export default function IndexRoute() {
   useFocusEffect(
     useCallback(() => {
       if (!isWhatsNewPending()) return;
+      // Marked before the push too, so a repeated focus event can't stack a second copy.
+      markWhatsNewSeen();
       markWhatsNewShown();
       router.push(ROUTES.whatsNew);
     }, [router]),
