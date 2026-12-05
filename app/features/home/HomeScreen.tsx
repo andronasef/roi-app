@@ -375,6 +375,7 @@ export function HomeScreen() {
               onChange={setDraft}
               verses={verses}
               peeks={peeks}
+              newTools={newTools}
               profile={profile}
               onDragActive={setDragging}
               onError={setEditError}

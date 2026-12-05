@@ -292,6 +292,9 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
     expect(
       fs.readFileSync(HOME_SCREEN_PATH.replace("HomeScreen", "HomeEditor"), "utf8"),
     ).toContain("LAST_VISIBLE_TOOL_ERROR");
+    expect(
+      fs.readFileSync(HOME_SCREEN_PATH.replace("HomeScreen", "HomeEditor"), "utf8"),
+    ).toContain("ar.homeNewBadge");
 
     expect((ar as Record<string, string>).homeEditAction).toBe("تعديل");
     expect((ar as Record<string, string>).homeSaveOrder).toBe("حفظ الترتيب");

@@ -91,6 +91,19 @@ const Body = memo(
     a.profile === b.profile,
 );
 
+function NewBadge() {
+  return (
+    <View
+      pointerEvents="none"
+      className="rounded-full bg-accent px-2 py-0.5"
+    >
+      <Text className="text-xs font-bold text-accent-foreground">
+        {ar.homeNewBadge}
+      </Text>
+    </View>
+  );
+}
+
 /** Dashed drop outline; glides between cells instead of jumping. */
 function Ghost({ rect, step }: { rect: Rect; step: number }) {
   const ready = useSharedValue(false);
@@ -153,6 +166,8 @@ interface Props {
   onChange: (next: HomeTileConfig[]) => void;
   verses: Partial<Record<HomeToolId, VerseAssignmentRow | null>>;
   peeks: HomePeeks;
+  /** Tools the user has not seen yet; shown with a notice and «جديد» badges. */
+  newTools: readonly HomeToolId[];
   profile: UserProfile;
   /** True while a tile is moved or resized (parent locks scrolling). */
   onDragActive: (active: boolean) => void;
@@ -169,6 +184,7 @@ export function HomeEditor({
   onChange,
   verses,
   peeks,
+  newTools,
   profile,
   onDragActive,
   onError,
@@ -249,6 +265,15 @@ export function HomeEditor({
 
   return (
     <View className="gap-4">
+      {newTools.length ? (
+        <View className="rounded-2xl border border-accent bg-accent/10 p-3">
+          <Text className="text-start text-sm font-bold text-foreground">
+            {`${ar.homeNewToolsNotice} ${newTools
+              .map((id) => HOME_REGISTRY[id].title)
+              .join('، ')}`}
+          </Text>
+        </View>
+      ) : null}
       <Text className="text-start text-sm text-muted-foreground">
         {ar.homeEditorHint}
       </Text>
@@ -270,6 +295,7 @@ export function HomeEditor({
                 cols={cols}
                 verse={verses[tile.id] ?? null}
                 peek={peeks[tile.id]}
+                isNew={newTools.includes(tile.id)}
                 profile={profile}
                 g={g}
                 onBegin={begin}
@@ -330,6 +356,7 @@ export function HomeEditor({
             >
               {hidden.map((t) => {
               const meta = HOME_REGISTRY[t.id];
+              const isNew = newTools.includes(t.id);
               return (
                 <Pressable
                   key={t.id}
@@ -338,16 +365,19 @@ export function HomeEditor({
                     setSheetOpen(false);
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel={`${ar.homeEditorAdd} ${meta.title}`}
+                  accessibilityLabel={`${ar.homeEditorAdd} ${meta.title}${isNew ? `، ${ar.homeNewBadge}` : ''}`}
                   className="min-h-[56px] flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3"
                 >
                   <View className="h-11 w-11 items-center justify-center rounded-xl bg-muted">
                     <Icon as={meta.icon} size={22} className="text-accent" />
                   </View>
                   <View className="flex-1 gap-0.5">
-                    <Text className="text-start text-base font-bold text-foreground">
-                      {meta.title}
-                    </Text>
+                    <View className="flex-row items-center gap-2">
+                      <Text className="text-start text-base font-bold text-foreground">
+                        {meta.title}
+                      </Text>
+                      {isNew ? <NewBadge /> : null}
+                    </View>
                     <Text
                       numberOfLines={1}
                       className="text-start text-sm text-muted-foreground"
@@ -375,6 +405,7 @@ function EditableTile({
   cols,
   verse,
   peek,
+  isNew,
   profile,
   g,
   onBegin,
@@ -389,6 +420,7 @@ function EditableTile({
   cols: number;
   verse: VerseAssignmentRow | null;
   peek: HomePeek | undefined;
+  isNew: boolean;
   profile: UserProfile;
   g: GestureState;
   onBegin: () => void;
@@ -640,7 +672,7 @@ function EditableTile({
         <View
           pointerEvents="none"
           accessible
-          accessibilityLabel={`${meta.title}، ${w}×${h}`}
+          accessibilityLabel={`${meta.title}، ${w}×${h}${isNew ? `، ${ar.homeNewBadge}` : ''}`}
           accessibilityActions={[
             { name: 'up', label: ar.homeEditorMoveUp },
             { name: 'down', label: ar.homeEditorMoveDown },
@@ -656,6 +688,17 @@ function EditableTile({
         >
           <Body tile={tile} verse={verse} peek={peek} profile={profile} />
         </View>
+
+        {/* «جديد»: top corner on the end side, clear of hide and resize. */}
+        {isNew ? (
+          <View
+            pointerEvents="none"
+            className="absolute"
+            style={{ top: -8, end: -6 }}
+          >
+            <NewBadge />
+          </View>
+        ) : null}
 
         {/* Hide: top corner on the start side (top-right in Arabic). */}
         <Pressable
