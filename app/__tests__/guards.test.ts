@@ -223,6 +223,8 @@ describe('theme colour guards', () => {
     const allow = [
       path.join('features', 'widgets') + path.sep,
       path.join('features', 'settings', 'ColorPickerDialog.tsx'),
+      // Official Google brand colours.
+      path.join('components', 'GoogleLogoIcon.tsx'),
     ];
     const offenders = APP_SOURCE_DIRS.flatMap((d) =>
       walkSourceFiles(path.join(APP_ROOT, d)),
@@ -238,5 +240,67 @@ describe('theme colour guards', () => {
           .map((m) => `${path.relative(APP_ROOT, f)}: ${m[1]}`),
       );
     expect(offenders).toEqual([]);
+  });
+
+  it('every seed gives an AA-safe scheme in both modes', async () => {
+    const { ACCENTS, CUSTOM_ACCENT_DEFAULT, contrastRatio, deriveScheme } =
+      await import('../constants/appearance');
+    const seeds: string[] = [];
+    for (let h = 0; h < 360; h += 15)
+      for (const s of [0, 10, 30, 60, 100])
+        for (const l of [0, 3, 15, 35, 50, 65, 85, 97, 100])
+          seeds.push(`${h} ${s}% ${l}%`);
+    seeds.push(
+      '60 100% 50%', '0 0% 0%', '0 0% 3%', '0 0% 100%', '120 100% 50%',
+      '240 100% 50%', '180 100% 50%', '300 100% 50%', '55 100% 45%',
+      ...ACCENTS.map((a) => a.seed),
+      CUSTOM_ACCENT_DEFAULT,
+    );
+    const pairs: [string, string, number][] = [
+      ...['--background', '--card', '--popover', '--muted'].map(
+        (b) => ['--foreground', b, 7] as [string, string, number],
+      ),
+      ['--secondary-foreground', '--secondary', 4.5],
+      ...['--background', '--card', '--popover', '--muted'].map(
+        (b) => ['--muted-foreground', b, 4.5] as [string, string, number],
+      ),
+      ...['--background', '--card', '--popover', '--muted', '--secondary'].map(
+        (b) => ['--primary', b, 4.5] as [string, string, number],
+      ),
+      ['--primary-foreground', '--primary', 4.5],
+      ['--accent-foreground', '--accent', 4.5],
+      ...['--background', '--card', '--popover', '--muted'].map(
+        (b) => ['--destructive', b, 4.5] as [string, string, number],
+      ),
+      ['--destructive-foreground', '--destructive', 4.5],
+      ...['--background', '--card', '--popover', '--muted'].map(
+        (b) => ['--input', b, 3] as [string, string, number],
+      ),
+    ];
+    expect(pairs).toHaveLength(25);
+    expect(seeds.length).toBeGreaterThan(1000);
+    const failures: string[] = [];
+    for (const seed of seeds)
+      for (const dark of [false, true]) {
+        const v = deriveScheme(seed, dark);
+        for (const [a, b, min] of pairs) {
+          const r = contrastRatio(v[a]!, v[b]!);
+          if (r < min)
+            failures.push(`${seed} ${dark ? 'dark' : 'light'} ${a}/${b} ${r.toFixed(2)}<${min}`);
+        }
+      }
+    expect(failures).toEqual([]);
+  });
+
+  it('the seed drives the surfaces', async () => {
+    const { ACCENTS, deriveScheme, parseHsl } = await import(
+      '../constants/appearance'
+    );
+    const blue = parseHsl(
+      deriveScheme(ACCENTS.find((a) => a.id === 'blue')!.seed, false)['--background']!,
+    );
+    expect(blue.h).toBeGreaterThanOrEqual(200);
+    expect(blue.h).toBeLessThanOrEqual(235);
+    expect(parseHsl(deriveScheme('0 0% 3%', false)['--background']!).s).toBe(0);
   });
 });

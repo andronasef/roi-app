@@ -5,10 +5,7 @@ import {
   ACCENTS,
   CUSTOM_ACCENT,
   CUSTOM_ACCENT_DEFAULT,
-  PRESET_DEFAULT,
-  PRESET_IDS,
   type AccentId,
-  type PresetId,
 } from '../constants/appearance';
 import {
   THEME_DEFAULT,
@@ -26,6 +23,7 @@ export const STORAGE_KEYS = {
   TELEMETRY_CONSENT: 'pref.telemetry_consent',
   ONBOARDING_COMPLETED: 'pref.onboarding_completed',
   HOME_INTRO_DISMISSED: 'pref.home_intro_dismissed_v2',
+  /** Legacy surface preset; read and removed only by the getAccent migration. */
   THEME_PRESET: 'pref.theme_preset',
   ACCENT: 'pref.accent',
   ACCENT_CUSTOM: 'pref.accent_custom',
@@ -176,12 +174,19 @@ export function setReminderPromptDismissed(
   storage.set(PROMPT_DISMISSED_STORAGE_KEY[tool], dismissed);
 }
 
-export function getThemePreset(): PresetId {
-  const v = storage.getString(STORAGE_KEYS.THEME_PRESET);
-  return (PRESET_IDS as readonly string[]).includes(v ?? '') ? (v as PresetId) : PRESET_DEFAULT;
-}
-
+/**
+ * Selected seed id. One-time migration: the old surface preset is folded into
+ * the seed (the cool-blue "vibrant" preset keeps a cool theme) and removed.
+ */
 export function getAccent(): AccentId {
+  const legacy = storage.getString(STORAGE_KEYS.THEME_PRESET);
+  if (legacy !== undefined) {
+    storage.remove(STORAGE_KEYS.THEME_PRESET);
+    const current = storage.getString(STORAGE_KEYS.ACCENT);
+    if (legacy === 'vibrant' && (current === undefined || current === ACCENT_DEFAULT)) {
+      storage.set(STORAGE_KEYS.ACCENT, 'blue');
+    }
+  }
   const v = storage.getString(STORAGE_KEYS.ACCENT);
   return v === CUSTOM_ACCENT || ACCENTS.some((a) => a.id === v)
     ? (v as AccentId)

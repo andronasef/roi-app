@@ -1,12 +1,10 @@
 import {
   ACCENT_DEFAULT,
   appearanceVars,
-  BASE,
   CUSTOM_ACCENT_DEFAULT,
-  parseHsl,
-  PRESET_DEFAULT,
+  hslToHex,
   type AccentId,
-  type PresetId,
+  type HexColor,
 } from '../../constants/appearance';
 import {
   FONT_FAMILIES,
@@ -20,12 +18,12 @@ import {
   getAccentCustom,
   getScriptureFont,
   getThemePreference,
-  getThemePreset,
   storage,
   STORAGE_KEYS,
 } from '../../services/storage';
 
-export type HexColor = `#${string}`;
+export { hslToHex };
+export type { HexColor };
 
 export interface WidgetPalette {
   bg: HexColor;
@@ -38,7 +36,6 @@ export interface WidgetPalette {
 
 export interface WidgetAppearance {
   theme: ThemePreference;
-  preset: PresetId;
   accent: AccentId;
   customAccent: string;
   scriptureFontFamily: string;
@@ -66,30 +63,10 @@ export interface WidgetMetrics {
 
 const DEFAULT_APPEARANCE: WidgetAppearance = {
   theme: THEME_DEFAULT,
-  preset: PRESET_DEFAULT,
   accent: ACCENT_DEFAULT,
   customAccent: CUSTOM_ACCENT_DEFAULT,
   scriptureFontFamily: FONT_FAMILIES.scripture.amiri.regular,
 };
-
-function hslComponentToHex(c: number): string {
-  return Math.round(Math.max(0, Math.min(255, c * 255)))
-    .toString(16)
-    .padStart(2, '0')
-    .toUpperCase();
-}
-
-/** Convert an HSL triple ("h s% l%") or "hsl(h, s%, l%)" string to #RRGGBB hex. */
-export function hslToHex(hslValue: string): HexColor {
-  const { h, s: sPct, l: lPct } = parseHsl(hslValue);
-  const s = Math.max(0, Math.min(1, sPct / 100));
-  const l = Math.max(0, Math.min(1, lPct / 100));
-  const k = (n: number) => (n + h / 30) % 12;
-  const a = s * Math.min(l, 1 - l);
-  const f = (n: number) =>
-    l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-  return `#${hslComponentToHex(f(0))}${hslComponentToHex(f(8))}${hslComponentToHex(f(4))}` as HexColor;
-}
 
 function resolveScriptureFontFamily(candidate?: string): string {
   if (candidate && candidate in FONT_FAMILIES.scripture) {
@@ -103,7 +80,6 @@ export function readWidgetAppearance(): WidgetAppearance {
   try {
     return {
       theme: getThemePreference(),
-      preset: getThemePreset(),
       accent: getAccent(),
       customAccent: getAccentCustom(),
       scriptureFontFamily: resolveScriptureFontFamily(getScriptureFont()),
@@ -115,7 +91,7 @@ export function readWidgetAppearance(): WidgetAppearance {
 
 /** Resolve hex color palette for a widget given user appearance and system colorScheme. */
 export function resolveWidgetPalette(
-  appearance: Pick<WidgetAppearance, 'theme' | 'preset' | 'accent' | 'customAccent'>,
+  appearance: Pick<WidgetAppearance, 'theme' | 'accent' | 'customAccent'>,
   colorScheme: 'light' | 'dark',
 ): WidgetPalette {
   const isDark =
@@ -125,15 +101,11 @@ export function resolveWidgetPalette(
         ? false
         : colorScheme === 'dark';
 
-  const vars = {
-    ...BASE[isDark ? 'dark' : 'light'],
-    ...appearanceVars(
-      appearance.preset,
-      appearance.accent,
-      isDark,
-      appearance.customAccent,
-    ),
-  };
+  const vars = appearanceVars(
+    appearance.accent,
+    isDark,
+    appearance.customAccent,
+  );
 
   return {
     bg: hslToHex(vars['--background']!),

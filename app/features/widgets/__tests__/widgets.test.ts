@@ -54,6 +54,7 @@ import {
   buildIntercessionWidgetTimeline,
   buildWidgetSnapshots,
 } from '../snapshot';
+import { getAccent } from '../../../services/storage';
 import {
   computeWidgetMetrics,
   hslToHex,
@@ -353,32 +354,48 @@ describe('buildWidgetSnapshots', () => {
 });
 
 describe('widget theme, responsive metrics, and tap hint', () => {
-  it('resolves user preset, accent, and forced theme into #RRGGBB hex palettes', () => {
+  it('resolves user accent, and forced theme into #RRGGBB hex palettes', () => {
     expect(hslToHex('0 0% 100%')).toBe('#FFFFFF');
     expect(hslToHex('0 0% 0%')).toBe('#000000');
 
-    const vibrantBlueLight = resolveWidgetPalette(
-      { theme: 'system', preset: 'vibrant', accent: 'blue', customAccent: '200 60% 45%' },
+    const blueLight = resolveWidgetPalette(
+      { theme: 'system', accent: 'blue', customAccent: '200 60% 45%' },
       'light',
     );
-    const simpleDefaultLight = resolveWidgetPalette(
-      { theme: 'system', preset: 'simple', accent: 'default', customAccent: '200 60% 45%' },
+    const defaultLight = resolveWidgetPalette(
+      { theme: 'system', accent: 'default', customAccent: '200 60% 45%' },
       'light',
     );
-    expect(vibrantBlueLight.bg).not.toBe(simpleDefaultLight.bg);
-    expect(vibrantBlueLight.accent).not.toBe(simpleDefaultLight.accent);
-    expect(vibrantBlueLight.bg).toMatch(/^#[0-9A-F]{6}$/);
+    expect(blueLight.bg).not.toBe(defaultLight.bg);
+    expect(blueLight.accent).not.toBe(defaultLight.accent);
+    expect(blueLight.bg).toMatch(/^#[0-9A-F]{6}$/);
 
     // Forced dark theme returns dark colors even when system colorScheme is light.
     const forcedDark = resolveWidgetPalette(
-      { theme: 'dark', preset: 'warm', accent: 'rose', customAccent: '200 60% 45%' },
+      { theme: 'dark', accent: 'rose', customAccent: '200 60% 45%' },
       'light',
     );
     const systemDark = resolveWidgetPalette(
-      { theme: 'system', preset: 'warm', accent: 'rose', customAccent: '200 60% 45%' },
+      { theme: 'system', accent: 'rose', customAccent: '200 60% 45%' },
       'dark',
     );
     expect(forcedDark).toEqual(systemDark);
+  });
+
+  it('migrates the legacy surface preset into the seed once', () => {
+    const run = (legacy: string, accent?: string) => {
+      mmkvStore.clear();
+      mmkvStore.set('pref.theme_preset', legacy);
+      if (accent) mmkvStore.set('pref.accent', accent);
+      return getAccent();
+    };
+    expect(run('vibrant')).toBe('blue');
+    expect(mmkvStore.get('pref.accent')).toBe('blue');
+    expect(mmkvStore.has('pref.theme_preset')).toBe(false);
+    expect(getAccent()).toBe('blue');
+    expect(run('vibrant', 'rose')).toBe('rose');
+    expect(run('warm')).toBe('default');
+    expect(mmkvStore.has('pref.theme_preset')).toBe(false);
   });
 
   it('scales typography, line limits, and visible items with widget dimensions', () => {

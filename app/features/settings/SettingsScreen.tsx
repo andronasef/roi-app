@@ -16,8 +16,6 @@ import { useCallback, useRef, useState } from 'react';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { PRIVACY_POLICY_URL, ROUTES, SUPPORT_URLS } from '../../constants/app';
-import { PRESETS } from '../../constants/appearance';
-import { useAppearance } from '../../hooks/use-appearance';
 import { useThemePreference } from '../../hooks/use-theme-preference';
 import ar from '../../locales/ar.json';
 import { track } from '../../services/telemetry';
@@ -76,7 +74,6 @@ function readToolSummaries() {
  */
 export function SettingsScreen() {
   const { theme } = useThemePreference();
-  const { preset } = useAppearance();
   const { fontCandidate } = useScriptureSize();
   const { profile, refreshProfile } = useProfile();
 
@@ -214,7 +211,7 @@ export function SettingsScreen() {
         <SettingsRow
           icon={Palette}
           label={ar.settingsAppearanceSection}
-          value={[themeLabel, PRESETS[preset].label, fontLabel]
+          value={[themeLabel, fontLabel]
             .filter(Boolean)
             .join(' • ')}
           href={ROUTES.settingsAppearance}

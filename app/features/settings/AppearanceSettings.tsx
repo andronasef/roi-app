@@ -6,11 +6,10 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import {
   ACCENTS,
-  accentOf,
   CUSTOM_ACCENT,
+  deriveScheme,
   hslColor,
-  PRESET_IDS,
-  PRESETS,
+  seedOf,
 } from '../../constants/appearance';
 import { useAppearance } from '../../hooks/use-appearance';
 import { useThemePreference } from '../../hooks/use-theme-preference';
@@ -20,12 +19,10 @@ import { SettingsPage } from './SettingsLayout';
 import { THEME_OPTIONS_UI } from './options';
 import { ReadingSection } from './ReadingSettings';
 
-/** المظهر: theme mode, preset, accent colour. */
+/** المظهر: theme mode and the seed colour that derives the whole theme. */
 export function AppearanceSettings() {
   const { theme, setTheme } = useThemePreference();
   const {
-    preset,
-    setPreset,
     accent,
     setAccent,
     custom,
@@ -33,6 +30,9 @@ export function AppearanceSettings() {
     isDark,
   } = useAppearance();
   const [pickerOpen, setPickerOpen] = useState(false);
+  /** What a button of this seed looks like in the active mode. */
+  const swatch = (seed: string) =>
+    hslColor(deriveScheme(seed, isDark)['--primary']!);
 
   return (
     <SettingsPage
@@ -86,43 +86,6 @@ export function AppearanceSettings() {
 
         <View className="gap-2 border-t border-border pt-4">
           <Text className="text-start text-sm font-bold text-foreground">
-            {ar.presetLabel}
-          </Text>
-          <View
-            accessibilityRole="radiogroup"
-            accessibilityLabel={ar.presetLabel}
-            className="flex-row gap-2"
-          >
-            {PRESET_IDS.map((id) => {
-              const isSelected = preset === id;
-              return (
-                <Pressable
-                  key={id}
-                  onPress={() => setPreset(id)}
-                  accessibilityRole="radio"
-                  accessibilityLabel={PRESETS[id].label}
-                  accessibilityState={{ checked: isSelected }}
-                  className={`min-h-[44px] flex-1 items-center justify-center rounded-xl border px-3 py-2 ${
-                    isSelected
-                      ? 'border-accent bg-accent'
-                      : 'border-border bg-background'
-                  }`}
-                >
-                  <Text
-                    className={`text-sm font-bold ${
-                      isSelected ? 'text-accent-foreground' : 'text-foreground'
-                    }`}
-                  >
-                    {PRESETS[id].label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        <View className="gap-2 border-t border-border pt-4">
-          <Text className="text-start text-sm font-bold text-foreground">
             {ar.accentLabel}
           </Text>
           <View
@@ -146,7 +109,7 @@ export function AppearanceSettings() {
                   <View
                     className="h-8 w-8 rounded-full"
                     style={{
-                      backgroundColor: hslColor(a[isDark ? 'dark' : 'light']),
+                      backgroundColor: swatch(a.seed),
                     }}
                   />
                 </Pressable>
@@ -167,11 +130,7 @@ export function AppearanceSettings() {
                 <View
                   className="h-8 w-8 items-center justify-center rounded-full"
                   style={{
-                    backgroundColor: hslColor(
-                      accentOf(CUSTOM_ACCENT, custom)[
-                        isDark ? 'dark' : 'light'
-                      ],
-                    ),
+                    backgroundColor: swatch(seedOf(CUSTOM_ACCENT, custom)),
                   }}
                 >
                   <Icon
