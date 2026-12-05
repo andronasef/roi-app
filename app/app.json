@@ -92,6 +92,7 @@
       "./plugins/with-utf8-pods",
       "./plugins/with-xcode27-devlauncher",
       "./plugins/with-ios-scene",
+      "./plugins/with-no-local-network",
       [
         "expo-build-properties",
         {

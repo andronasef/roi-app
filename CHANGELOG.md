@@ -2,6 +2,11 @@
 
 All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.version`.
 
+## [Unreleased]
+
+### Removed
+- iOS local-network usage description left over from the dev launcher.
+
 ## [1.0.0] - 2026-12-05
 
 ### Added
