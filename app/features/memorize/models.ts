@@ -152,6 +152,39 @@ export function latestRecording(
   );
 }
 
+/** Playlist playback modes: play in order, loop the active row, loop the whole list. */
+export const PLAYBACK_MODES = ['normal', 'repeatOne', 'repeatAll'] as const;
+export type PlaybackMode = (typeof PLAYBACK_MODES)[number];
+
+/** Row to play after row `current` finishes, or null to stop. */
+export function autoAdvanceIndex(
+  mode: PlaybackMode,
+  current: number,
+  count: number,
+): number | null {
+  if (current < 0 || current >= count) return null;
+  if (mode === 'repeatOne') return current;
+  if (current + 1 < count) return current + 1;
+  return mode === 'repeatAll' ? 0 : null;
+}
+
+/** Stored mode string back to a mode; anything unknown is normal. */
+export function parsePlaybackMode(value: unknown): PlaybackMode {
+  return (PLAYBACK_MODES as readonly unknown[]).includes(value)
+    ? (value as PlaybackMode)
+    : 'normal';
+}
+
+/**
+ * Wrap a listener so it runs only when a clip plays to its end. A pause
+ * (including the Android lock-screen Stop, which pauses at 0) never advances.
+ */
+export function onlyWhenFinished(listener: () => void) {
+  return (status: { didJustFinish?: boolean }) => {
+    if (status.didJustFinish) listener();
+  };
+}
+
 /**
  * Preview scheduledDays for all 4 Rating grades using ts-fsrs 6.0.1 iterable preview.
  */

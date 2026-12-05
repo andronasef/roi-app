@@ -6,8 +6,11 @@ import {
   Headphones,
   Pause,
   Play,
+  Repeat,
+  Repeat1,
+  type LucideIcon,
 } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 
 import { BackButton } from '@/components/BackButton';
@@ -18,8 +21,14 @@ import { MAX_FONT_SIZE_MULTIPLIER } from '@/constants/theme';
 import { db, deviceClock } from '@/features/db/client';
 import { useProfile } from '@/features/profile/context';
 import { Scripture } from '@/features/scripture/scripture';
+import { getPlaybackMode, setPlaybackMode } from '@/services/storage';
 import { useMemorizePlayer } from './audio';
-import { memRecordingSchema, type MemRecording } from './models';
+import {
+  autoAdvanceIndex,
+  memRecordingSchema,
+  type MemRecording,
+  type PlaybackMode,
+} from './models';
 import { isSafeVoiceUri } from './PracticeFlowScreen';
 import { listMemVerses, type MemVerseItem } from './repository';
 
@@ -28,6 +37,15 @@ interface PlaylistTrack {
   verse: MemVerseItem;
   recording: MemRecording;
 }
+
+const PLAYBACK_MODE_UI: Record<
+  PlaybackMode,
+  { caption: string; icon: LucideIcon; next: PlaybackMode }
+> = {
+  normal: { caption: 'تشغيل عادي', icon: Repeat, next: 'repeatOne' },
+  repeatOne: { caption: 'تكرار الآية', icon: Repeat1, next: 'repeatAll' },
+  repeatAll: { caption: 'تكرار الكل', icon: Repeat, next: 'normal' },
+};
 
 function formatDurationArabic(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
@@ -43,9 +61,10 @@ export function AudioPlaylistScreen() {
   const [verses, setVerses] = useState<MemVerseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const [continuous, setContinuous] = useState(false);
+  const [mode, setMode] = useState<PlaybackMode>(getPlaybackMode);
 
   const player = useMemorizePlayer();
+  const { playUri, onFinish } = player;
 
   const loadVerses = useCallback(async () => {
     setLoading(true);
@@ -86,42 +105,41 @@ export function AudioPlaylistScreen() {
       : null;
 
   const playTrackAt = useCallback(
-    async (index: number, keepContinuous = true) => {
+    async (index: number) => {
       const target = tracks[index];
       if (!target || !isSafeVoiceUri(target.recording.uri)) {
         return;
       }
       setActiveIndex(index);
-      setContinuous(keepContinuous);
-      await player.playUri(target.recording.uri);
+      await playUri(target.recording.uri);
     },
-    [player, tracks],
+    [playUri, tracks],
   );
 
-  const prevDidFinishRef = useRef(false);
-
-  // Auto-advance to the next track when playback finishes in continuous mode.
+  // Advance per the playback mode when a clip plays to its end (never on pause).
+  // ponytail: repeat runs on the JS finish event; if iOS background repeat stalls, use player.loop for repeatOne
   useEffect(() => {
-    const justFinished = player.didJustFinish && !prevDidFinishRef.current;
-    prevDidFinishRef.current = player.didJustFinish;
-    if (!justFinished || activeIndex === null) {
-      return;
-    }
-    const timer = setTimeout(() => {
-      if (continuous && activeIndex + 1 < tracks.length) {
-        void playTrackAt(activeIndex + 1, true);
-      } else {
-        setContinuous(false);
+    const sub = onFinish(() => {
+      if (activeIndex === null) return;
+      const next = autoAdvanceIndex(mode, activeIndex, tracks.length);
+      if (next !== null) {
+        void playTrackAt(next);
       }
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [activeIndex, continuous, playTrackAt, player.didJustFinish, tracks.length]);
+    });
+    return () => sub.remove();
+  }, [activeIndex, mode, onFinish, playTrackAt, tracks.length]);
+
+  const cycleMode = useCallback(() => {
+    const next = PLAYBACK_MODE_UI[mode].next;
+    setMode(next);
+    setPlaybackMode(next);
+  }, [mode]);
 
   const handlePlayAll = useCallback(() => {
     if (tracks.length === 0) {
       return;
     }
-    void playTrackAt(0, true);
+    void playTrackAt(0);
   }, [playTrackAt, tracks.length]);
 
   const handleTogglePlayPause = useCallback(() => {
@@ -136,15 +154,15 @@ export function AudioPlaylistScreen() {
     if (tracks.length === 0) return;
     const prevIdx =
       activeIndex === null ? 0 : Math.max(0, activeIndex - 1);
-    void playTrackAt(prevIdx, continuous);
-  }, [activeIndex, continuous, playTrackAt, tracks.length]);
+    void playTrackAt(prevIdx);
+  }, [activeIndex, playTrackAt, tracks.length]);
 
   const handleNext = useCallback(() => {
     if (tracks.length === 0) return;
     const nextIdx =
       activeIndex === null ? 0 : Math.min(tracks.length - 1, activeIndex + 1);
-    void playTrackAt(nextIdx, continuous);
-  }, [activeIndex, continuous, playTrackAt, tracks.length]);
+    void playTrackAt(nextIdx);
+  }, [activeIndex, playTrackAt, tracks.length]);
 
   const totalSec =
     player.durationSec > 0
@@ -219,7 +237,7 @@ export function AudioPlaylistScreen() {
               );
               return (
                 <Pressable
-                  onPress={() => void playTrackAt(index, true)}
+                  onPress={() => void playTrackAt(index)}
                   accessibilityRole="button"
                   accessibilityLabel={`${item.verse.ref} — ${formatDurationArabic(item.recording.durationSec)}`}
                   className={`gap-2 rounded-2xl border p-4 ${
@@ -324,6 +342,30 @@ export function AudioPlaylistScreen() {
                   />
                 </Pressable>
               </View>
+
+              <Pressable
+                onPress={cycleMode}
+                accessibilityRole="button"
+                accessibilityLabel={`وضع التشغيل: ${PLAYBACK_MODE_UI[mode].caption}`}
+                className="min-h-[44px] min-w-[120px] items-center self-center"
+              >
+                <Icon
+                  as={PLAYBACK_MODE_UI[mode].icon}
+                  size={20}
+                  className={
+                    mode === 'normal' ? 'text-muted-foreground' : 'text-accent'
+                  }
+                />
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                  numberOfLines={1}
+                  className={`self-stretch text-center text-sm ${
+                    mode === 'normal' ? 'text-muted-foreground' : 'text-accent'
+                  }`}
+                >
+                  {PLAYBACK_MODE_UI[mode].caption}
+                </Text>
+              </Pressable>
             </View>
           ) : null}
         </View>

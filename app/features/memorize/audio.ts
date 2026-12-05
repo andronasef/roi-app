@@ -13,6 +13,8 @@ import {
 import { Directory, File, Paths } from 'expo-file-system';
 import { useCallback, useEffect, useRef } from 'react';
 
+import { onlyWhenFinished } from './models';
+
 export const MEMORIZE_VOICES_DIR = 'memorize_voices';
 export const MAX_RECORDING_DURATION_SEC = 120;
 
@@ -224,6 +226,13 @@ export function useMemorizePlayer(initialUri: string | null = null) {
     [player],
   );
 
+  /** Subscribe to clip-finished events (didJustFinish only, never a pause). */
+  const onFinish = useCallback(
+    (listener: () => void) =>
+      player.addListener('playbackStatusUpdate', onlyWhenFinished(listener)),
+    [player],
+  );
+
   return {
     isPlaying: status.playing,
     isLoaded: status.isLoaded,
@@ -234,5 +243,6 @@ export function useMemorizePlayer(initialUri: string | null = null) {
     togglePlayPause,
     pause,
     seekTo,
+    onFinish,
   };
 }
