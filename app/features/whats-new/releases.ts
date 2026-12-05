@@ -5,7 +5,15 @@ import {
   getWhatsNewSeen,
   setWhatsNewSeen,
 } from '../../services/storage';
-import { HomeToolsMockup } from './mockups';
+import {
+  DailyFiveMockup,
+  GradualHideMockup,
+  HomeToolsMockup,
+  PlayModesMockup,
+  ShareMockup,
+  ThemesMockup,
+  VersePlayMockup,
+} from './mockups';
 
 export interface Slide {
   id: string;
@@ -37,6 +45,42 @@ export const RELEASES: readonly Release[] = [
         title: 'أدوات جديدة للرئيسية',
         body: 'بركة اليوم، واسم الله اليوم، وهصلي لمين النهارده. وترتيبها بإيدك من زرار التعديل في الرئيسية.',
         Mockup: HomeToolsMockup,
+      },
+      {
+        id: 'verse-play',
+        title: 'تشغيل تسجيلك من كارت الآية',
+        body: 'في حفظ الآيات، زرار تشغيل على كارت الآية بيشغّل آخر تسجيل ليها، وبيظهر بس لما يكون للآية تسجيل.',
+        Mockup: VersePlayMockup,
+      },
+      {
+        id: 'play-modes',
+        title: 'أوضاع تشغيل الآيات',
+        body: 'تشغيل عادي، أو تكرار الآية، أو تكرار الكل، واسم الوضع مكتوب تحت الزرار. والتشغيل بيكمل والشاشة مقفولة.',
+        Mockup: PlayModesMockup,
+      },
+      {
+        id: 'gradual-hide',
+        title: 'إخفاء تدريجي أوضح',
+        body: 'الآية بتفضل مستخبية لحد اختيار نسبة الإخفاء، وبعدين بتظهر بيها.',
+        Mockup: GradualHideMockup,
+      },
+      {
+        id: 'daily-five',
+        title: '٥ طلبات كل يوم',
+        body: 'ويدجت تشفع بيعرض الطلبات المثبّتة و٥ طلبات تانية، ثابتين طول اليوم وبيتغيروا كل يوم جديد.',
+        Mockup: DailyFiveMockup,
+      },
+      {
+        id: 'share',
+        title: 'مشاركة أقرب',
+        body: 'من الإعدادات: ستوري واتساب، أو السوشيال ميديا، أو رسالة لأصحابك.',
+        Mockup: ShareMockup,
+      },
+      {
+        id: 'themes',
+        title: 'شكل أهدى',
+        body: 'لون التطبيق بيلوّن كل حاجة في الفاتح والغامق، و«حسب الجهاز» بيتبع وضع التليفون.',
+        Mockup: ThemesMockup,
       },
     ],
   },

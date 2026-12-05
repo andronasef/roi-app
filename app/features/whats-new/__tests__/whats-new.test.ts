@@ -2,6 +2,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { setOnboardingCompleted, setWhatsNewSeen } from '../../../services/storage';
+import {
+  findRelease,
+  isWhatsNewPending,
+  LATEST_RELEASE,
+  markWhatsNewSeen,
+  RELEASES,
+} from '../releases';
+
+// vi.mock calls below are hoisted above these imports by Vitest.
+
 const mmkvStore = new Map<string, string | number | boolean>();
 
 vi.mock('react-native-mmkv', () => ({
@@ -36,15 +47,6 @@ vi.mock('../mockups', () => ({
   ShareMockup: () => null,
   ThemesMockup: () => null,
 }));
-
-import { setOnboardingCompleted, setWhatsNewSeen } from '../../../services/storage';
-import {
-  findRelease,
-  isWhatsNewPending,
-  LATEST_RELEASE,
-  markWhatsNewSeen,
-  RELEASES,
-} from '../releases';
 
 beforeEach(() => mmkvStore.clear());
 
