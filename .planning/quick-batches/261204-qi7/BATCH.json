@@ -4,13 +4,13 @@
   "created_at": "2026-12-04T17:05:02.534Z",
   "options": {},
   "base_revision": "0efd24554baf93e0c2271cc56cd143c5cbea8cc4",
-  "head_revision": "40e250d",
+  "head_revision": "8cd442791a035e401710a22ea520eaeb136dc2cd",
   "items": [
     {
       "quick_id": "261204-qi8",
       "client_id": null,
       "description": "Verse card: add an outside play/pause button on the verse card (memorize list) that plays the latest recording of that verse, shown only when the verse has a recording.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "planned_files": [
         "app/features/memorize/models.ts",
@@ -30,7 +30,7 @@
       "quick_id": "261204-qi9",
       "client_id": null,
       "description": "Verse player: add 3 playback modes (normal, repeat-one verse loop, repeat-all from start) as a toggle, with a 1–2 word Arabic caption under the control describing the active mode.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261204-qi8"
       ],
@@ -55,7 +55,7 @@
       "quick_id": "261204-qia",
       "client_id": null,
       "description": "Memorize session, \"إخفاء تدريجي\" tab: do not show the verse by default; the user must first pick how much to hide (25% / 50% / hide all), then the verse is shown with that hiding applied. \"إظهار الكل\" must not be the default selection.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "planned_files": [
         "app/features/memorize/PracticeFlowScreen.tsx"
@@ -73,7 +73,7 @@
       "quick_id": "261204-qib",
       "client_id": null,
       "description": "Home tools: add more Homepage tools/widgets — today's blessing (بركة اليوم), today's name of God (اسم الله اليوم), and who to pray for today (هصلي لمين النهارده) — each registered in the Homepage Editor (أدواتك).",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261204-qid"
       ],
@@ -102,7 +102,7 @@
       "quick_id": "261204-qic",
       "client_id": null,
       "description": "Tools registry: a registry of tools so when a new tool is added the user is told it was added (a \"new\" indicator / prompt in the Homepage Editor until seen).",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261204-qib"
       ],
@@ -127,7 +127,7 @@
       "quick_id": "261204-qid",
       "client_id": null,
       "description": "Intercession widget: each day pick 5 random requests from the existing intercession list (stable for the whole day) to pray for.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "planned_files": [
         "app/features/intercession/models.ts",
@@ -150,7 +150,7 @@
       "quick_id": "261204-qie",
       "client_id": null,
       "description": "Share popup: a directed share sheet with exactly two choices — WhatsApp story / Facebook, or a message — personal in tone (like Soundboard Maker), replacing the generic share.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "planned_files": [
         "app/features/share-prompt/rule.ts",
@@ -183,7 +183,7 @@
       "quick_id": "261204-qif",
       "client_id": null,
       "description": "Themes: the owner dislikes the current themes. Research platform guidelines (Apple HIG Dark Mode/Color, Material 3 color & dark theme) and improve the light/dark/system theme modes and palettes accordingly.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "planned_files": [
         "app/constants/appearance.ts",
@@ -221,7 +221,7 @@
       "quick_id": "261204-qig",
       "client_id": null,
       "description": "What's new: an in-app \"إيه الجديد\" screen shown once after each important update (version-keyed, dismissible, Arabic RTL).",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261204-qi8",
         "261204-qi9",
