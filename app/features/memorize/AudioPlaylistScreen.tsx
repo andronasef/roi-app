@@ -18,6 +18,7 @@ import { SafeAreaView } from '@/components/SafeAreaView';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@/constants/theme';
+import ar from '@/locales/ar.json';
 import { db, deviceClock } from '@/features/db/client';
 import { useProfile } from '@/features/profile/context';
 import { Scripture } from '@/features/scripture/scripture';
@@ -64,7 +65,7 @@ export function AudioPlaylistScreen() {
   const [mode, setMode] = useState<PlaybackMode>(getPlaybackMode);
 
   const player = useMemorizePlayer();
-  const { playUri, onFinish } = player;
+  const { playUri, onFinish, stopLockScreen } = player;
 
   const loadVerses = useCallback(async () => {
     setLoading(true);
@@ -111,7 +112,11 @@ export function AudioPlaylistScreen() {
         return;
       }
       setActiveIndex(index);
-      await playUri(target.recording.uri);
+      // Lock screen shows only the reference and app name, never personal content.
+      await playUri(target.recording.uri, {
+        title: target.verse.ref ?? undefined,
+        artist: ar.appName,
+      });
     },
     [playUri, tracks],
   );
@@ -124,10 +129,12 @@ export function AudioPlaylistScreen() {
       const next = autoAdvanceIndex(mode, activeIndex, tracks.length);
       if (next !== null) {
         void playTrackAt(next);
+      } else {
+        stopLockScreen();
       }
     });
     return () => sub.remove();
-  }, [activeIndex, mode, onFinish, playTrackAt, tracks.length]);
+  }, [activeIndex, mode, onFinish, playTrackAt, stopLockScreen, tracks.length]);
 
   const cycleMode = useCallback(() => {
     const next = PLAYBACK_MODE_UI[mode].next;

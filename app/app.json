@@ -79,7 +79,7 @@
         "expo-audio",
         {
           "microphonePermission": "يحتاج روعي إذن الميكروفون لتسجيل تسميعك للآيات",
-          "enableBackgroundPlayback": false
+          "enableBackgroundPlayback": true
         }
       ],
       "@rnrepo/expo-config-plugin",
