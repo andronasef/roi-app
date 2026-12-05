@@ -40,7 +40,7 @@ export interface Release {
  */
 export const RELEASES: readonly Release[] = [
   {
-    version: '0.1.0',
+    version: '1.0.0',
     slides: [
       {
         id: 'home-tools',

@@ -3,7 +3,7 @@
     "name": "روعي",
     "slug": "roi",
     "scheme": "roi",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "platforms": [
       "ios",
@@ -13,6 +13,7 @@
     "icon": "./assets/images/icon.png",
     "ios": {
       "bundleIdentifier": "com.increasinglabs.roi",
+      "buildNumber": "2",
       "appStoreUrl": "https://apps.apple.com/app/id6839772282",
       "googleServicesFile": "./GoogleService-Info.plist",
       "supportsTablet": false,
@@ -49,6 +50,7 @@
     },
     "android": {
       "package": "com.increasinglabs.roi",
+      "versionCode": 2,
       "playStoreUrl": "https://play.google.com/store/apps/details?id=com.increasinglabs.roi",
       "googleServicesFile": "./google-services.json",
       "allowBackup": false,
