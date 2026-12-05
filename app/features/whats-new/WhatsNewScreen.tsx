@@ -54,7 +54,7 @@ export function WhatsNewScreen() {
         tabs={release.slides.map((s) => ({ id: s.id, label: s.title }))}
         activeIndex={index}
         onChange={setIndex}
-        pages={release.slides.map(({ id, title, body, Mockup }) => (
+        pages={release.slides.map(({ id, title, body, where, Mockup }) => (
           <View key={id} className="gap-4">
             <Mockup />
             <Text
@@ -65,6 +65,9 @@ export function WhatsNewScreen() {
             </Text>
             <Text className="text-center text-base leading-relaxed text-muted-foreground">
               {body}
+            </Text>
+            <Text className="text-center text-sm font-bold text-accent">
+              فين: {where}
             </Text>
           </View>
         ))}

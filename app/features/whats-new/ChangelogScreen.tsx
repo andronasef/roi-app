@@ -40,6 +40,9 @@ export function ChangelogScreen() {
                   <Text className="text-start text-sm text-muted-foreground">
                     {slide.body}
                   </Text>
+                  <Text className="text-start text-xs font-bold text-accent">
+                    فين: {slide.where}
+                  </Text>
                 </View>
               ))}
             </Pressable>
