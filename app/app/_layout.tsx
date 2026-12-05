@@ -21,6 +21,7 @@ import type { SyncDatabase } from '@/features/db/events';
 import { ProfileProvider } from '@/features/profile/context';
 import { ScriptureSizeProvider } from '@/features/scripture/scripture';
 import { AppLockGate } from '@/features/security/AppLockGate';
+import { AppUpdatePrompt } from '@/features/app-update/AppUpdatePrompt';
 import { SharePromptHost } from '@/features/share-prompt/SharePromptHost';
 import { ContentGate } from '@/features/sync/ContentGate';
 import { registerDailyDriveSyncTask } from '@/features/sync/background-sync';
@@ -152,7 +153,12 @@ export default function RootLayout() {
         <ScriptureSizeProvider>
           <ContentGate>
             <ProfileProvider>
-              <AppLockGate unlockedOverlay={<SharePromptHost />}>
+              <AppLockGate unlockedOverlay={
+                  <>
+                    <SharePromptHost />
+                    <AppUpdatePrompt />
+                  </>
+                }>
                 <ThemeProvider value={navTheme}>
                   <Stack screenOptions={SCREEN_OPTIONS} />
                 </ThemeProvider>
