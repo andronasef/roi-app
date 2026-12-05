@@ -31,6 +31,8 @@ export interface TabPagerProps {
   tabBarRef?: RefObject<View | null>;
   /** Wrap each page in a vertical ScrollView (default true). Set false when a page manages its own scroll (e.g. pinned header + list). */
   pageScrollable?: boolean;
+  /** Hide the tab strip and underline (pages + swipe only, e.g. a slide show). `tabs` still sets keys, count and labels. */
+  hideTabBar?: boolean;
 }
 
 // Transforms are not mirrored by RN in RTL, so flip the sign ourselves.
@@ -48,6 +50,7 @@ export function TabPager({
   pages,
   tabBarRef,
   pageScrollable = true,
+  hideTabBar = false,
 }: TabPagerProps) {
   // Start from the window width (the pager is full width) so pages render on the
   // first frame; onLayout corrects it if it differs. Starting at 0 rendered empty
@@ -105,48 +108,50 @@ export function TabPager({
   }));
 
   return (
-    <View className="flex-1">
-      <View
-        ref={tabBarRef}
-        collapsable={false}
-        accessibilityRole="tablist"
-        className="flex-row border-b border-border bg-card"
-        onLayout={(e: LayoutChangeEvent) =>
-          setWidth(e.nativeEvent.layout.width)
-        }
-      >
-        {tabs.map((tab, i) => {
-          const isActive = activeIndex === i;
-          return (
-            <Pressable
-              key={tab.id}
-              onPress={() => onChange(i)}
-              accessibilityRole="tab"
-              accessibilityLabel={tab.label}
-              accessibilityState={{ selected: isActive }}
-              className="min-h-[44px] flex-1 items-center justify-center px-1"
-            >
-              <Text
-                maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                className={`text-center text-sm ${
-                  isActive
-                    ? 'font-bold text-foreground'
-                    : 'text-muted-foreground'
-                }`}
+    <View
+      className="flex-1"
+      onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
+    >
+      {hideTabBar ? null : (
+        <View
+          ref={tabBarRef}
+          collapsable={false}
+          accessibilityRole="tablist"
+          className="flex-row border-b border-border bg-card"
+        >
+          {tabs.map((tab, i) => {
+            const isActive = activeIndex === i;
+            return (
+              <Pressable
+                key={tab.id}
+                onPress={() => onChange(i)}
+                accessibilityRole="tab"
+                accessibilityLabel={tab.label}
+                accessibilityState={{ selected: isActive }}
+                className="min-h-[44px] flex-1 items-center justify-center px-1"
               >
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-        {width > 0 ? (
-          <Animated.View
-            pointerEvents="none"
-            className="absolute bottom-0 h-0.5 bg-accent"
-            style={[{ start: 0, width: width / tabs.length }, indicatorStyle]}
-          />
-        ) : null}
-      </View>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                  className={`text-center text-sm ${
+                    isActive
+                      ? 'font-bold text-foreground'
+                      : 'text-muted-foreground'
+                  }`}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+          {width > 0 ? (
+            <Animated.View
+              pointerEvents="none"
+              className="absolute bottom-0 h-0.5 bg-accent"
+              style={[{ start: 0, width: width / tabs.length }, indicatorStyle]}
+            />
+          ) : null}
+        </View>
+      )}
 
       <GestureDetector gesture={pan}>
         <View className="flex-1 overflow-hidden bg-background">

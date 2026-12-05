@@ -56,6 +56,7 @@ export const STORAGE_KEYS = {
   SHARE_PROMPT_LATER: 'pref.share_prompt_later',
   SHARE_PROMPT_LAST_SHOWN_AT: 'pref.share_prompt_last_shown_at',
   PLAYBACK_MODE: 'pref.playback_mode',
+  WHATS_NEW_SEEN: 'pref.whats_new_seen',
 } as const;
 
 function isThemePreference(value: string | undefined): value is ThemePreference {
@@ -291,4 +292,13 @@ export function getPlaybackMode(): PlaybackMode {
 
 export function setPlaybackMode(mode: PlaybackMode): void {
   storage.set(STORAGE_KEYS.PLAYBACK_MODE, mode);
+}
+
+/** Last release version whose «إيه الجديد» slides were shown (device-local). */
+export function getWhatsNewSeen(): string | null {
+  return storage.getString(STORAGE_KEYS.WHATS_NEW_SEEN) ?? null;
+}
+
+export function setWhatsNewSeen(version: string): void {
+  storage.set(STORAGE_KEYS.WHATS_NEW_SEEN, version);
 }
