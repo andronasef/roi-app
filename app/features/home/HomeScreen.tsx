@@ -20,6 +20,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedCollapse } from '../../components/AnimatedCollapse';
 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../../components/ui/dialog';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { DEV_TOOLS_ENABLED, ROUTES } from '../../constants/app';
@@ -113,6 +121,9 @@ export function HomeScreen() {
   // Edit mode works on a draft; «حفظ» persists it, «إلغاء» drops it.
   const [draft, setDraft] = useState<HomeTileConfig[] | null>(null);
   const isEditing = draft !== null;
+  // Draft at edit start, to tell whether back should ask «تحفظ؟» or just leave.
+  const draftStartRef = useRef('');
+  const [leavePromptOpen, setLeavePromptOpen] = useState(false);
   // Start at the real width (screen minus px-6 gutters) so the grid paints on the
   // first frame; onLayout corrects it. Starting at 0 made the grid pop in.
   const [width, setWidth] = useState(() => Dimensions.get('window').width - 48);
@@ -169,7 +180,9 @@ export function HomeScreen() {
   }, []);
 
   const startEditing = () => {
-    setDraft(tiles.filter((tile) => IMPLEMENTED_HOME_TOOLS.has(tile.id)));
+    const start = tiles.filter((tile) => IMPLEMENTED_HOME_TOOLS.has(tile.id));
+    draftStartRef.current = JSON.stringify(start);
+    setDraft(start);
     setEditError(null);
   };
   const stopEditing = useCallback(
@@ -182,6 +195,7 @@ export function HomeScreen() {
       setHomeToolsSeen(IMPLEMENTED_HOME_TOOLS);
       setNewTools([]);
       setDraft(null);
+      setLeavePromptOpen(false);
       setDragging(false);
       setEditError(null);
     },
@@ -194,7 +208,8 @@ export function HomeScreen() {
 
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         if (isEditing) {
-          stopEditing(false);
+          if (JSON.stringify(draft) === draftStartRef.current) stopEditing(false);
+          else setLeavePromptOpen(true);
           return true;
         }
         const now = Date.now();
@@ -228,7 +243,7 @@ export function HomeScreen() {
         }
         setExitPromptVisible(false);
       };
-    }, [isEditing, stopEditing]),
+    }, [draft, isEditing, stopEditing]),
   );
 
   const peeks = useMemo(() => {
@@ -450,6 +465,32 @@ export function HomeScreen() {
           </View>
         ) : null}
       </ScrollView>
+      <Dialog open={leavePromptOpen} onOpenChange={setLeavePromptOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="text-start">تحفظ التعديلات؟</DialogTitle>
+            <DialogDescription className="text-start">
+              فيه تغييرات في ترتيب الرئيسية لسه ما اتحفظتش.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Pressable
+              onPress={() => stopEditing(false)}
+              accessibilityRole="button"
+              className="min-h-[44px] items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
+            >
+              <Text className="text-sm font-bold text-foreground">إلغاء التعديلات</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => stopEditing(true)}
+              accessibilityRole="button"
+              className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-4 py-3"
+            >
+              <Text className="text-sm font-bold text-primary-foreground">حفظ</Text>
+            </Pressable>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {exitPromptVisible ? (
         <Animated.View
           entering={FadeInDown.duration(180).reduceMotion(ReduceMotion.System)}

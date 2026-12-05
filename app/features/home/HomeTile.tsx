@@ -1,5 +1,6 @@
 import { personalize, toArabicDigits } from '@roi/shared';
-import { View } from 'react-native';
+import { useState } from 'react';
+import { View, type LayoutChangeEvent, type TextLayoutEvent } from 'react-native';
 
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
@@ -19,6 +20,27 @@ export interface HomeDailyCounts {
 /** Card chrome shared by the normal grid and the editor; fills its grid rect. */
 export const TILE_CARD =
   'flex-1 overflow-hidden rounded-2xl border border-border bg-card';
+
+/**
+ * Clamp text to the whole lines that fit the space left in the tile, so it ends in "…" at
+ * the card's edge at any size. First pass renders unclamped inside an overflow-hidden box;
+ * onLayout/onTextLayout then give the box and line heights.
+ */
+function useFitLines() {
+  const [boxH, setBoxH] = useState(0);
+  const [lineH, setLineH] = useState(0);
+  /** Lines (or one-line rows `gap` apart) that fit; undefined until measured. */
+  const fit = (gap = 0) =>
+    boxH && lineH ? Math.max(1, Math.floor((boxH + gap) / (lineH + gap))) : undefined;
+  return {
+    fit,
+    onLayout: (e: LayoutChangeEvent) => setBoxH(e.nativeEvent.layout.height),
+    onTextLayout: (e: TextLayoutEvent) => {
+      const first = e.nativeEvent.lines[0];
+      if (first && first.height !== lineH) setLineH(first.height);
+    },
+  };
+}
 
 function resolveToolStatus(
   id: HomeTileConfig['id'],
@@ -79,61 +101,9 @@ export function HomeTileBody({
   const w = tile.w ?? 4;
   const h = tile.h ?? 1;
 
-  if (meta.kind === 'verse') {
+  if (meta.kind !== 'tool') {
     return (
-      <View className="flex-1 gap-1.5 p-4">
-        <Text className="text-start text-sm font-bold text-accent">
-          {meta.title}
-        </Text>
-        {verse ? (
-          <>
-            <Scripture
-              numberOfLines={Math.max(1, h * 2 - (w < 3 ? 2 : 1))}
-              className="text-start"
-            >
-              {personalize(
-                { text: verse.text, textFemale: verse.textFemale },
-                profile,
-              )}
-            </Scripture>
-            <Text className="text-start text-sm text-muted-foreground">
-              {verse.ref}
-            </Text>
-          </>
-        ) : (
-          <Text className="text-start text-base text-muted-foreground">
-            افتح ليا أنا عشان تقرأ آيتك
-          </Text>
-        )}
-      </View>
-    );
-  }
-
-  if (meta.kind === 'peek') {
-    const lines = peek?.lines ?? [];
-    return (
-      <View className="flex-1 gap-1.5 p-4">
-        <Text className="text-start text-sm font-bold text-accent">
-          {meta.title}
-        </Text>
-        {peek?.heading ? (
-          <Text
-            numberOfLines={1}
-            className="text-start text-base font-bold text-foreground"
-          >
-            {peek.heading}
-          </Text>
-        ) : null}
-        {lines.slice(0, h * 2 - 1).map((line, i) => (
-          <Text
-            key={i}
-            numberOfLines={peek?.heading ? Math.max(1, h * 2 - 2) : 1}
-            className="text-start text-sm text-muted-foreground"
-          >
-            {line}
-          </Text>
-        ))}
-      </View>
+      <ContentTileBody tile={tile} verse={verse} profile={profile} peek={peek} />
     );
   }
 
@@ -207,6 +177,96 @@ export function HomeTileBody({
           </Text>
         ) : null}
       </View>
+    </View>
+  );
+}
+
+/** Verse and peek tiles: title on top, then as much text as the card's size holds. */
+function ContentTileBody({
+  tile,
+  verse,
+  profile,
+  peek,
+}: {
+  tile: HomeTileConfig;
+  verse: VerseAssignmentRow | null;
+  profile: UserProfile;
+  peek?: HomePeek;
+}) {
+  const meta = HOME_REGISTRY[tile.id];
+  const { fit, onLayout, onTextLayout } = useFitLines();
+  // Small cards get smaller type so a useful amount of text still shows.
+  const compact = (tile.w ?? 4) <= 2 || (tile.h ?? 1) <= 1;
+  const bodyText = compact ? 'text-sm' : 'text-base leading-relaxed';
+
+  let body;
+  if (meta.kind === 'verse') {
+    body = verse ? (
+      <Scripture
+        numberOfLines={fit()}
+        onTextLayout={onTextLayout}
+        className="text-start"
+        style={compact ? { fontSize: 15, lineHeight: 24 } : undefined}
+      >
+        {personalize({ text: verse.text, textFemale: verse.textFemale }, profile)}
+      </Scripture>
+    ) : (
+      <Text className={`text-start text-muted-foreground ${bodyText}`}>
+        افتح ليا أنا عشان تقرأ آيتك
+      </Text>
+    );
+  } else if (peek?.heading) {
+    // Article (name / blessing): one paragraph, clamped to the space left.
+    body = (
+      <Text
+        numberOfLines={fit()}
+        onTextLayout={onTextLayout}
+        className={`text-start text-muted-foreground ${bodyText}`}
+      >
+        {peek.lines.join(' ')}
+      </Text>
+    );
+  } else {
+    // List (prayers): one line per item, as many items as fit.
+    const lines = peek?.lines ?? [];
+    const shown = fit(6) ?? lines.length;
+    body = (
+      <View className="gap-1.5">
+        {lines.slice(0, shown).map((line, i) => (
+          <Text
+            key={i}
+            numberOfLines={1}
+            onTextLayout={i === 0 ? onTextLayout : undefined}
+            className={`text-start text-muted-foreground ${compact ? 'text-sm' : 'text-base'}`}
+          >
+            {line}
+          </Text>
+        ))}
+      </View>
+    );
+  }
+
+  return (
+    <View className={`flex-1 gap-1.5 ${compact ? 'p-3' : 'p-4'}`}>
+      <Text numberOfLines={1} className="text-start text-sm font-bold text-accent">
+        {meta.title}
+      </Text>
+      {peek?.heading ? (
+        <Text
+          numberOfLines={1}
+          className={`text-start font-bold text-foreground ${compact ? 'text-sm' : 'text-base'}`}
+        >
+          {peek.heading}
+        </Text>
+      ) : null}
+      <View className="flex-1 overflow-hidden" onLayout={onLayout}>
+        {body}
+      </View>
+      {meta.kind === 'verse' && verse ? (
+        <Text numberOfLines={1} className="text-start text-sm text-muted-foreground">
+          {verse.ref}
+        </Text>
+      ) : null}
     </View>
   );
 }

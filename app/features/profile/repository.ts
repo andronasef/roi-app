@@ -100,9 +100,9 @@ const CONTENT_TOOLS: ReadonlySet<HomeToolId> = new Set([
   'prayToday',
 ]);
 
-/** Smallest grid size a tile may shrink to. */
+/** Smallest grid size a tile may shrink to (content tiles keep room for a title + a line). */
 export const minTileSize = (id: HomeToolId) =>
-  CONTENT_TOOLS.has(id) ? { w: 2, h: 2 } : { w: 1, h: 1 };
+  CONTENT_TOOLS.has(id) ? { w: 2, h: 1 } : { w: 1, h: 1 };
 
 /** Grid size matching the legacy S/M/L flow sizes, used to migrate old configs. */
 function legacyRect(id: HomeToolId, size: HomeTileSize) {
