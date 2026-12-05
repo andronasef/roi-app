@@ -13,6 +13,7 @@
     "icon": "./assets/images/icon.png",
     "ios": {
       "bundleIdentifier": "com.increasinglabs.roi",
+      "appleTeamId": "N4Z388PVQT",
       "buildNumber": "2",
       "appStoreUrl": "https://apps.apple.com/app/id6839772282",
       "googleServicesFile": "./GoogleService-Info.plist",
