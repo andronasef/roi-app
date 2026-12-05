@@ -1,4 +1,12 @@
-const { withAppBuildGradle, withGradleProperties, withStringsXml } = require('expo/config-plugins');
+const {
+  AndroidConfig,
+  withAndroidColors,
+  withAndroidColorsNight,
+  withAndroidStyles,
+  withAppBuildGradle,
+  withGradleProperties,
+  withStringsXml,
+} = require('expo/config-plugins');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -132,7 +140,40 @@ function withAndroidDevVariant(config) {
   });
 }
 
+// Default-seed page colours (BASE background in constants/appearance.ts; a guard test
+// keeps them in sync). Fixed at build time, so another seed may see a brief default tint.
+const LAUNCH_BG = { light: '#FFF7F0', night: '#16120D' };
+
+// Window and splash background follow the system day/night, not a hard-coded white.
+function withAndroidThemeColors(config) {
+  const set = (mode) => (c) => {
+    for (const name of ['window_background', 'splashscreen_background']) {
+      c.modResults = AndroidConfig.Colors.assignColorValue(c.modResults, {
+        name,
+        value: LAUNCH_BG[mode],
+      });
+    }
+    return c;
+  };
+  config = withAndroidColors(config, set('light'));
+  config = withAndroidColorsNight(config, set('night'));
+  return withAndroidStyles(config, (c) => {
+    const setItem = (styleName, parent, name, value) => {
+      c.modResults = AndroidConfig.Styles.assignStylesValue(c.modResults, {
+        add: true,
+        parent: { name: styleName, parent },
+        name,
+        value,
+      });
+    };
+    setItem('AppTheme', 'Theme.AppCompat.DayNight.NoActionBar', 'android:windowBackground', '@color/window_background');
+    setItem('Theme.App.SplashScreen', 'AppTheme', 'android:windowSplashScreenBackground', '@color/splashscreen_background');
+    return c;
+  });
+}
+
 module.exports = ({ config }) => {
+  config = withAndroidThemeColors(config);
   config = withAndroidDevVariant(config);
   config = withGradleHeap(config);
   if (fs.existsSync(SIGNING_ENV_PATH) && fs.existsSync(KEYSTORE_PATH)) {

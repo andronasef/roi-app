@@ -2,7 +2,7 @@ import '../global.css';
 
 import { PortalHost } from '@rn-primitives/portal';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
-import { Stack } from 'expo-router';
+import { Stack, ThemeProvider, DarkTheme, DefaultTheme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { colorScheme, vars } from 'nativewind';
 import { useEffect, useRef } from 'react';
@@ -34,6 +34,8 @@ import {
 
 installGlobalErrorScrubber();
 void setTelemetryConsent(getTelemetryConsent()).catch(() => {});
+// Apply the saved light/dark/system choice before the first render (not in an effect).
+colorScheme.set(getThemePreference());
 
 /**
  * Silent pull -> merge -> push Drive sync on app open and every foreground (SYNC-03/SYNC-06).
@@ -87,12 +89,21 @@ function DriveSyncEffects() {
 
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
-  const { vars: themeVars, isDark } = useAppearance();
+  const { vars: themeVars, isDark, colors } = useAppearance();
+  // Navigation's default light theme otherwise shows behind transitions in dark mode.
+  const base = isDark ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.primary,
+      background: colors.background,
+      card: colors.card,
+      text: colors.foreground,
+      border: colors.border,
+    },
+  };
   const statusBar = <StatusBar style={isDark ? 'light' : 'dark'} />;
-
-  useEffect(() => {
-    colorScheme.set(getThemePreference());
-  }, []);
 
   useEffect(() => {
     if (error) {
@@ -131,7 +142,9 @@ export default function RootLayout() {
           <ContentGate>
             <ProfileProvider>
               <AppLockGate unlockedOverlay={<SharePromptHost />}>
-                <Stack screenOptions={SCREEN_OPTIONS} />
+                <ThemeProvider value={navTheme}>
+                  <Stack screenOptions={SCREEN_OPTIONS} />
+                </ThemeProvider>
               </AppLockGate>
               <DriveSyncEffects />
             </ProfileProvider>

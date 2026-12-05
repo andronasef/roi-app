@@ -187,7 +187,8 @@ describe('widget wiring and scheme invariants', () => {
         'utf8',
       );
 
-      expect(iosSrc).toContain('#FAF5EB');
+      expect(iosSrc).toContain('#FFF7F0');
+      expect(iosSrc).toContain('#16120D');
       expect(iosSrc).toContain(`${appJson.expo.scheme}://${route}?from=widget`);
       expect(androidSrc).toContain('resolveWidgetPalette');
       expect(androidSrc).toContain('computeWidgetMetrics');

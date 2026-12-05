@@ -303,4 +303,21 @@ describe('theme colour guards', () => {
     expect(blue.h).toBeLessThanOrEqual(235);
     expect(parseHsl(deriveScheme('0 0% 3%', false)['--background']!).s).toBe(0);
   });
+
+  it('launch colours and iOS widget fallbacks equal the derived default scheme', async () => {
+    const { BASE, hslToHex } = await import('../constants/appearance');
+    const hex = (mode: 'light' | 'dark', k: string) => hslToHex(BASE[mode][k]!);
+    const cfg = fs.readFileSync(path.join(APP_ROOT, 'app.config.js'), 'utf8');
+    expect(cfg).toContain(hex('light', '--background'));
+    expect(cfg).toContain(hex('dark', '--background'));
+    const keys = ['--background', '--card', '--foreground', '--muted-foreground', '--primary'];
+    for (const name of ['Gratitude', 'Intercession', 'Leyaana', 'Memorize']) {
+      const src = fs.readFileSync(
+        path.join(APP_ROOT, 'features', 'widgets', 'ios', `${name}Widget.tsx`),
+        'utf8',
+      );
+      for (const mode of ['light', 'dark'] as const)
+        for (const k of keys) expect(src, `${name} ${mode} ${k}`).toContain(hex(mode, k));
+    }
+  });
 });

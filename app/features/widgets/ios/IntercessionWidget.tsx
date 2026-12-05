@@ -32,11 +32,11 @@ const IntercessionWidgetLayout = (
 
   const isDark = env.colorScheme === 'dark';
   const palette = isDark ? props.darkPalette : props.lightPalette;
-  const bg = palette?.bg ?? (isDark ? '#1D1A16' : '#FAF5EB');
-  const cardBg = palette?.cardBg ?? (isDark ? '#28241F' : '#F3ECDD');
-  const fg = palette?.fg ?? (isDark ? '#ECE5D4' : '#2C2721');
-  const mutedFg = palette?.mutedFg ?? (isDark ? '#A69E90' : '#6B6358');
-  const accent = palette?.accent ?? (isDark ? '#C2B26B' : '#8B7B3C');
+  const bg = palette?.bg ?? (isDark ? '#16120D' : '#FFF7F0');
+  const cardBg = palette?.cardBg ?? (isDark ? '#1E1915' : '#FFFFFF');
+  const fg = palette?.fg ?? (isDark ? '#E8E0D9' : '#1E1915');
+  const mutedFg = palette?.mutedFg ?? (isDark ? '#D0C4B9' : '#4E443B');
+  const accent = palette?.accent ?? (isDark ? '#FDB872' : '#8A5000');
 
   const isSmall = env.widgetFamily === 'systemSmall';
   const isLarge = env.widgetFamily === 'systemLarge';
