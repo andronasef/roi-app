@@ -41,6 +41,7 @@ export const ROUTES = {
   intercessionPrayer: '/intercession/prayer',
   intercessionAnswered: '/intercession/answered',
   gratitude: '/gratitude',
+  whatsNew: '/whats-new',
   help: '/help',
   torture: '/torture',
   spike: '/spike',
