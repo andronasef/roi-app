@@ -86,5 +86,14 @@
     "eslint-config-expo": "~58.0.4",
     "eslint-plugin-react-native-a11y": "3.5.1",
     "typescript": "~6.0.3"
+  },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-audio"
+        ]
+      }
+    }
   }
 }

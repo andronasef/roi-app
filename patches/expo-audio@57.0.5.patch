@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-index 196a5d5..ed9734a 100644
+index 196a5d5..eff6313 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 +++ b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 @@ -90,6 +90,10 @@ class AudioControlsService : MediaSessionService() {
@@ -46,7 +46,37 @@ index 196a5d5..ed9734a 100644
      session.setCustomLayout(mediaButtons)
      session.setMediaButtonPreferences(mediaButtons)
    }
-@@ -371,7 +394,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -291,6 +314,13 @@ class AudioControlsService : MediaSessionService() {
+   }
+ 
+   private fun postOrStartForegroundNotificationNow(startInForeground: Boolean) {
++    var startInForeground = startInForeground
++    if (stoppedByUser) {
++      // Ro'i patch: stay hidden after Stop until playback resumes.
++      if (currentPlayer?.ref?.isPlaying != true) return
++      stoppedByUser = false
++      startInForeground = true
++    }
+     val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+     val notification = buildNotification() ?: return
+ 
+@@ -310,6 +340,7 @@ class AudioControlsService : MediaSessionService() {
+           getPlaybackServiceErrorMessage("Failed to start the expo-audio foreground service for lock screen controls"),
+           e
+         )
++        notificationManager.notify(notificationId, notification)
+       }
+     } else {
+       notificationManager.notify(notificationId, notification)
+@@ -346,6 +377,7 @@ class AudioControlsService : MediaSessionService() {
+     }
+ 
+     playbackListener = null
++    stoppedByUser = false
+     currentPlayer?.isActiveForLockScreen = false
+     hideNotification()
+ 
+@@ -371,7 +403,7 @@ class AudioControlsService : MediaSessionService() {
            updateMetadata(metadata)
          }
          val session = MediaSession.Builder(context, sessionPlayer)
@@ -55,7 +85,15 @@ index 196a5d5..ed9734a 100644
            .build()
  
          // Replace the basic media session with a session connected to our playback service.
-@@ -452,7 +475,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -411,6 +443,7 @@ class AudioControlsService : MediaSessionService() {
+   }
+ 
+   private fun clearSessionInternal() {
++    stoppedByUser = false
+     currentPlayer?.isActiveForLockScreen = false
+     removePlayerListener()
+     currentPlayer = null
+@@ -452,7 +485,7 @@ class AudioControlsService : MediaSessionService() {
            updateMetadata(metadata)
          }
          val session = MediaSession.Builder(context, sessionPlayer)
@@ -64,25 +102,28 @@ index 196a5d5..ed9734a 100644
            .build()
  
          player.mediaSession.release()
-@@ -478,6 +501,17 @@ class AudioControlsService : MediaSessionService() {
+@@ -478,6 +511,20 @@ class AudioControlsService : MediaSessionService() {
      }
    }
  
-+  // Ro'i patch: pause, rewind and remove the notification. JS sees a normal
-+  // pause; calling setActiveForLockScreen(true) again brings the controls back.
++  // Ro'i patch: pause, rewind and remove the notification. The session stays
++  // alive (re-activating from the background is denied by Android 12+), so the
++  // next play brings the notification back by itself.
++  private var stoppedByUser = false
++
 +  fun stopFromControls() {
 +    val player = currentPlayer ?: return
++    stoppedByUser = true
 +    player.ref.pause()
 +    player.ref.seekTo(0)
++    stopForeground(STOP_FOREGROUND_REMOVE)
 +    hideNotification()
-+    clearSessionInternal()
-+    player.assignBasicMediaSession()
 +  }
 +
    fun unregisterPlayer() {
      clearSessionInternal()
    }
-@@ -559,6 +593,8 @@ class AudioControlsService : MediaSessionService() {
+@@ -559,6 +606,8 @@ class AudioControlsService : MediaSessionService() {
      const val ACTION_SEEK_FORWARD = "expo.modules.audio.action.SEEK_FORWARD"
      const val ACTION_SEEK_BACKWARD = "expo.modules.audio.action.SEEK_BACKWARD"
  

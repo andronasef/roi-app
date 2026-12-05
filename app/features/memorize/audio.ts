@@ -228,14 +228,18 @@ export function useMemorizePlayer(initialUri: string | null = null) {
         player.play();
         return;
       }
-      if (lockScreenMetaRef.current === null) {
-        await configureBackgroundPlaybackAudioMode().catch(() => undefined);
-      }
+      const wasActive = lockScreenMetaRef.current !== null;
       lockScreenMetaRef.current = metadata;
       player.replace(uri);
-      // Re-activated before every play: the patched Android Stop button
-      // deactivates the controls natively without JS knowing.
-      player.setActiveForLockScreen(true, metadata);
+      // Activate once: re-activating rebuilds the Android media session and
+      // restarts its foreground service, which Android 12+ denies while the
+      // app is in the background (e.g. auto-advancing with the phone locked).
+      if (wasActive) {
+        player.updateLockScreenMetadata(metadata);
+      } else {
+        await configureBackgroundPlaybackAudioMode().catch(() => undefined);
+        player.setActiveForLockScreen(true, metadata);
+      }
       player.play();
     },
     [player],
@@ -245,12 +249,15 @@ export function useMemorizePlayer(initialUri: string | null = null) {
     if (status.playing) {
       player.pause();
     } else {
-      if (lockScreenMetaRef.current !== null) {
-        player.setActiveForLockScreen(true, lockScreenMetaRef.current);
+      // A finished clip sits at its end; play() there does nothing, so rewind first.
+      const atEnd = status.duration > 0 && status.currentTime >= status.duration - 0.25;
+      if (atEnd) {
+        void player.seekTo(0).then(() => player.play());
+      } else {
+        player.play();
       }
-      player.play();
     }
-  }, [player, status.playing]);
+  }, [player, status.playing, status.duration, status.currentTime]);
 
   /** Remove the lock-screen entry / media notification. */
   const stopLockScreen = useCallback(() => {

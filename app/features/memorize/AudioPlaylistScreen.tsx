@@ -154,8 +154,17 @@ export function AudioPlaylistScreen() {
       handlePlayAll();
       return;
     }
+    // A finished clip: replay it through playTrackAt so lock-screen controls return.
+    const finished =
+      !player.isPlaying &&
+      player.durationSec > 0 &&
+      player.currentTimeSec >= player.durationSec - 0.25;
+    if (finished && activeIndex !== null) {
+      void playTrackAt(activeIndex);
+      return;
+    }
     player.togglePlayPause();
-  }, [activeTrack, handlePlayAll, player]);
+  }, [activeIndex, activeTrack, handlePlayAll, playTrackAt, player]);
 
   const handlePrev = useCallback(() => {
     if (tracks.length === 0) return;
