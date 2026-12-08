@@ -14,6 +14,7 @@ export const S = pick({
     lockOn: 'مفعّل',
     lockOff: 'مقفول',
     changelog: 'سجل التحديثات',
+    story: 'قصة روعي',
     // Leyaana
     leyaanaSettingsTitle: (toolTitle: string) => `إعدادات ${toolTitle}`,
     weeklyReminder: 'إشعار آية الأسبوع (السبت)',
@@ -65,6 +66,7 @@ export const S = pick({
     lockOn: 'On',
     lockOff: 'Off',
     changelog: "What's New",
+    story: "Ro'i's Story",
     leyaanaSettingsTitle: (toolTitle) => `${toolTitle} settings`,
     weeklyReminder: 'Verse of the Week notification (Saturday)',
     weeklyReminderTime: 'Weekly notification time',

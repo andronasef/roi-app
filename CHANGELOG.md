@@ -5,6 +5,7 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 ## [Unreleased]
 
 ### Added
+- **«قصة روعي»** (Settings › الدعم): why Ro'i exists, in the owner's own words (Arabic follows the reader's gender; English too).
 - **Home tips «نصايح»:** a card on Home (under the greeting, above the tools) with one short tip at a time: a title, one or two lines, «فهمت», and «وريني» for tips that point to a place (opens it and counts the tip as done).
   - 11 tips, in a fixed order: home-screen widgets, arranging Home, adding new tools from the Home editor, daily reminders, Google Drive, recording a verse in حفظ الآيات, «صليت» and answered prayers in تشفع, favorites in ليا أنا, colour/font/size, app lock, and خطة القراية.
   - «فهمت» hides a tip for good; the next time a tip appears it is the next one not handled yet. When all are handled, the card never shows.

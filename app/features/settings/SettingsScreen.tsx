@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import {
   ExternalLink,
   Heart,
+  BookHeart,
   History,
   Lightbulb,
   Lock,
@@ -281,6 +282,11 @@ export function SettingsScreen() {
           icon={History}
           label={S.changelog}
           href={ROUTES.settingsChangelog}
+        />
+        <SettingsRow
+          icon={BookHeart}
+          label={S.story}
+          href={ROUTES.settingsStory}
         />
         {supportRows.map((row) => (
           <SettingsRow
