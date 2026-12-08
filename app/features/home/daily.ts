@@ -4,6 +4,7 @@ import { dailyPrayerPicks, type PrayerWithStats } from '../intercession/models';
 import type { BlessingRow, NameOfGodRow } from '../leyaana/catalog';
 import { stripMarkdownForCopy } from '../leyaana/copy';
 import type { HomeToolId } from '../profile/repository';
+import { S } from './strings';
 
 /** Display-ready content of one Home content tile. */
 export interface HomePeek {
@@ -19,8 +20,8 @@ export interface HomePeekInput {
   prayers: readonly PrayerWithStats[];
 }
 
-const EMPTY_ARTICLE = 'لسه مفيش محتوى النهارده';
-const EMPTY_PRAYERS = 'لسه مفيش طلبات في تشفع';
+const EMPTY_ARTICLE = S.emptyArticle;
+const EMPTY_PRAYERS = S.emptyPrayers;
 
 /** Personalise first (name token), then strip Markdown, then flatten to one line. */
 function articlePeek(

@@ -242,7 +242,10 @@ describe('onboarding identity validation, starter verses, and SQLite first-win',
   it('wires 3-screen OnboardingFlow and MMKV state-gated root index route', () => {
     const flowPath = path.resolve(__dirname, '../OnboardingFlow.tsx');
     const indexPath = path.resolve(__dirname, '../../../app/index.tsx');
-    const flowSource = fs.readFileSync(flowPath, 'utf8');
+    // UI copy lives in strings.ts (ar/en) next to the flow; check both as one surface.
+    const flowSource = [flowPath, path.resolve(__dirname, '../strings.ts')]
+      .map((file) => fs.readFileSync(file, 'utf8'))
+      .join('\n');
     const indexSource = fs.readFileSync(indexPath, 'utf8');
 
     expect(flowSource).toContain('validateOnboardingIdentity');

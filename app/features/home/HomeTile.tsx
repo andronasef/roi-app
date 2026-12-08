@@ -1,4 +1,4 @@
-import { personalize, toArabicDigits } from '@roi/shared';
+import { personalize } from '@roi/shared';
 import { useState } from 'react';
 import { View, type LayoutChangeEvent, type TextLayoutEvent } from 'react-native';
 
@@ -10,6 +10,7 @@ import type { HomeTileConfig, UserProfile } from '../profile/repository';
 import type { HomePeek } from './daily';
 import { Scripture } from '../scripture/scripture';
 import { HOME_REGISTRY } from './registry';
+import { S } from './strings';
 
 export interface HomeDailyCounts {
   memorizeDueCount: number;
@@ -54,8 +55,8 @@ function resolveToolStatus(
       const due = dailyCounts.memorizeDueCount > 0;
       return {
         label: due
-          ? `${toArabicDigits(dailyCounts.memorizeDueCount)} للمراجعة`
-          : 'مفيش مراجعة النهاردة ✓',
+          ? S.memorizeDue(dailyCounts.memorizeDueCount)
+          : S.memorizeDone,
         done: !due,
         due,
       };
@@ -64,8 +65,8 @@ function resolveToolStatus(
       const due = dailyCounts.intercessionDueCount > 0;
       return {
         label: due
-          ? `${toArabicDigits(dailyCounts.intercessionDueCount)} صلاة النهاردة`
-          : 'خلصت صلوات النهاردة ✓',
+          ? S.intercessionDue(dailyCounts.intercessionDueCount)
+          : S.intercessionDone,
         done: !due,
         due,
       };
@@ -73,7 +74,7 @@ function resolveToolStatus(
     case 'gratitude': {
       const done = dailyCounts.gratitudeDoneToday;
       return {
-        label: done ? 'اتكتب النهاردة ✓' : 'لسه ما كتبتش النهاردة',
+        label: done ? S.gratitudeDone : S.gratitudeDue,
         done,
         due: !done,
       };
@@ -127,7 +128,7 @@ export function HomeTileBody({
         {icon}
         {status?.due ? (
           <View
-            accessibilityLabel="مطلوب النهاردة"
+            accessibilityLabel={S.dueToday}
             className="absolute h-2 w-2 rounded-full bg-accent"
             style={{ top: 8, end: 8 }}
           />
@@ -212,7 +213,7 @@ function ContentTileBody({
       </Scripture>
     ) : (
       <Text className={`text-start text-muted-foreground ${bodyText}`}>
-        افتح ليا أنا عشان تقرأ آيتك
+        {S.openLeyaanaForVerse}
       </Text>
     );
   } else if (peek?.heading) {

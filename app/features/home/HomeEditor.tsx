@@ -51,6 +51,7 @@ import {
 } from './grid';
 import { HomeTileBody, TILE_CARD } from './HomeTile';
 import { HOME_REGISTRY } from './registry';
+import { S } from './strings';
 
 const RTL = I18nManager.isRTL;
 // Same feel as react-grid-layout (DeskMate): the touched tile follows the finger 1:1,
@@ -270,7 +271,7 @@ export function HomeEditor({
           <Text className="text-start text-sm font-bold text-foreground">
             {`${L.homeNewToolsNotice} ${newTools
               .map((id) => HOME_REGISTRY[id].title)
-              .join('، ')}`}
+              .join(S.listSep)}`}
           </Text>
         </View>
       ) : null}
@@ -365,7 +366,7 @@ export function HomeEditor({
                     setSheetOpen(false);
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel={`${L.homeEditorAdd} ${meta.title}${isNew ? `، ${L.homeNewBadge}` : ''}`}
+                  accessibilityLabel={`${L.homeEditorAdd} ${meta.title}${isNew ? `${S.listSep}${L.homeNewBadge}` : ''}`}
                   className="min-h-[56px] flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3"
                 >
                   <View className="h-11 w-11 items-center justify-center rounded-xl bg-muted">
@@ -672,7 +673,7 @@ function EditableTile({
         <View
           pointerEvents="none"
           accessible
-          accessibilityLabel={`${meta.title}، ${w}×${h}${isNew ? `، ${L.homeNewBadge}` : ''}`}
+          accessibilityLabel={`${meta.title}${S.listSep}${w}×${h}${isNew ? `${S.listSep}${L.homeNewBadge}` : ''}`}
           accessibilityActions={[
             { name: 'up', label: L.homeEditorMoveUp },
             { name: 'down', label: L.homeEditorMoveDown },

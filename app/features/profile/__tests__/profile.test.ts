@@ -253,7 +253,6 @@ describe("profile repository & gender-aware personalization", () => {
       "onboarding2NamePlaceholder",
       "onboarding2MissingError",
       "onboarding3HeadingPrefix",
-      "onboarding3Helper",
       "onboarding3GoogleDialogBody",
       "onboardingGoogleError",
       "homeGreetingPrefix",

@@ -14,6 +14,7 @@ import {
 import { ROUTES } from '../../constants/app';
 import L from '../../locales';
 import type { HomeToolId } from '../profile/repository';
+import { S } from './strings';
 
 export interface HomeItemDef {
   title: string;
@@ -33,14 +34,14 @@ export interface HomeItemDef {
 export const HOME_REGISTRY: Record<HomeToolId, HomeItemDef> = {
   dailyVerse: {
     title: L.dailyVerseBadge,
-    subtitle: 'آية النهاردة',
+    subtitle: S.registry.dailyVerseSubtitle,
     icon: Sun,
     route: ROUTES.leyaana,
     kind: 'verse',
   },
   weeklyVerse: {
     title: L.weeklyVerseBadge,
-    subtitle: 'آية الأسبوع',
+    subtitle: S.registry.weeklyVerseSubtitle,
     icon: CalendarDays,
     route: ROUTES.leyaana,
     kind: 'verse',
@@ -53,45 +54,45 @@ export const HOME_REGISTRY: Record<HomeToolId, HomeItemDef> = {
     kind: 'tool',
   },
   memorize: {
-    title: 'حفظ الآيات',
-    subtitle: 'مراجعة يومية بالآيات المحفوظة',
+    title: S.registry.memorizeTitle,
+    subtitle: S.registry.memorizeSubtitle,
     icon: BookOpen,
     route: ROUTES.memorize,
     kind: 'tool',
   },
   intercession: {
-    title: 'تشفع',
-    subtitle: 'متابعة صلواتك عن الناس',
+    title: S.registry.intercessionTitle,
+    subtitle: S.registry.intercessionSubtitle,
     icon: HeartHandshake,
     route: ROUTES.intercession,
     kind: 'tool',
   },
   gratitude: {
-    title: 'دفتر الشكر',
-    subtitle: 'سطر شكر كل يوم',
+    title: S.registry.gratitudeTitle,
+    subtitle: S.registry.gratitudeSubtitle,
     icon: NotebookPen,
     route: ROUTES.gratitude,
     kind: 'tool',
   },
   dailyBlessing: {
-    title: 'بركة اليوم',
-    subtitle: 'بركة جديدة كل يوم',
+    title: S.registry.dailyBlessingTitle,
+    subtitle: S.registry.dailyBlessingSubtitle,
     icon: Gift,
     route: ROUTES.leyaana,
     params: { tab: 'blessings' },
     kind: 'peek',
   },
   dailyName: {
-    title: 'اسم الله اليوم',
-    subtitle: 'اسم من أسماء الله كل يوم',
+    title: S.registry.dailyNameTitle,
+    subtitle: S.registry.dailyNameSubtitle,
     icon: Crown,
     route: ROUTES.leyaana,
     params: { tab: 'names' },
     kind: 'peek',
   },
   prayToday: {
-    title: 'هصلي لمين النهارده',
-    subtitle: 'خمس طلبات لكل يوم',
+    title: S.registry.prayTodayTitle,
+    subtitle: S.registry.prayTodaySubtitle,
     icon: HandHeart,
     route: ROUTES.intercession,
     kind: 'peek',

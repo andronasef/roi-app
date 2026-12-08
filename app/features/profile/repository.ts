@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { cleanText, uuidv7 } from '@roi/shared';
 
 import { SETTINGS_KEYS } from '../../constants/app';
+import { pick } from '../../lib/i18n/language';
 import type { Clock, SyncDatabase } from '../db/events';
 import { settings } from '../db/schema';
 import { pushAllWidgets } from '../widgets/update';
@@ -72,8 +73,10 @@ export const DEFAULT_TILE_SIZE: Record<HomeToolId, HomeTileSize> = {
   prayToday: 'L',
 };
 
-export const LAST_VISIBLE_TOOL_ERROR =
-  'لازم تفضل أداة واحدة ظاهرة على الأقل في الشاشة الرئيسية';
+export const LAST_VISIBLE_TOOL_ERROR = pick({
+  ar: 'لازم تفضل أداة واحدة ظاهرة على الأقل في الشاشة الرئيسية',
+  en: 'At least one tool has to stay visible on Home',
+});
 
 export const homeTileSchema = z.object({
   id: z.enum(HOME_TOOL_IDS),

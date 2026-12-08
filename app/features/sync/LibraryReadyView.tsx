@@ -1,4 +1,3 @@
-import { toArabicDigits } from '@roi/shared';
 import { Link, useFocusEffect } from 'expo-router';
 import { CheckCircle2 } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
@@ -20,6 +19,7 @@ import {
 } from '@/features/sync/first-download';
 import { useThemePreference } from '@/hooks/use-theme-preference';
 import L from '@/locales';
+import { localDigits } from '@/lib/i18n/language';
 
 const THEME_LABELS: Record<ThemePreference, string> = {
   system: L.themeSystem,
@@ -94,7 +94,7 @@ export function LibraryReadyView() {
                 maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                 className="text-xl font-bold text-foreground"
               >
-                {toArabicDigits(row.value)}
+                {localDigits(row.value)}
               </Text>
             </View>
           ))}

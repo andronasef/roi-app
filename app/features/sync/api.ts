@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { API_BASE_URL } from '../../constants/app';
 import { currentLanguage } from '../../lib/i18n/language';
 import { SYNC_REQUEST_TIMEOUT_MS } from '../../constants/sync';
+import { S } from './strings';
 
 export type VersesSnapshotEnvelope = Extract<
   SnapshotEnvelope,
@@ -326,7 +327,7 @@ export function createSyncApiClient(
       ) {
         throw new SuggestionSubmitError(
           'validation',
-          'العنوان والنص مطلوبين عشان الاقتراح يتبعت',
+          S.suggestionMissingFields,
         );
       }
 

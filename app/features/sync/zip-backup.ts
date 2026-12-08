@@ -16,12 +16,12 @@ import {
   listLocalRecordingFiles,
 } from './backup-snapshot';
 import { defaultVoiceStore, type VoiceFileStore } from './drive-sync';
+import { S } from './strings';
 
 export const ZIP_BACKUP_JSON_ENTRY = 'backup.json';
 
 /** Copywriting Contract (07-UI-SPEC): invalid `.zip` import error. */
-export const INVALID_ZIP_MESSAGE =
-  'الملف ده مش نسخة احتياطية صالحة لروعي — تأكد إنك اخترت ملف .zip متصدر من التطبيق.';
+export const INVALID_ZIP_MESSAGE = S.invalidZip;
 
 /** Reject any single archive entry larger than this (zip-bomb guard). */
 const MAX_ENTRY_BYTES = 100 * 1024 * 1024;

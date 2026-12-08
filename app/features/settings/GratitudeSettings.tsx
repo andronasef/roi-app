@@ -18,6 +18,7 @@ import { syncGratitudeReminderSchedule } from '../notifications/scheduler';
 import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
 import { SettingsGroup, SettingsPage, SettingsRow } from './SettingsLayout';
+import { S } from './strings';
 
 /** دفتر الشكر: nightly reminder on/off + time (D-11, D-12). */
 export function GratitudeSettings() {
@@ -44,7 +45,7 @@ export function GratitudeSettings() {
 
   return (
     <SettingsPage
-      title="إعدادات دفتر الشكر"
+      title={S.gratitudeSettingsTitle}
       overlays={
         <ArabicTimePickerModal
           open={timeOpen}

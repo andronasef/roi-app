@@ -64,6 +64,7 @@ import { gridMetrics, GRID_GAP, rectStyle, rows } from './grid';
 import { fitTiles, HomeEditor } from './HomeEditor';
 import { HomeTileBody, TILE_CARD, type HomeDailyCounts } from './HomeTile';
 import { HOME_REGISTRY } from './registry';
+import { S } from './strings';
 
 function loadVerses() {
   return {
@@ -323,9 +324,9 @@ export function HomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={
                   newTools.length
-                    ? `${L.homeEditAction}، ${L.homeNewToolsNotice} ${newTools
+                    ? `${L.homeEditAction}${S.listSep}${L.homeNewToolsNotice} ${newTools
                         .map((id) => HOME_REGISTRY[id].title)
-                        .join('، ')}`
+                        .join(S.listSep)}`
                     : L.homeEditAction
                 }
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card"
@@ -343,7 +344,7 @@ export function HomeScreen() {
               <Link href={ROUTES.settings} asChild>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="افتح الإعدادات"
+                  accessibilityLabel={S.openSettings}
                   className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card"
                 >
                   <Icon as={Settings} size={22} className="text-foreground" />
@@ -468,9 +469,9 @@ export function HomeScreen() {
       <Dialog open={leavePromptOpen} onOpenChange={setLeavePromptOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-start">تحفظ التعديلات؟</DialogTitle>
+            <DialogTitle className="text-start">{S.leaveTitle}</DialogTitle>
             <DialogDescription className="text-start">
-              فيه تغييرات في ترتيب الرئيسية لسه ما اتحفظتش.
+              {S.leaveBody}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -479,14 +480,14 @@ export function HomeScreen() {
               accessibilityRole="button"
               className="min-h-[44px] items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
             >
-              <Text className="text-sm font-bold text-foreground">إلغاء التعديلات</Text>
+              <Text className="text-sm font-bold text-foreground">{S.discardChanges}</Text>
             </Pressable>
             <Pressable
               onPress={() => stopEditing(true)}
               accessibilityRole="button"
               className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-4 py-3"
             >
-              <Text className="text-sm font-bold text-primary-foreground">حفظ</Text>
+              <Text className="text-sm font-bold text-primary-foreground">{S.save}</Text>
             </Pressable>
           </DialogFooter>
         </DialogContent>

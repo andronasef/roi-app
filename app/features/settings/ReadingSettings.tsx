@@ -21,9 +21,10 @@ import {
   useScriptureSize,
 } from '../scripture/scripture';
 import { FONT_UI } from './options';
+import { S } from './strings';
 
-const SCRIPTURE_PREVIEW_SAMPLE = 'اَلرَّبُّ رَاعِيَّ فَلاَ يُعْوِزُنِي شَيْءٌ.';
-const FONT_SAMPLE = 'أبجد هوز';
+const SCRIPTURE_PREVIEW_SAMPLE = S.scripturePreviewSample;
+const FONT_SAMPLE = S.fontSample;
 
 const PER_PAGE = 2;
 const PAGES = Array.from(
@@ -107,9 +108,9 @@ function FontCarousel() {
 
   return (
     <View className="gap-3">
-      {/* RTL: the first child sits on the right, so "previous" comes first. */}
+      {/* The first child sits on the start side, so "previous" comes first. */}
       <View className="flex-row items-center gap-2">
-        {arrow(page - 1, ChevronRight, L.fontPrev)}
+        {arrow(page - 1, I18nManager.isRTL ? ChevronRight : ChevronLeft, L.fontPrev)}
         <GestureDetector gesture={pan}>
           <View
             className="flex-1 overflow-hidden"
@@ -164,7 +165,7 @@ function FontCarousel() {
             </Animated.View>
           </View>
         </GestureDetector>
-        {arrow(page + 1, ChevronLeft, L.fontNext)}
+        {arrow(page + 1, I18nManager.isRTL ? ChevronLeft : ChevronRight, L.fontNext)}
       </View>
 
       <View className="flex-row justify-center gap-1.5" aria-hidden>

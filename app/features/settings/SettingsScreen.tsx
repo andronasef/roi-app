@@ -35,6 +35,7 @@ import { SharePromptCard } from '../share-prompt/SharePromptCard';
 import { recordCompleted } from '../share-prompt/state';
 import { FONT_UI, THEME_OPTIONS_UI } from './options';
 import { SettingsGroup, SettingsPage, SettingsRow } from './SettingsLayout';
+import { S } from './strings';
 import {
   formatAppVersionLabel,
   openSupportUrl,
@@ -45,7 +46,7 @@ import {
   getMemorizeToolSettings,
 } from './tool-reminders';
 
-const LEYAANA_COUNT_LABELS = ['', 'إشعار واحد', 'إشعارين', '٣ إشعارات'];
+const LEYAANA_COUNT_LABELS = S.leyaanaCountLabels;
 
 function readToolSummaries() {
   const gratitude = getGratitudeReminderSettings(db);
@@ -120,13 +121,13 @@ export function SettingsScreen() {
         } else if (action.type === 'rate') {
           const result = await requestAppReview({ fallbackRateUrl: SUPPORT_URLS.rate });
           if (!result.ok) {
-            setSupportNotice('تعذر فتح صفحة التقييم دلوقتي — تأكد من الاتصال وحاول تاني');
+            setSupportNotice(S.rateOpenError);
           }
         } else if (!(await openSupportUrl(action.url)).ok) {
-          setSupportNotice('تعذر فتح الرابط دلوقتي — تأكد من الاتصال وحاول تاني');
+          setSupportNotice(S.linkOpenError);
         }
       } catch {
-        setSupportNotice('تعذر فتح نافذة المشاركة دلوقتي — جرّب تاني بعد شوية');
+        setSupportNotice(S.shareOpenError);
       } finally {
         supportActionLockRef.current = false;
         setIsRunningSupportAction(false);
@@ -179,7 +180,7 @@ export function SettingsScreen() {
     },
     {
       id: 'privacy',
-      label: 'سياسة الخصوصية',
+      label: S.privacyPolicy,
       icon: ShieldCheck,
       action: { type: 'url', url: PRIVACY_POLICY_URL } as const,
       external: true,
@@ -219,8 +220,8 @@ export function SettingsScreen() {
         />
         <SettingsRow
           icon={Lock}
-          label="قفل التطبيق بالبصمة"
-          value={lockEnabled ? 'مفعّل' : 'مقفول'}
+          label={S.appLock}
+          value={lockEnabled ? S.lockOn : S.lockOff}
           href={ROUTES.settingsSecurity}
         />
       </SettingsGroup>
@@ -247,7 +248,7 @@ export function SettingsScreen() {
       <SettingsGroup title={L.settingsSupportSection}>
         <SettingsRow
           icon={History}
-          label="سجل التحديثات"
+          label={S.changelog}
           href={ROUTES.settingsChangelog}
         />
         {supportRows.map((row) => (
