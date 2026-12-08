@@ -1,9 +1,10 @@
 import {
   type AppLanguage,
   DEFAULT_LANGUAGE,
-  formatArabicDate,
+  digitsFor,
+  formatDateFor,
   isRtlLanguage,
-  toArabicDigits,
+  LANGUAGE_META,
 } from '@roi/shared';
 
 /**
@@ -19,6 +20,9 @@ import {
  * Pure module (no react-native / MMKV import) so unit tests can import any
  * strings file; in tests the language stays Arabic unless a test calls
  * `setCurrentLanguage`.
+ *
+ * Per-language behaviour (direction, digits, dates, Bible version) comes from
+ * `LANGUAGE_META` in `@roi/shared`; never write `lang === 'ar' ? … : …`.
  */
 let current: AppLanguage = DEFAULT_LANGUAGE;
 
@@ -31,6 +35,7 @@ export function setCurrentLanguage(lang: AppLanguage): void {
   current = lang;
 }
 
+/** True when the UI is Arabic (only for Arabic-specific text rules, never for layout). */
 export function isArabicUi(): boolean {
   return current === 'ar';
 }
@@ -40,28 +45,43 @@ export function isRtlUi(): boolean {
 }
 
 /**
+ * One dictionary per supported language: Arabic is the source, and every other
+ * language in SUPPORTED_LANGUAGES must have the same keys and types. Adding a
+ * language code there makes every dictionary that lacks it a compile error, so
+ * TypeScript is the checklist.
+ */
+export type Translations<T> = { ar: T } & {
+  [L in Exclude<AppLanguage, 'ar'>]: NoInfer<T>;
+};
+
+/**
  * Pick this language's strings from a per-language dictionary.
  *
  *   const S = pick({ ar: { title: 'حفظ الآيات', due: (n: number) => `${n} للمراجعة` },
  *                    en: { title: 'Memorize', due: (n) => `${n} to review` } });
  *
- * `en` must have exactly the keys/types of `ar` (TypeScript checks it).
  * Values may be functions for interpolation or gendered text.
  * Resolved when called, so call it at module level (fixed per run) or inside a
  * component; both are fine.
  */
-export function pick<T>(dict: { ar: T; en: NoInfer<T> }): T {
-  return dict[current] ?? dict.ar;
+export function pick<T>(dict: Translations<T>): T {
+  return (dict as Record<AppLanguage, T>)[current] ?? dict.ar;
 }
 
-/** Digits for display: Arabic-Indic in Arabic, Western in other languages. */
+/** Digits for display in the app language (Arabic-Indic in Arabic). */
 export function localDigits(value: string | number): string {
-  return current === 'ar' ? toArabicDigits(value) : String(value);
+  return digitsFor(current, value);
+}
+
+/** Decimal number for display («٣٩٫٦» / "39.6"), one decimal place at most. */
+export function localDecimal(x: number): string {
+  const s = String(Math.round(x * 10) / 10);
+  return localDigits(s).replace('.', LANGUAGE_META[current].decimalSeparator);
 }
 
 /** BCP-47 tag for Intl / toLocaleString (dates, numbers). */
 export function localeTag(): string {
-  return current === 'ar' ? 'ar-EG' : 'en-US';
+  return LANGUAGE_META[current].localeTag;
 }
 
 /** Choose between male/female wording (English usually passes the same text twice). */
@@ -73,23 +93,16 @@ export function byGender(
   return gender === 'female' ? female : male;
 }
 
-const EN_MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-] as const;
-
 /**
  * `<day> <month> <year>` in the app language: «١٢ ديسمبر ٢٠٢٦» / "12 December 2026".
  * Use instead of `formatArabicDate` in UI code. (No Intl: Hermes' month names
  * differ per platform, and Arabic must keep the Egyptian month names.)
  */
 export function formatLocalDate(date: Date): string {
-  if (current === 'ar') return formatArabicDate(date);
-  return `${date.getDate()} ${EN_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  return formatDateFor(current, date);
 }
 
 /** Month name in the app language (0 = January). */
 export function localMonthName(monthIndex: number): string {
-  if (current === 'ar') return formatArabicDate(new Date(2000, monthIndex, 1)).split(' ')[1] ?? '';
-  return EN_MONTHS[monthIndex] ?? '';
+  return LANGUAGE_META[current].months[monthIndex] ?? '';
 }

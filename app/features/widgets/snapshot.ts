@@ -6,7 +6,7 @@ import {
 } from '@roi/shared';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
-import { localDigits } from '../../lib/i18n/language';
+import { isRtlUi, localDigits } from '../../lib/i18n/language';
 import type { SyncDatabase } from '../db/events';
 import {
   prayerEvents,
@@ -49,11 +49,14 @@ export interface LeyaanaPeriodVerse {
 /**
  * Every widget's labels travel in its snapshot, in the app language (strings.ts):
  * iOS layouts run in an isolated runtime and can't import anything.
- * `locale` feeds the iOS `environment('locale', …)` and picks LTR/RTL details.
+ * `locale` feeds the iOS `environment('locale', …)`; `rtl` picks direction details
+ * (e.g. which way the "open" arrow points), so layouts never test language codes.
  */
 interface WidgetChrome {
   title: string;
   locale: string;
+  /** Optional: snapshots stored before it existed count as RTL. */
+  rtl?: boolean;
 }
 
 export interface LeyaanaWidgetSnapshot extends WidgetChrome {
@@ -229,6 +232,7 @@ export function buildLeyaanaWidgetSnapshot(
   return {
     title: S.leyaanaTitle,
     locale: widgetLocale(),
+    rtl: isRtlUi(),
     daily: readLeyaanaPeriodVerse(db, 'daily', localDateKey(now), profile),
     weekly: readLeyaanaPeriodVerse(db, 'weekly', weekKey(now, 6), profile),
     monthly: readLeyaanaPeriodVerse(db, 'monthly', monthKey(now), profile),
@@ -276,6 +280,7 @@ export async function buildMemorizeWidgetSnapshot(
   return {
     title: S.memorizeTitle,
     locale: widgetLocale(),
+    rtl: isRtlUi(),
     dueCount,
     dueCountArabic: localDigits(dueCount),
     dueLabel: dueCount > 0 ? S.memorizeDue(dueCount) : S.memorizeNoneDue,
@@ -329,6 +334,7 @@ export function buildIntercessionWidgetSnapshot(
   return {
     title: S.intercessionTitle,
     locale: widgetLocale(),
+    rtl: isRtlUi(),
     prayers: selected,
     remainingCount,
     remainingCountArabic: localDigits(remainingCount),
@@ -375,6 +381,7 @@ export function buildGratitudeWidgetSnapshot(
   return {
     title: S.gratitudeTitle,
     locale: widgetLocale(),
+    rtl: isRtlUi(),
     writtenToday,
     statusLabel: writtenToday ? S.gratitudeWritten : S.gratitudeToday,
     line: todayRow?.body ?? null,
@@ -394,6 +401,7 @@ export function buildReadingPlanWidgetSnapshot(
   const chrome = {
     title: S.readingPlanTitle,
     locale: widgetLocale(),
+    rtl: isRtlUi(),
     emptyText: S.readingPlanEmpty,
     url: readingPlanLink(),
   };

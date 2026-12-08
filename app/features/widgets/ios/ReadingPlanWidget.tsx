@@ -84,7 +84,7 @@ const ReadingPlanWidgetLayout = (
         {!isSmall ? (
           <Image
             systemName={
-              props.locale === 'en' ? 'arrow.up.right.square' : 'arrow.up.left.square'
+              props.rtl === false ? 'arrow.up.right.square' : 'arrow.up.left.square'
             }
             size={14}
             color={accent}

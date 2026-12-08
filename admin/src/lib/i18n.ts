@@ -8,9 +8,22 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { formatArabicDate, toArabicDigits } from '@roi/shared';
+import {
+  type AppLanguage,
+  digitsFor,
+  formatDateFor,
+  isAppLanguage,
+  LANGUAGE_META,
+  nextLanguage,
+} from '@roi/shared';
 
-export type AdminLang = 'ar' | 'en';
+/**
+ * Dashboard UI language = any app language. `ADMIN_DICTIONARY` is a
+ * Record<AdminLang, AdminCopy>, so a new code in SUPPORTED_LANGUAGES is a compile
+ * error here until its dictionary exists; direction, digits and dates come from
+ * LANGUAGE_META.
+ */
+export type AdminLang = AppLanguage;
 
 export const ADMIN_LANG_STORAGE_KEY = 'roi_admin_lang';
 
@@ -26,7 +39,6 @@ const AR_COPY = {
     contentVersion: 'إصدار المحتوى',
     signOut: 'تسجيل الخروج',
     apiKeys: 'مفاتيح API',
-    switchLanguage: 'English',
   },
   cta: {
     publishNew: 'نشر العنصر الجديد',
@@ -267,7 +279,6 @@ const EN_COPY: AdminCopy = {
     contentVersion: 'Content Version',
     signOut: 'Sign Out',
     apiKeys: 'API Keys',
-    switchLanguage: 'العربية',
   },
   cta: {
     publishNew: 'Publish Content Item',
@@ -518,16 +529,15 @@ export function localizeValidationMessage(message: string, t: AdminCopy): string
   return out;
 }
 
-/** Format numeric counts and version numbers using Arabic-Indic digits in 'ar' and ASCII in 'en'. */
+/** Format numeric counts and version numbers with the language's digits (LANGUAGE_META). */
 export function formatNumber(value: number, lang: AdminLang): string {
   if (!Number.isFinite(value)) {
     return '';
   }
-  const raw = String(value);
-  return lang === 'ar' ? toArabicDigits(raw) : raw;
+  return digitsFor(lang, value);
 }
 
-/** Format an epoch-ms timestamp using formatArabicDate in 'ar' and short ISO-style in 'en'. */
+/** Format an epoch-ms timestamp: `<day> <month> <year> · hh:mm` in right-to-left languages, short ISO-style otherwise. */
 export function formatTimestamp(ms: number, lang: AdminLang): string {
   if (!Number.isFinite(ms)) {
     return '';
@@ -539,8 +549,8 @@ export function formatTimestamp(ms: number, lang: AdminLang): string {
   const hh = String(date.getHours()).padStart(2, '0');
   const mm = String(date.getMinutes()).padStart(2, '0');
 
-  if (lang === 'ar') {
-    return `${formatArabicDate(date)} · ${toArabicDigits(hh)}:${toArabicDigits(mm)}`;
+  if (LANGUAGE_META[lang].dir === 'rtl') {
+    return `${formatDateFor(lang, date)} · ${digitsFor(lang, hh)}:${digitsFor(lang, mm)}`;
   }
 
   const yyyy = String(date.getFullYear());
@@ -555,7 +565,7 @@ function readStoredLang(): AdminLang {
   }
   try {
     const stored = window.localStorage.getItem(ADMIN_LANG_STORAGE_KEY);
-    if (stored === 'ar' || stored === 'en') {
+    if (isAppLanguage(stored)) {
       return stored;
     }
   } catch {
@@ -579,7 +589,10 @@ export interface I18nContextValue {
   lang: AdminLang;
   dir: 'rtl' | 'ltr';
   setLang: (next: AdminLang) => void;
+  /** Switch to the next language (wraps); with more than two languages it cycles. */
   toggleLang: () => void;
+  /** Native name of the language `toggleLang` switches to (the switch button's label). */
+  nextLangName: string;
   t: AdminCopy;
   formatNumber: (value: number) => string;
   formatTimestamp: (ms: number) => string;
@@ -595,7 +608,7 @@ export interface I18nProviderProps {
 export function I18nProvider({ children, initialLang }: I18nProviderProps) {
   const [lang, setLangState] = useState<AdminLang>(() => initialLang ?? readStoredLang());
 
-  const dir: 'rtl' | 'ltr' = lang === 'ar' ? 'rtl' : 'ltr';
+  const dir = LANGUAGE_META[lang].dir;
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -611,7 +624,7 @@ export function I18nProvider({ children, initialLang }: I18nProviderProps) {
 
   const toggleLang = useCallback(() => {
     setLangState((prev) => {
-      const next: AdminLang = prev === 'ar' ? 'en' : 'ar';
+      const next = nextLanguage(prev);
       writeStoredLang(next);
       return next;
     });
@@ -623,6 +636,7 @@ export function I18nProvider({ children, initialLang }: I18nProviderProps) {
       dir,
       setLang,
       toggleLang,
+      nextLangName: LANGUAGE_META[nextLanguage(lang)].nativeName,
       t: ADMIN_DICTIONARY[lang],
       formatNumber: (v: number) => formatNumber(v, lang),
       formatTimestamp: (ms: number) => formatTimestamp(ms, lang),

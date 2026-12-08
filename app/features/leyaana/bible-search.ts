@@ -1,4 +1,9 @@
-import { toArabicDigits, type AppLanguage } from '@roi/shared';
+import {
+  type AppLanguage,
+  digitsFor,
+  LANGUAGE_META,
+  SUPPORTED_LANGUAGES,
+} from '@roi/shared';
 
 import { currentLanguage } from '../../lib/i18n/language';
 
@@ -7,20 +12,26 @@ const MAX_RESULTS = 20;
 const TIMEOUT_MS = 10_000;
 
 /**
- * biblesupersearch module per app language: Arabic Van Dyck (Smith & Van Dyck,
- * «svd») in Arabic, King James Version in English.
+ * biblesupersearch module per app language, from `LANGUAGE_META[lang].bibleModule`
+ * (svd = Smith & Van Dyck Arabic, kjv = King James).
  */
-export type BibleSearchModule = 'svd' | 'kjv';
+export type BibleSearchModule = string;
 
 export function bibleModuleFor(lang: AppLanguage = currentLanguage()): BibleSearchModule {
-  return lang === 'ar' ? 'svd' : 'kjv';
+  return LANGUAGE_META[lang].bibleModule;
 }
 
-/** «مزمور ٢٣: ١» (Arabic-Indic digits) for svd, "Psalms 23:1" for other modules. */
+/** The language whose Bible a module is (results come back in that language). */
+function languageOfModule(module: BibleSearchModule): AppLanguage {
+  return SUPPORTED_LANGUAGES.find((l) => LANGUAGE_META[l].bibleModule === module) ?? 'en';
+}
+
+/** «مزمور ٢٣: ١» in RTL languages, "Psalms 23:1" otherwise; digits per language. */
 function formatRef(book: string, chapter: number, verse: number, module: BibleSearchModule): string {
-  return module === 'svd'
-    ? `${book} ${toArabicDigits(chapter)}: ${toArabicDigits(verse)}`
-    : `${book} ${chapter}:${verse}`;
+  const lang = languageOfModule(module);
+  const c = digitsFor(lang, chapter);
+  const v = digitsFor(lang, verse);
+  return LANGUAGE_META[lang].dir === 'rtl' ? `${book} ${c}: ${v}` : `${book} ${c}:${v}`;
 }
 
 export interface BibleSearchResult {

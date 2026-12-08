@@ -6,16 +6,21 @@
  * Pure module: no react-native imports, so unit tests and the Android widget
  * headless task can load it.
  */
+import type { AppLanguage } from '@roi/shared';
+
 export interface BibleBook {
-  /** Van Dyck Arabic name. */
-  ar: string;
-  /** KJV English name. */
+  /**
+   * Book name per app language (Van Dyck Arabic, KJV English). A new language in
+   * SUPPORTED_LANGUAGES makes `B()` below a compile error until its names are added.
+   */
+  names: Record<AppLanguage, string>;
+  /** English (KJV) name: also the reference biblesupersearch understands in every module. */
   en: string;
   /** Verses per chapter. */
   v: readonly number[];
 }
 
-const B = (ar: string, en: string, v: number[]): BibleBook => ({ ar, en, v });
+const B = (ar: string, en: string, v: number[]): BibleBook => ({ names: { ar, en }, en, v });
 
 export const BOOKS: readonly BibleBook[] = [
   B('تكوين', 'Genesis', [31,25,24,26,32,22,24,22,29,32,32,20,18,24,21,16,27,33,38,18,34,24,20,67,34,35,46,22,35,43,55,32,20,31,29,43,36,30,23,23,57,38,34,34,28,34,31,22,33,26]),

@@ -1,15 +1,9 @@
-import { type AppLanguage, SUPPORTED_LANGUAGES } from '@roi/shared';
+import { type AppLanguage, LANGUAGE_META, SUPPORTED_LANGUAGES } from '@roi/shared';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { changeAppLanguage, currentLanguage, pick } from '../lib/i18n';
 import { Text } from './ui/text';
-
-/** Each language is named in its own language, so anyone can find theirs. */
-const NATIVE_NAMES: Record<AppLanguage, string> = {
-  ar: 'العربية',
-  en: 'English',
-};
 
 const S = pick({
   ar: {
@@ -40,7 +34,7 @@ export function LanguagePicker({ showHint = true }: { showHint?: boolean }) {
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={S.label}
-        className="flex-row gap-2"
+        className="flex-row flex-wrap gap-2"
       >
         {SUPPORTED_LANGUAGES.map((lang) => {
           const isSelected = (pending ?? active) === lang;
@@ -54,9 +48,9 @@ export function LanguagePicker({ showHint = true }: { showHint?: boolean }) {
                 void changeAppLanguage(lang).catch(() => setPending(null));
               }}
               accessibilityRole="radio"
-              accessibilityLabel={NATIVE_NAMES[lang]}
+              accessibilityLabel={LANGUAGE_META[lang].nativeName}
               accessibilityState={{ checked: isSelected }}
-              className={`min-h-[44px] flex-1 items-center justify-center rounded-xl border px-3 py-2 ${
+              className={`min-h-[44px] min-w-[30%] flex-1 items-center justify-center rounded-xl border px-3 py-2 ${
                 isSelected
                   ? 'border-primary bg-primary'
                   : 'border-border bg-background'
@@ -67,7 +61,7 @@ export function LanguagePicker({ showHint = true }: { showHint?: boolean }) {
                   isSelected ? 'text-primary-foreground' : 'text-foreground'
                 }`}
               >
-                {NATIVE_NAMES[lang]}
+                {LANGUAGE_META[lang].nativeName}
               </Text>
             </Pressable>
           );

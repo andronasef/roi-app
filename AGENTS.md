@@ -39,7 +39,22 @@
    - Display numbers with `localDigits()` and dates with `formatLocalDate()`, not `toArabicDigits` / `formatArabicDate`.
    - iOS widget layouts can't import: their text comes through the snapshot props (`features/widgets/snapshot.ts`).
    - Public content (verses, names of God, blessings) is not translated in the app: the backend serves it in the user's language (`?lang=` / `contentDelta(lang:)`), edited per language in the dashboard or through the API key (`backend/docs/API.md`).
-   - Adding a language later: add its code to `SUPPORTED_LANGUAGES` (`shared/src/languages.ts`), then an entry in every `pick` dictionary and a `locales/<code>.json`.
+   - Never branch on a language code (`lang === 'ar' ? … : …`) for direction, digits, dates, month names or the Bible version: read `LANGUAGE_META` (`shared/src/languages.ts`) or the helpers built on it (`isRtlUi`, `localDigits`, `localDecimal`, `formatLocalDate`, `localeTag`, `bibleModuleFor`).
+   - `app/__tests__/i18n-guard.test.ts` fails on Arabic text outside a dictionary's `ar` side and on hard-coded JSX text / text props. Data files go in its `ALLOWED_FILES` with a reason.
+
+## Adding a language
+
+TypeScript is the checklist: once the code is in `SUPPORTED_LANGUAGES`, every place still missing it is a compile error.
+
+1. `shared/src/languages.ts`: add the code to `SUPPORTED_LANGUAGES` and an entry to `LANGUAGE_META` (native name, `rtl`/`ltr`, locale tag, digits, decimal separator, month names, biblesupersearch module for that Bible).
+2. Run `npm run typecheck` from the repo root and fill every error:
+   - each `pick({ ar, en, … })` dictionary in the app (`strings.ts` files, `help-content.ts`, `ui-copy.ts`, `whats-new/releases.ts`, widget strings);
+   - `app/locales/<code>.json` (copy `en.json`, same keys) and its entry in `app/locales/index.ts`;
+   - reading-plan book names (`features/reading-plan/books.ts`);
+   - the dashboard dictionary (`admin/src/lib/i18n.ts`, `ADMIN_DICTIONARY`).
+3. `app/app.json`: add the code to `ios.infoPlist.CFBundleLocalizations` (needs a native rebuild).
+4. Content: nothing to change in code. The backend serves `?lang=<code>` from each item's translations; add the translations in the dashboard or through the API key (`backend/docs/API.md`, `adminMissingTranslations` lists what is left). Until then that language falls back to Arabic per field.
+5. `npx vitest run` (the i18n guard included) and test the layout direction on a device.
 
 ## Gotchas (learned the hard way)
 

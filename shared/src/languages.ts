@@ -25,9 +25,83 @@ export function isAppLanguage(value: unknown): value is AppLanguage {
   );
 }
 
+/**
+ * Everything that differs per language besides translated text, in ONE place.
+ * App, dashboard and backend read these instead of `lang === 'ar' ? … : …`, so a
+ * new language is one entry here (TypeScript then lists every `pick` dictionary,
+ * locale file and dashboard dictionary that still needs its text). See AGENTS.md
+ * "Adding a language".
+ */
+export interface LanguageMeta {
+  /** The language's name in itself, so anyone can find theirs in a picker. */
+  nativeName: string;
+  dir: 'rtl' | 'ltr';
+  /** BCP-47 tag for Intl / toLocaleString and the iOS widget locale. */
+  localeTag: string;
+  /** Digit shapes used for display ('arabic-indic' = ٠١٢…). */
+  digits: 'arabic-indic' | 'latin';
+  /** Decimal separator for display («٣٩٫٦» vs "39.6"). */
+  decimalSeparator: string;
+  /** Month names, January first (Arabic keeps the Egyptian names). */
+  months: readonly string[];
+  /**
+   * biblesupersearch.com module for verse search and chapter reading
+   * (svd = Smith & Van Dyck Arabic, kjv = King James). Pick the version this
+   * language's readers expect; see https://api.biblesupersearch.com/api/bibles.
+   */
+  bibleModule: string;
+}
+
+export const LANGUAGE_META: Record<AppLanguage, LanguageMeta> = {
+  ar: {
+    nativeName: 'العربية',
+    dir: 'rtl',
+    localeTag: 'ar-EG',
+    digits: 'arabic-indic',
+    decimalSeparator: '٫',
+    months: [
+      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+    ],
+    bibleModule: 'svd',
+  },
+  en: {
+    nativeName: 'English',
+    dir: 'ltr',
+    localeTag: 'en-US',
+    digits: 'latin',
+    decimalSeparator: '.',
+    months: [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ],
+    bibleModule: 'kjv',
+  },
+};
+
 /** Right-to-left languages (layout direction follows the app language). */
 export function isRtlLanguage(lang: AppLanguage): boolean {
-  return lang === 'ar';
+  return LANGUAGE_META[lang].dir === 'rtl';
+}
+
+/** Digits for display in `lang` (Arabic-Indic or Western). */
+export function digitsFor(lang: AppLanguage, value: string | number): string {
+  const s = String(value);
+  return LANGUAGE_META[lang].digits === 'arabic-indic'
+    ? s.replace(/\d/g, (d) => String.fromCharCode(0x0660 + Number(d)))
+    : s;
+}
+
+/** `<day> <month> <year>` in `lang` («١٢ ديسمبر ٢٠٢٦» / "12 December 2026"). */
+export function formatDateFor(lang: AppLanguage, date: Date): string {
+  const month = LANGUAGE_META[lang].months[date.getMonth()] ?? '';
+  return `${digitsFor(lang, date.getDate())} ${month} ${digitsFor(lang, date.getFullYear())}`;
+}
+
+/** The next language in SUPPORTED_LANGUAGES order (wraps), for a one-button switcher. */
+export function nextLanguage(lang: AppLanguage): AppLanguage {
+  const i = SUPPORTED_LANGUAGES.indexOf(lang);
+  return SUPPORTED_LANGUAGES[(i + 1) % SUPPORTED_LANGUAGES.length]!;
 }
 
 /**

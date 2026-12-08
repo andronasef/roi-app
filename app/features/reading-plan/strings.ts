@@ -265,7 +265,7 @@ export const S = readingStrings();
 export function bookName(b: number): string {
   const book = BOOKS[b];
   if (!book) return '';
-  return currentLanguage() === 'ar' ? book.ar : book.en;
+  return book.names[currentLanguage()];
 }
 
 /** «١٢ ديسمبر ٢٠٢٦» / "12 December 2026" for a 'YYYY-MM-DD' key. */
@@ -275,7 +275,4 @@ export function formatKey(key: string): string {
 }
 
 /** Decimal number for display («٣٩٫٦» / "39.6"). */
-export function localDecimal(x: number): string {
-  const s = String(Math.round(x * 10) / 10);
-  return currentLanguage() === 'ar' ? localDigits(s).replace('.', '٫') : s;
-}
+export { localDecimal } from '../../lib/i18n/language';

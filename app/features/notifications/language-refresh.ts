@@ -1,5 +1,7 @@
 import * as Notifications from 'expo-notifications';
 
+import { DEFAULT_LANGUAGE } from '@roi/shared';
+
 import { currentLanguage } from '../../lib/i18n/language';
 import {
   getGratitudeNotificationId,
@@ -54,7 +56,7 @@ function hasScheduledReminders(): boolean {
  */
 export async function refreshRemindersForLanguage(db: SyncDatabase): Promise<void> {
   const lang = currentLanguage();
-  const scheduledIn = storage.getString(REMINDERS_LANGUAGE_KEY) ?? 'ar';
+  const scheduledIn = storage.getString(REMINDERS_LANGUAGE_KEY) ?? DEFAULT_LANGUAGE;
   if (scheduledIn === lang) return;
 
   if (!hasScheduledReminders()) {

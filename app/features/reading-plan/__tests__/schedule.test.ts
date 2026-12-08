@@ -29,7 +29,7 @@ describe('book data', () => {
 
   it('has an Arabic and an English name for every book', () => {
     for (const b of BOOKS) {
-      expect(b.ar).toMatch(/[؀-ۿ]/);
+      expect(b.names.ar).toMatch(/[؀-ۿ]/);
       expect(b.en).toMatch(/^[A-Za-z0-9 ]+$/);
     }
     expect(BOOKS[0]!.en).toBe('Genesis');

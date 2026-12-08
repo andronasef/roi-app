@@ -37,6 +37,7 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
   - How-to and examples in `backend/docs/API.md`.
 
 ### Changed
+- **Ready for more languages:** direction, digits, dates, month names and the Bible version now come from one table per language (`LANGUAGE_META`). Adding a language there makes TypeScript list every app and dashboard dictionary that still needs its text, and a test fails on any UI text written outside a dictionary. The dashboard's language button cycles through all languages. Steps in AGENTS.md › Adding a language.
 - **Only one pop-up per session («مفيش حاجة تتعرض مع حاجة تانية»):** the store update prompt, What's New, the Home intro card, the tips card and the share prompt never appear together. At most one of them shows per session (a cold start, or coming back after 30 minutes or more in the background), in this order of priority: update › What's New › Home intro › tip › share. The others wait for a later session. Things you open yourself are not limited.
   - Tips and the share prompt wait until the store update check has finished, so an update prompt never lands on top of them.
   - The store update check now runs again for each new session, not only on a cold start.
