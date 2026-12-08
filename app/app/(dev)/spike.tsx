@@ -1,4 +1,3 @@
-import { toArabicDigits } from '@roi/shared';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -28,6 +27,7 @@ import {
   summaryLine,
   type SpikeCheckResult,
 } from '@/features/spike/runner';
+import { localDigits } from '@/lib/i18n';
 import L from '@/locales';
 
 const CHECK_TITLES: Record<string, string> = {
@@ -161,7 +161,7 @@ export default function SpikeScreen() {
         <Text testID={currentSummaryLine} className="text-base font-bold text-foreground">
           {running
             ? L.spikeRunning
-            : `${L.spikeSummaryLabel}: ${toArabicDigits(passCount)} ${L.spikePassCountLabel} · ${toArabicDigits(failCount)} ${L.spikeFailCountLabel}`}
+            : `${L.spikeSummaryLabel}: ${localDigits(passCount)} ${L.spikePassCountLabel} · ${localDigits(failCount)} ${L.spikeFailCountLabel}`}
         </Text>
         <Pressable
           onPress={() => void handleRerun()}

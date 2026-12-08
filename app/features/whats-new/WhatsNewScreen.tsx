@@ -1,4 +1,3 @@
-import { toArabicDigits } from '@roi/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -10,6 +9,7 @@ import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import { findRelease, LATEST_RELEASE, markWhatsNewSeen } from './releases';
+import { WHATS_NEW_STRINGS as S } from './strings';
 
 /** «إيه الجديد»: one release's slides in a swipeable, RTL pager. */
 export function WhatsNewScreen() {
@@ -39,13 +39,13 @@ export function WhatsNewScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
       <View className="flex-row items-center gap-3 px-6 py-4">
-        <BackButton label="رجوع" />
+        <BackButton label={S.back} />
         <Text
           accessibilityRole="header"
           maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
           className="flex-1 text-start text-xl font-bold text-foreground"
         >
-          إيه الجديد
+          {S.title}
         </Text>
       </View>
 
@@ -67,7 +67,7 @@ export function WhatsNewScreen() {
               {body}
             </Text>
             <Text className="text-center text-sm font-bold text-accent">
-              فين: {where}
+              {S.where(where)}
             </Text>
           </View>
         ))}
@@ -76,7 +76,7 @@ export function WhatsNewScreen() {
       <View className="gap-4 px-6 pb-4 pt-2">
         <View
           accessible
-          accessibilityLabel={`الشريحة ${toArabicDigits(index + 1)} من ${toArabicDigits(last + 1)}`}
+          accessibilityLabel={S.slideOf(index + 1, last + 1)}
           className="flex-row items-center justify-center gap-2"
         >
           {release.slides.map((s, i) => (
@@ -92,7 +92,7 @@ export function WhatsNewScreen() {
           className="min-h-[48px] items-center justify-center rounded-xl bg-primary px-6 py-3 active:opacity-80"
         >
           <Text className="text-base font-bold text-primary-foreground">
-            {index < last ? 'التالي' : 'تمام'}
+            {index < last ? S.next : S.done}
           </Text>
         </Pressable>
       </View>

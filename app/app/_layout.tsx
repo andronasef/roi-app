@@ -91,6 +91,19 @@ function DriveSyncEffects() {
   return null;
 }
 
+/**
+ * Scheduled reminders keep the text of the language they were scheduled in;
+ * after a language change, reschedule them once in the new language.
+ */
+function ReminderLanguageEffect() {
+  useEffect(() => {
+    void import('@/features/notifications/language-refresh')
+      .then((m) => m.refreshRemindersForLanguage(db as unknown as SyncDatabase))
+      .catch(() => {});
+  }, []);
+  return null;
+}
+
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
   const { vars: themeVars, isDark, colors } = useAppearance();
@@ -164,6 +177,7 @@ export default function RootLayout() {
                 </ThemeProvider>
               </AppLockGate>
               <DriveSyncEffects />
+              <ReminderLanguageEffect />
             </ProfileProvider>
           </ContentGate>
           <PortalHost />

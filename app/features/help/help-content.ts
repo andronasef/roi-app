@@ -1,4 +1,5 @@
 import { ROUTES } from '../../constants/app';
+import { pick } from '../../lib/i18n/language';
 import type { Gender } from '../profile/repository';
 
 export const TOOL_IDS = [
@@ -65,7 +66,7 @@ export function resolveGenderedText(
   return gender === 'female' ? text.female : text.male;
 }
 
-export const TOOL_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
+const AR_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
   leyaana: {
     id: 'leyaana',
     title: 'ليا أنا',
@@ -387,3 +388,233 @@ export const TOOL_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
     ],
   },
 };
+
+/** English copy uses the same wording for both genders. */
+function both(text: string): GenderedText {
+  return { male: text, female: text };
+}
+
+const EN_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
+  leyaana: {
+    id: 'leyaana',
+    title: 'For Me',
+    route: ROUTES.leyaana,
+    purpose: both(
+      'A daily card with a verse from the Bible, a name of God, and a spiritual blessing. Read it, save it with the star, or carry it with you through your day.',
+    ),
+    steps: [
+      {
+        targetKey: 'leyaana-card',
+        title: 'Your daily card',
+        body: "Here you'll find today's verse. Pray with it through the day and take it into your life.",
+      },
+      {
+        targetKey: 'leyaana-star',
+        title: 'Save with the star ⭐',
+        body: 'If a verse or a name touches your heart, tap the star to find it in Favorites whenever you like.',
+      },
+      {
+        targetKey: 'leyaana-browse',
+        title: 'Browse the whole library',
+        body: 'From here you can browse all the Names of God, Blessings and verses, or open Favorites and your history.',
+      },
+    ],
+    emptyState: {
+      heading: 'Nothing here yet',
+      body: both(
+        'Any verse, name of God or blessing you save with the star ⭐ will gather here so you can come back to it easily.',
+      ),
+      cta: 'Browse For Me',
+    },
+    faqs: [
+      {
+        id: 'leyaana-daily-refresh',
+        chipLabel: 'When it changes',
+        question: 'When do the verse and the name change?',
+        answer:
+          "Today's verse and the blessing are new every day, and the Verse of the Week stays with you all week so you can reflect on it at your own pace.",
+      },
+      {
+        id: 'leyaana-favorites',
+        chipLabel: 'Favorites & history',
+        question: 'Where do I find the things I saved?',
+        answer:
+          'Everything you mark with the star is saved in the Favorites tab inside your history page, and you can add your own items too.',
+      },
+      {
+        id: 'leyaana-widget',
+        chipLabel: 'Home screen widget',
+        question: 'Can I see my For Me verse on my phone’s home screen?',
+        answer:
+          'Yes. Add the “For Me” widget to your home screen and it will show your current verse and refresh it on its own.',
+      },
+    ],
+  },
+  memorize: {
+    id: 'memorize',
+    title: 'Memorize',
+    route: ROUTES.memorize,
+    purpose: both(
+      'A quiet place to memorize Bible verses and review them daily with spaced repetition, without pressure or stressful counters.',
+    ),
+    steps: [
+      {
+        targetKey: 'memorize-add',
+        title: 'Add a verse to memorize',
+        body: "Pick one from Ro'i's library or type any verse you'd like to learn, and record it in your own voice if you want.",
+      },
+      {
+        targetKey: 'memorize-review',
+        title: "Today's review",
+        body: 'Verses that are due for review show up here. Do a short practice and rate how well you know each verse.',
+      },
+      {
+        targetKey: 'memorize-playlist',
+        title: 'Listening playlist',
+        body: "Listen to the verses you recorded, one after another, on the go or before bed.",
+      },
+    ],
+    emptyState: {
+      heading: 'Start memorizing verses',
+      body: both(
+        "Pick a verse from Ro'i's library or add your own so you can review it daily, without pressure.",
+      ),
+      cta: 'Add your first verse',
+    },
+    faqs: [
+      {
+        id: 'memorize-spaced',
+        chipLabel: 'How review works',
+        question: 'What is spaced repetition?',
+        answer:
+          "When you review a verse and find it easy, Ro'i spaces out its next review automatically. If it's still hard, it comes back to you soon.",
+      },
+      {
+        id: 'memorize-audio',
+        chipLabel: 'Voice recordings',
+        question: 'Where do my voice recordings go?',
+        answer:
+          "They're saved on your phone. If Google Drive backup is on, they're uploaded to the app's private hidden folder in your Drive.",
+      },
+      {
+        id: 'memorize-daily-limit',
+        chipLabel: 'Verses per day',
+        question: 'Can I control how many verses I review each day?',
+        answer: 'Of course. In the “Memorize” settings you can set a daily limit that fits your time.',
+      },
+    ],
+  },
+  intercession: {
+    id: 'intercession',
+    title: 'Intercession',
+    route: ROUTES.intercession,
+    purpose: both(
+      'A personal prayer journal to remember the people and things you pray for, and to keep track of answered prayers.',
+    ),
+    steps: [
+      {
+        targetKey: 'intercession-add',
+        title: 'Add a new prayer',
+        body: 'Add a person or a prayer topic, and write the request you want to bring before God.',
+      },
+      {
+        targetKey: 'intercession-pray',
+        title: 'Pray and mark it',
+        body: "Tap “Prayed” when you pray for a request, and Ro'i will put first the prayers you haven't prayed for in a while.",
+      },
+      {
+        targetKey: 'intercession-answered',
+        title: 'Answered prayers',
+        body: 'When God answers, mark the prayer as answered so it stays as a testimony that encourages you going forward.',
+      },
+    ],
+    emptyState: {
+      heading: 'Your prayer list is empty for now',
+      body: both(
+        "Add the people and things you pray for here, and Ro'i will remind you of the prayers you haven't prayed for in a while.",
+      ),
+      cta: 'Add your first prayer',
+    },
+    faqs: [
+      {
+        id: 'intercession-privacy',
+        chipLabel: 'Privacy',
+        question: 'Who can see the names and my prayers?',
+        answer:
+          'Only you. All your prayers stay on your phone, and in your own Google Drive folder if you turn on backup. You can also lock the app with your fingerprint or face from Settings.',
+      },
+      {
+        id: 'intercession-sort',
+        chipLabel: 'Sorting prayers',
+        question: 'How are prayers sorted?',
+        answer:
+          "You can sort them by longest since prayed (the ones you haven't prayed for in a while), by newest, or by person.",
+      },
+      {
+        id: 'intercession-answered-faq',
+        chipLabel: 'Answered prayers',
+        question: 'Where does a prayer go once it’s answered?',
+        answer:
+          'It moves to the “Answered prayers” page, with the date it was answered and any thank-you note you write.',
+      },
+    ],
+  },
+  gratitude: {
+    id: 'gratitude',
+    title: 'Gratitude Journal',
+    route: ROUTES.gratitude,
+    purpose: both(
+      "A simple space to write one line of thanks to God each day, so over time you can remember His blessings even in hard days.",
+    ),
+    steps: [
+      {
+        targetKey: 'gratitude-input',
+        title: "Today's line",
+        body: "Write one thing you're thankful to God for today, even a small detail of your day.",
+      },
+      {
+        targetKey: 'gratitude-timeline',
+        title: 'Your gratitude journey',
+        body: "All your lines gather here by date, so you can read them again and see God's faithfulness to you.",
+      },
+      {
+        targetKey: 'gratitude-reminder',
+        title: 'A gentle daily reminder',
+        body: 'You can set an evening time to remind you to write your line of thanks before you sleep.',
+      },
+    ],
+    emptyState: {
+      heading: 'No lines of thanks yet',
+      body: both(
+        "Write one line each day about something you're thankful to God for, and over time you'll see your whole journey here.",
+      ),
+      cta: "Write today's thanks",
+    },
+    faqs: [
+      {
+        id: 'gratitude-multiple',
+        chipLabel: 'More than one line',
+        question: 'Can I write more than one line of thanks on the same day?',
+        answer: 'Of course! Write as many lines as you like on any day, and each one is saved with its date.',
+      },
+      {
+        id: 'gratitude-edit',
+        chipLabel: 'Edit & delete',
+        question: 'Can I edit or delete a line after writing it?',
+        answer: 'Yes. Tap any line in the list to edit its words or delete it at any time.',
+      },
+      {
+        id: 'gratitude-backup',
+        chipLabel: 'Backup',
+        question: 'Are my lines of thanks kept if I change phones?',
+        answer:
+          'If you turn on Google Drive sync or export a .zip file from Settings, all your lines of thanks move with you safely.',
+      },
+    ],
+  },
+};
+
+export const TOOL_HELP_CONTENT: Record<ToolId, ToolHelpContent> = pick({
+  ar: AR_HELP_CONTENT,
+  en: EN_HELP_CONTENT,
+});

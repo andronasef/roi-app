@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   isToolId,
@@ -99,5 +99,33 @@ describe('TOOL_HELP_CONTENT', () => {
     expect(resolveToolId('memorize')).toBe('memorize');
     expect(resolveToolId('invalid-slug')).toBe('leyaana');
     expect(resolveToolId(undefined)).toBe('leyaana');
+  });
+});
+
+describe('TOOL_HELP_CONTENT in English', () => {
+  it('has the same shape as the Arabic content (same ids, steps, faqs)', async () => {
+    // Fresh module registry: a fresh language module set to English, then the content.
+    vi.resetModules();
+    try {
+      (await import('../../../lib/i18n/language')).setCurrentLanguage('en');
+      const en = (await import('../help-content')).TOOL_HELP_CONTENT;
+      for (const id of TOOL_IDS) {
+        const ar = TOOL_HELP_CONTENT[id];
+        expect(en[id].title).not.toBe(ar.title);
+        expect(en[id].route).toBe(ar.route);
+        expect(en[id].steps.map((s) => s.targetKey)).toEqual(ar.steps.map((s) => s.targetKey));
+        expect(en[id].faqs.map((f) => f.id)).toEqual(ar.faqs.map((f) => f.id));
+        const texts = [
+          en[id].title,
+          en[id].purpose.male,
+          en[id].emptyState.cta,
+          ...en[id].steps.map((s) => resolveGenderedText(s.body, 'female')),
+          ...en[id].faqs.map((f) => resolveGenderedText(f.answer, 'male')),
+        ];
+        for (const text of texts) expect(text).not.toMatch(/[ء-ي]/);
+      }
+    } finally {
+      vi.resetModules();
+    }
   });
 });

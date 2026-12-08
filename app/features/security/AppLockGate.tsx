@@ -16,6 +16,7 @@ import {
   shouldLockOnForeground,
   verifyBiometricOrPasscode,
 } from './app-lock';
+import { LOCK_STRINGS as S } from './strings';
 
 /**
  * Biometric / device-passcode lock gate wrapping the root navigator.
@@ -43,7 +44,7 @@ export function AppLockGate({
     if (isAuthenticatingRef.current) return;
     isAuthenticatingRef.current = true;
     try {
-      const result = await verifyBiometricOrPasscode('افتح قفل روعي');
+      const result = await verifyBiometricOrPasscode(S.unlockPrompt);
       if (result.ok) {
         setLocked(false);
       } else if (result.reason === 'not_enrolled') {
@@ -124,7 +125,7 @@ export function AppLockGate({
                 maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                 className="text-center text-3xl font-bold text-foreground"
               >
-                روعي مقفول
+                {S.lockedTitle}
               </Text>
               <Text className="text-center text-base text-muted-foreground">
                 {uiCopy('appLockBody', profile.gender)}
@@ -133,11 +134,11 @@ export function AppLockGate({
             <Pressable
               onPress={() => void unlock()}
               accessibilityRole="button"
-              accessibilityLabel="افتح التطبيق"
+              accessibilityLabel={S.openApp}
               className="min-h-[44px] min-w-[200px] items-center justify-center rounded-xl bg-primary px-6 py-4 active:opacity-80"
             >
               <Text className="text-base font-bold text-primary-foreground">
-                افتح التطبيق
+                {S.openApp}
               </Text>
             </Pressable>
           </View>

@@ -17,6 +17,7 @@ import {
   setLockTimeoutSec,
   verifyBiometricOrPasscode,
 } from './app-lock';
+import { LOCK_STRINGS as S } from './strings';
 
 /** Settings sub-page for opt-in biometric / passcode app lock and lock timing. */
 export function SecuritySettings() {
@@ -38,7 +39,7 @@ export function SecuritySettings() {
 
     togglingRef.current = true;
     try {
-      const result = await verifyBiometricOrPasscode('افتح قفل روعي');
+      const result = await verifyBiometricOrPasscode(S.unlockPrompt);
       if (result.ok) {
         setLockEnabled(true);
         setNotEnrolledError(false);
@@ -59,18 +60,18 @@ export function SecuritySettings() {
   }, []);
 
   return (
-    <SettingsPage title="قفل التطبيق بالبصمة">
+    <SettingsPage title={S.settingsTitle}>
       <View className="gap-2">
         <SettingsGroup>
           <SettingsRow
             icon={Lock}
-            label="تفعيل قفل التطبيق"
+            label={S.enableLock}
             onPress={() => void handleToggle(!settings.enabled)}
             trailing={
               <ThemedSwitch
                 value={settings.enabled}
                 onValueChange={(next) => void handleToggle(next)}
-                accessibilityLabel="تفعيل قفل التطبيق"
+                accessibilityLabel={S.enableLock}
               />
             }
           />
@@ -88,7 +89,7 @@ export function SecuritySettings() {
           maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
           className="px-1 text-start text-sm font-bold text-muted-foreground"
         >
-          وقت القفل بعد الخروج
+          {S.timeoutHeading}
         </Text>
         <View className="flex-row flex-wrap gap-2">
           {LOCK_TIMEOUT_OPTIONS.map((option) => {

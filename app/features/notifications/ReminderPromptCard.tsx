@@ -11,7 +11,13 @@ import {
   type ReminderToolKey,
 } from '../../services/storage';
 import { useProfile } from '../profile/context';
+import { pick } from '../../lib/i18n/language';
 import { uiCopy } from '../profile/ui-copy';
+
+const S = pick({
+  ar: { enable: 'فعّل التذكير', notNow: 'مش دلوقتي' },
+  en: { enable: 'Turn on reminder', notNow: 'Not now' },
+});
 
 export interface ReminderPromptCardProps {
   tool: ReminderToolKey;
@@ -83,25 +89,25 @@ export function ReminderPromptCard({
       <View className="flex-row items-center gap-2">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="فعّل التذكير"
+          accessibilityLabel={S.enable}
           disabled={busy}
           onPress={() => void handleEnable()}
           className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-4 py-2 active:opacity-80 disabled:opacity-50"
         >
           <Text className="text-sm font-bold text-primary-foreground">
-            فعّل التذكير
+            {S.enable}
           </Text>
         </Pressable>
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="مش دلوقتي"
+          accessibilityLabel={S.notNow}
           disabled={busy}
           onPress={handleDismiss}
           className="min-h-[44px] items-center justify-center rounded-xl px-4 py-2 active:opacity-70"
         >
           <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-muted-foreground">
-            مش دلوقتي
+            {S.notNow}
           </Text>
         </Pressable>
       </View>

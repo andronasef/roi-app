@@ -1,6 +1,7 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 
 import { storage, STORAGE_KEYS } from '../../services/storage';
+import { LOCK_STRINGS as S } from './strings';
 
 export type LockTimeoutSec = 0 | 60 | 300;
 
@@ -8,9 +9,9 @@ export const LOCK_TIMEOUT_OPTIONS: ReadonlyArray<{
   value: LockTimeoutSec;
   label: string;
 }> = [
-  { value: 0, label: 'فوراً' },
-  { value: 60, label: 'بعد دقيقة' },
-  { value: 300, label: 'بعد ٥ دقائق' },
+  { value: 0, label: S.timeoutNow },
+  { value: 60, label: S.timeoutOneMinute },
+  { value: 300, label: S.timeoutFiveMinutes },
 ];
 
 export interface LockSettings {
@@ -70,8 +71,8 @@ export async function verifyBiometricOrPasscode(
     }
     const result = await LocalAuthentication.authenticateAsync({
       promptMessage,
-      fallbackLabel: 'استخدام رمز الموبايل',
-      cancelLabel: 'إلغاء',
+      fallbackLabel: S.fallbackLabel,
+      cancelLabel: S.cancelLabel,
       disableDeviceFallback: false,
     });
     if (result.success) {
