@@ -114,8 +114,11 @@ export function IntercessionWidget({
           }}
         >
           {visiblePrayers.map((item, idx) => (
+            // Each row opens its own prayer; the rest of the widget opens the list.
             <FlexWidget
               key={item.id}
+              clickAction="OPEN_URI"
+              clickActionData={{ uri: item.url }}
               style={{
                 width: 'match_parent',
                 flexDirection: 'row',

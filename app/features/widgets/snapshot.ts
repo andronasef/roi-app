@@ -18,6 +18,11 @@ import { dailyPrayerPicks } from '../intercession/models';
 import { pickDailyBlessing, pickDailyNameOfGod } from '../leyaana/catalog';
 import { stripMarkdownForCopy } from '../leyaana/copy';
 import { listDueMemVerses, listMemVerses } from '../memorize/repository';
+import {
+  intercessionPrayerLink,
+  leyaanaItemLink,
+  memorizeVerseLink,
+} from './links';
 import { readUserProfile, type UserProfile } from '../profile/repository';
 
 export type LeyaanaPeriodKey =
@@ -32,6 +37,8 @@ export interface LeyaanaPeriodVerse {
   label: string;
   text: string;
   ref: string;
+  /** Deep link that opens this exact item in the app (see links.ts). */
+  url: string;
 }
 
 export interface LeyaanaWidgetSnapshot {
@@ -48,6 +55,8 @@ export interface MemorizeWidgetVerse {
   ref: string;
   text: string;
   isDue: boolean;
+  /** Deep link that opens this exact verse in the app (see links.ts). */
+  url: string;
 }
 
 export interface MemorizeWidgetSnapshot {
@@ -62,6 +71,8 @@ export interface IntercessionWidgetPrayer {
   id: string;
   personName: string;
   body: string;
+  /** Deep link that opens this exact prayer in the app (see links.ts). */
+  url: string;
 }
 
 export interface IntercessionWidgetSnapshot {
@@ -145,6 +156,7 @@ function readLeyaanaPeriodVerse(
     label: PERIOD_LABELS[period],
     text: personalize({ text: row.text, textFemale: row.textFemale }, profile),
     ref: row.ref,
+    url: leyaanaItemLink(period),
   };
 }
 
@@ -169,6 +181,7 @@ function articleVerse(
     label: PERIOD_LABELS[period],
     text: body,
     ref: [item.title.trim(), item.verseRef?.trim()].filter(Boolean).join(' — '),
+    url: leyaanaItemLink(period),
   };
 }
 
@@ -214,6 +227,7 @@ export async function buildMemorizeWidgetSnapshot(
       profile,
     ),
     isDue: dueIds.has(item.id),
+    url: memorizeVerseLink(item.id),
   }));
 
   const dueCount = dueItems.length;
@@ -264,6 +278,7 @@ export function buildIntercessionWidgetSnapshot(
     id: prayer.id,
     personName: prayer.personName?.trim() ?? '',
     body: prayer.body,
+    url: intercessionPrayerLink(prayer.id),
   }));
 
   const remainingCount = unprayed.length;

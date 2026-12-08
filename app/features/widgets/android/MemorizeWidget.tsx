@@ -44,6 +44,8 @@ export function MemorizeWidget({
     null;
 
   const shouldShowHint = showTapHint && verse !== null && snapshot.verses.length > 1;
+  // The ↗ header opens the verse on screen right now, not the whole list.
+  const openUri = verse?.url ?? MEMORIZE_URI;
 
   return (
     <FlexWidget
@@ -60,7 +62,7 @@ export function MemorizeWidget({
     >
       <FlexWidget
         clickAction="OPEN_URI"
-        clickActionData={{ uri: MEMORIZE_URI }}
+        clickActionData={{ uri: openUri }}
         style={{
           width: 'match_parent',
           flexDirection: 'row',

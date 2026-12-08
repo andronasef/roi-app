@@ -4,6 +4,13 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 
 ## [Unreleased]
 
+### Fixed
+- **Widgets open the exact item they show**, not the tool's main screen:
+  - حفظ الآيات: the verse on the widget opens its practice screen.
+  - ليا أنا: the verse, name or blessing on the widget opens its tab; the weekly or monthly verse scrolls to its card.
+  - تشفع: each prayer row opens that prayer (Android, and medium/large widgets on iOS; the small iOS widget opens the list).
+  - On large iOS widgets, the extra cards open their own items too.
+
 ### Removed
 - iOS local-network usage description left over from the dev launcher.
 

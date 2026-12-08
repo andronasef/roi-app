@@ -55,6 +55,8 @@ export function LeyaanaWidget({
     (p) => snapshot[p] !== null,
   ).length;
   const shouldShowHint = showTapHint && activeVerse !== null && availablePeriods > 1;
+  // The ↗ header opens the item on screen right now (verse, name or blessing).
+  const openUri = activeVerse?.url ?? LEYAANA_URI;
   const hintText = m.compact
     ? 'دوس على الآية للتبديل'
     : 'دوس للتبديل بين الآية واسم الله والبركة';
@@ -74,7 +76,7 @@ export function LeyaanaWidget({
     >
       <FlexWidget
         clickAction="OPEN_URI"
-        clickActionData={{ uri: LEYAANA_URI }}
+        clickActionData={{ uri: openUri }}
         style={{
           width: 'match_parent',
           flexDirection: 'row',

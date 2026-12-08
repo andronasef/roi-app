@@ -228,6 +228,9 @@ function loadLeyaanaSnapshot(): LeyaanaSnapshot {
   };
 }
 
+/** Verse cards a widget tap can scroll to (the daily card is already at the top). */
+type FocusPeriod = 'weekly' | 'monthly';
+
 interface PeriodVerseCardProps {
   badgeLabel: string;
   assignment: VerseAssignmentRow;
@@ -414,10 +417,44 @@ export function LeyaanaScreen() {
   const accentHex = colors.accent;
 
   // Deep link / Home tile can open a tab; the param is untrusted, so allow-list it.
-  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  // `focus` (weekly | monthly) comes from a widget tap: scroll the verses tab to
+  // that card so the widget opens the exact verse it showed.
+  const { tab: tabParam, focus: focusParam } = useLocalSearchParams<{
+    tab?: string;
+    focus?: string;
+  }>();
   const [activeTab, setActiveTab] = useState<LeyaanaTab>(
     () => TABS.find((t) => t.id === tabParam)?.id ?? 'verses',
   );
+  const versesScrollRef = useRef<ScrollView>(null);
+  const periodCardY = useRef<Partial<Record<FocusPeriod, number>>>({});
+  const pendingFocus = useRef<FocusPeriod | null>(null);
+  const scrollToPeriodCard = useCallback((period: FocusPeriod) => {
+    const y = periodCardY.current[period];
+    if (y === undefined) {
+      // Card not laid out yet: its onLayout scrolls once it is.
+      pendingFocus.current = period;
+      return;
+    }
+    pendingFocus.current = null;
+    versesScrollRef.current?.scrollTo({ y, animated: true });
+  }, []);
+  const onPeriodCardLayout = useCallback(
+    (period: FocusPeriod, y: number) => {
+      periodCardY.current[period] = y;
+      if (pendingFocus.current === period) scrollToPeriodCard(period);
+    },
+    [scrollToPeriodCard],
+  );
+  // Re-run when the params change too: a widget tap while ليا أنا is already
+  // open can update this screen's params instead of pushing a new one.
+  useEffect(() => {
+    const tab = TABS.find((t) => t.id === tabParam)?.id;
+    if (tab) setActiveTab(tab);
+    if (focusParam === 'weekly' || focusParam === 'monthly') {
+      scrollToPeriodCard(focusParam);
+    }
+  }, [tabParam, focusParam, scrollToPeriodCard]);
   const [favFilter, setFavFilter] = useState<ContentKind | 'all'>('all');
   const [refreshTick, setRefreshTick] = useState(0);
   const [copyDialogVerse, setCopyDialogVerse] =
@@ -616,6 +653,7 @@ export function LeyaanaScreen() {
         tabs={TABS}
         activeIndex={TABS.findIndex((t) => t.id === activeTab)}
         onChange={(i) => setActiveTab(TABS[i].id)}
+        pageScrollRefs={[versesScrollRef]}
         pages={[
           <View key="verses" className="gap-4">
             <ReminderPromptCard
@@ -665,69 +703,81 @@ export function LeyaanaScreen() {
             ) : null}
 
             {snapshot.weeklyVerse ? (
-              <PeriodVerseCard
-                badgeLabel={ar.weeklyVerseBadge}
-                assignment={snapshot.weeklyVerse}
-                renderedText={personalize(
-                  {
-                    text: snapshot.weeklyVerse.text,
-                    textFemale: snapshot.weeklyVerse.textFemale,
-                  },
-                  profile,
-                )}
-                longPressHint={longPressHint}
-                isStarred={snapshot.favoriteIds.has(
-                  favoriteId('public', 'verse', snapshot.weeklyVerse.verseId),
-                )}
-                accentHex={accentHex}
-                onToggleFavorite={() =>
-                  handleToggleFavorite(
-                    'public',
-                    'verse',
-                    snapshot.weeklyVerse!.verseId,
-                  )
+              <View
+                onLayout={(e) =>
+                  onPeriodCardLayout('weekly', e.nativeEvent.layout.y)
                 }
-                onCopy={() =>
-                  handleCopyVerse({
-                    ref: snapshot.weeklyVerse!.ref,
-                    text: snapshot.weeklyVerse!.text,
-                    textFemale: snapshot.weeklyVerse!.textFemale,
-                  })
-                }
-              />
+              >
+                <PeriodVerseCard
+                  badgeLabel={ar.weeklyVerseBadge}
+                  assignment={snapshot.weeklyVerse}
+                  renderedText={personalize(
+                    {
+                      text: snapshot.weeklyVerse.text,
+                      textFemale: snapshot.weeklyVerse.textFemale,
+                    },
+                    profile,
+                  )}
+                  longPressHint={longPressHint}
+                  isStarred={snapshot.favoriteIds.has(
+                    favoriteId('public', 'verse', snapshot.weeklyVerse.verseId),
+                  )}
+                  accentHex={accentHex}
+                  onToggleFavorite={() =>
+                    handleToggleFavorite(
+                      'public',
+                      'verse',
+                      snapshot.weeklyVerse!.verseId,
+                    )
+                  }
+                  onCopy={() =>
+                    handleCopyVerse({
+                      ref: snapshot.weeklyVerse!.ref,
+                      text: snapshot.weeklyVerse!.text,
+                      textFemale: snapshot.weeklyVerse!.textFemale,
+                    })
+                  }
+                />
+              </View>
             ) : null}
 
             {snapshot.monthlyVerse ? (
-              <PeriodVerseCard
-                badgeLabel={ar.monthlyVerseBadge}
-                assignment={snapshot.monthlyVerse}
-                renderedText={personalize(
-                  {
-                    text: snapshot.monthlyVerse.text,
-                    textFemale: snapshot.monthlyVerse.textFemale,
-                  },
-                  profile,
-                )}
-                longPressHint={longPressHint}
-                isStarred={snapshot.favoriteIds.has(
-                  favoriteId('public', 'verse', snapshot.monthlyVerse.verseId),
-                )}
-                accentHex={accentHex}
-                onToggleFavorite={() =>
-                  handleToggleFavorite(
-                    'public',
-                    'verse',
-                    snapshot.monthlyVerse!.verseId,
-                  )
+              <View
+                onLayout={(e) =>
+                  onPeriodCardLayout('monthly', e.nativeEvent.layout.y)
                 }
-                onCopy={() =>
-                  handleCopyVerse({
-                    ref: snapshot.monthlyVerse!.ref,
-                    text: snapshot.monthlyVerse!.text,
-                    textFemale: snapshot.monthlyVerse!.textFemale,
-                  })
-                }
-              />
+              >
+                <PeriodVerseCard
+                  badgeLabel={ar.monthlyVerseBadge}
+                  assignment={snapshot.monthlyVerse}
+                  renderedText={personalize(
+                    {
+                      text: snapshot.monthlyVerse.text,
+                      textFemale: snapshot.monthlyVerse.textFemale,
+                    },
+                    profile,
+                  )}
+                  longPressHint={longPressHint}
+                  isStarred={snapshot.favoriteIds.has(
+                    favoriteId('public', 'verse', snapshot.monthlyVerse.verseId),
+                  )}
+                  accentHex={accentHex}
+                  onToggleFavorite={() =>
+                    handleToggleFavorite(
+                      'public',
+                      'verse',
+                      snapshot.monthlyVerse!.verseId,
+                    )
+                  }
+                  onCopy={() =>
+                    handleCopyVerse({
+                      ref: snapshot.monthlyVerse!.ref,
+                      text: snapshot.monthlyVerse!.text,
+                      textFemale: snapshot.monthlyVerse!.textFemale,
+                    })
+                  }
+                />
+              </View>
             ) : null}
 
             <Link href={ROUTES.leyaanaHistory} asChild>
