@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { pick } from '../../lib/i18n/language';
 import {
   getGratitudeNotificationId,
   getNotificationId,
@@ -12,14 +13,32 @@ import type { GratitudeReminderSettings } from '../gratitude/models';
 
 export const GRATITUDE_CHANNEL_ID = 'daily-reminders';
 
-/** Static generic copy only: never embeds gratitude, verse, or prayer/person text (D-07, SET-04, T-06-03). */
-export const REMINDER_COPY = {
-  title: 'روعي',
-  gratitudeBody: 'لحظة هدوء قبل ما تنام — تحب تكتب سطر شكر النهاردة؟',
-  memorizeBody: 'وقت هادي لمراجعة آياتك في روعي',
-  intercessionBody: 'لحظة صلاة هادية — افتكر اللي بتصلي عشانهم',
-  leyaanaBody: 'آيتك الجديدة في ليا أنا مستنياك',
-} as const;
+/**
+ * Static generic copy only: never embeds gratitude, verse, or prayer/person text (D-07, SET-04, T-06-03).
+ * In the app language at scheduling time; after a language change
+ * `refreshRemindersForLanguage` (language-refresh.ts) reschedules them.
+ */
+export const REMINDER_COPY = pick({
+  ar: {
+    title: 'روعي',
+    gratitudeBody: 'لحظة هدوء قبل ما تنام — تحب تكتب سطر شكر النهاردة؟',
+    memorizeBody: 'وقت هادي لمراجعة آياتك في روعي',
+    intercessionBody: 'لحظة صلاة هادية — افتكر اللي بتصلي عشانهم',
+    leyaanaBody: 'آيتك الجديدة في ليا أنا مستنياك',
+    readingPlanBody: 'وقت هادي لقراية النهارده من خطتك',
+  },
+  en: {
+    title: "Ro'i",
+    gratitudeBody: 'A quiet moment before you sleep. Would you like to write a line of thanks today?',
+    memorizeBody: "A quiet moment to review your verses in Ro'i",
+    intercessionBody: 'A quiet moment of prayer. Remember the people you pray for',
+    leyaanaBody: 'Your new verse is waiting for you in For Me',
+    readingPlanBody: "A quiet moment for today's reading from your plan",
+  },
+});
+
+/** Android notification channel name (shown in the system notification settings). */
+const REMINDER_CHANNEL_NAME = pick({ ar: 'التذكيرات اليومية', en: 'Daily reminders' });
 
 // Expo SDK 58 shows foreground notifications by default; make it explicit (Pitfall 5).
 Notifications.setNotificationHandler({
@@ -44,7 +63,7 @@ export async function ensureReminderPermissions(): Promise<boolean> {
 async function ensureAndroidReminderChannel(): Promise<void> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(GRATITUDE_CHANNEL_ID, {
-      name: 'التذكيرات اليومية',
+      name: REMINDER_CHANNEL_NAME,
       importance: Notifications.AndroidImportance.DEFAULT,
     });
   }
@@ -136,7 +155,7 @@ export interface DailyToolReminderSettings {
 }
 
 async function syncDailyToolReminder(
-  key: 'memorize' | 'intercession',
+  key: 'memorize' | 'intercession' | 'reading_plan',
   body: string,
   next: DailyToolReminderSettings,
 ): Promise<NotificationSyncResult> {
@@ -182,6 +201,20 @@ export async function syncIntercessionReminderSchedule(
   return syncDailyToolReminder(
     'intercession',
     REMINDER_COPY.intercessionBody,
+    next,
+  );
+}
+
+/**
+ * Sync the daily **خطة القراية** reminder (default 08:00, opt-in). Static text: a
+ * scheduled notification cannot know today's chapters.
+ */
+export async function syncReadingPlanReminderSchedule(
+  next: DailyToolReminderSettings,
+): Promise<NotificationSyncResult> {
+  return syncDailyToolReminder(
+    'reading_plan',
+    REMINDER_COPY.readingPlanBody,
     next,
   );
 }

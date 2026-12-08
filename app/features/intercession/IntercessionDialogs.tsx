@@ -1,6 +1,5 @@
 import {
   cleanText,
-  formatArabicDate,
   hasMeaningfulText,
   localDateKey,
   matches,
@@ -31,16 +30,17 @@ import {
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
+import { formatLocalDate } from '../../lib/i18n/language';
 import { ArabicDatePickerModal } from '../gratitude/ArabicPickers';
 import type { Gender } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
 import {
-  DEFAULT_PERSON_LABEL,
   PRAYER_SORTS,
   type PersonWithStats,
   type PrayerSort,
   type PrayerWithStats,
 } from './models';
+import { INTERCESSION_STRINGS as S } from './strings';
 
 export interface PrayerFormValues {
   body: string;
@@ -133,7 +133,7 @@ export function PrayerFormDialog({
   const handleConfirm = () => {
     const trimmedBody = cleanText(body);
     if (!trimmedBody) {
-      setError('اكتب نص الصلاة الأول عشان نقدر نحفظها');
+      setError(S.emptyPrayerError);
       return;
     }
     onSave({
@@ -151,14 +151,14 @@ export function PrayerFormDialog({
         <DialogContent>
           <DialogHeader>
             <DialogTitle maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
-              {editingPrayer ? 'تعديل الصلاة' : 'أضف صلاة'}
+              {editingPrayer ? S.editPrayerTitle : S.addPrayer}
             </DialogTitle>
           </DialogHeader>
 
           <View className="gap-4">
             <View className="gap-2">
               <Text className="text-start text-sm font-bold text-foreground">
-                نص الصلاة
+                {S.prayerTextLabel}
               </Text>
               <TextInput
                 value={body}
@@ -168,10 +168,10 @@ export function PrayerFormDialog({
                     setError(null);
                   }
                 }}
-                placeholder="اكتب الصلاة هنا..."
+                placeholder={S.prayerPlaceholder}
                 multiline
                 textAlignVertical="top"
-                accessibilityLabel="نص الصلاة"
+                accessibilityLabel={S.prayerTextLabel}
                 className="min-h-[96px] rounded-xl border border-input bg-background p-4 text-start text-base text-foreground"
               />
               {error ? (
@@ -183,7 +183,7 @@ export function PrayerFormDialog({
 
             <View className="gap-2">
               <Text className="text-start text-sm font-bold text-foreground">
-                لمين؟
+                {S.forWhom}
               </Text>
               <Pressable
                 onPress={() => {
@@ -191,7 +191,7 @@ export function PrayerFormDialog({
                   setPersonPickerOpen(true);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="اختر الشخص من القائمة"
+                accessibilityLabel={S.pickPersonA11y}
                 className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-input bg-background px-4 py-2"
               >
                 <View className="flex-1 flex-row items-center gap-2">
@@ -204,7 +204,7 @@ export function PrayerFormDialog({
                     numberOfLines={1}
                     className="flex-1 text-start text-base text-foreground"
                   >
-                    {personName ?? `${DEFAULT_PERSON_LABEL} (بدون شخص)`}
+                    {personName ?? S.generalNoPerson}
                   </Text>
                 </View>
                 <Icon
@@ -217,16 +217,16 @@ export function PrayerFormDialog({
 
             <View className="gap-2">
               <Text className="text-start text-sm font-bold text-foreground">
-                من امتى
+                {S.sinceWhen}
               </Text>
               <Pressable
                 onPress={() => setDatePickerOpen(true)}
                 accessibilityRole="button"
-                accessibilityLabel="اختر تاريخ بداية الصلاة"
+                accessibilityLabel={S.pickDateA11y}
                 className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-input bg-background px-4 py-2"
               >
                 <Text className="text-start text-base text-foreground">
-                  {formatArabicDate(parseDateKey(sinceLocalDate))}
+                  {formatLocalDate(parseDateKey(sinceLocalDate))}
                 </Text>
                 <Icon as={Calendar} size={18} className="text-muted-foreground" />
               </Pressable>
@@ -237,23 +237,23 @@ export function PrayerFormDialog({
             <Pressable
               onPress={() => onOpenChange(false)}
               accessibilityRole="button"
-              accessibilityLabel="إغلاق النافذة"
+              accessibilityLabel={S.closeDialog}
               className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2"
             >
               <Text className="text-sm font-bold text-foreground">
-                إغلاق النافذة
+                {S.closeDialog}
               </Text>
             </Pressable>
             <Pressable
               onPress={handleConfirm}
               disabled={!hasMeaningfulText(body)}
               accessibilityRole="button"
-              accessibilityLabel="احفظ الصلاة"
+              accessibilityLabel={S.savePrayer}
               accessibilityState={{ disabled: !hasMeaningfulText(body) }}
               className={`min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2 ${hasMeaningfulText(body) ? '' : 'opacity-40'}`}
             >
               <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-                احفظ الصلاة
+                {S.savePrayer}
               </Text>
             </Pressable>
           </DialogFooter>
@@ -264,7 +264,7 @@ export function PrayerFormDialog({
         <DialogContent>
           <DialogHeader>
             <DialogTitle maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
-              اختر شخص أو موضوع
+              {S.pickPersonTitle}
             </DialogTitle>
           </DialogHeader>
 
@@ -274,8 +274,8 @@ export function PrayerFormDialog({
               <TextInput
                 value={personSearch}
                 onChangeText={setPersonSearch}
-                placeholder="ابحث في قائمة الأشخاص..."
-                accessibilityLabel="ابحث في قائمة الأشخاص"
+                placeholder={S.searchPeoplePlaceholder}
+                accessibilityLabel={S.searchPeopleLabel}
                 className="min-h-[44px] flex-1 text-start text-base text-foreground"
               />
             </View>
@@ -307,7 +307,7 @@ export function PrayerFormDialog({
                         : 'text-foreground'
                     }`}
                   >
-                    {DEFAULT_PERSON_LABEL} (بدون شخص)
+                    {S.generalNoPerson}
                   </Text>
                   {personName === null ? (
                     <Icon
@@ -362,7 +362,7 @@ export function PrayerFormDialog({
 
               {filteredPeople.length === 0 && !canQuickCreate ? (
                 <Text className="py-4 text-center text-sm text-muted-foreground">
-                  مفيش أشخاص مطابقين للبحث
+                  {S.noPeopleMatch}
                 </Text>
               ) : null}
 
@@ -377,12 +377,12 @@ export function PrayerFormDialog({
                     setPersonPickerOpen(false);
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel={`إضافة ${cleanText(personSearch)}`}
+                  accessibilityLabel={S.addNamedA11y(cleanText(personSearch))}
                   className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-dashed border-accent bg-card px-4 py-3"
                 >
                   <Icon as={Plus} size={18} className="text-accent" />
                   <Text className="text-sm font-bold text-accent">
-                    أضف "{cleanText(personSearch)}" للقائمة
+                    {S.addNamedToList(cleanText(personSearch))}
                   </Text>
                 </Pressable>
               ) : null}
@@ -393,10 +393,10 @@ export function PrayerFormDialog({
             <Pressable
               onPress={() => setPersonPickerOpen(false)}
               accessibilityRole="button"
-              accessibilityLabel="إغلاق"
+              accessibilityLabel={S.close}
               className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2"
             >
-              <Text className="text-sm font-bold text-foreground">إغلاق</Text>
+              <Text className="text-sm font-bold text-foreground">{S.close}</Text>
             </Pressable>
           </DialogFooter>
         </DialogContent>
@@ -407,8 +407,8 @@ export function PrayerFormDialog({
         onOpenChange={setDatePickerOpen}
         initialDate={sinceLocalDate}
         maxLocalDate={todayKey || localDateKey(new Date())}
-        title="من امتى بتصلي عشان الطلبة دي؟"
-        confirmLabel="اختيار التاريخ"
+        title={S.sincePickerTitle}
+        confirmLabel={S.pickDate}
         onConfirm={(picked) => setSinceLocalDate(picked)}
       />
     </>
@@ -428,7 +428,7 @@ export interface PrayNoteDialogProps {
 export function PrayNoteDialog({
   open,
   onOpenChange,
-  title = 'تسجيل صلاة',
+  title = S.logPrayerTitle,
   onConfirm,
 }: PrayNoteDialogProps) {
   const [note, setNote] = useState('');
@@ -457,10 +457,10 @@ export function PrayNoteDialog({
         <TextInput
           value={note}
           onChangeText={setNote}
-          placeholder="ملاحظة (اختياري)..."
+          placeholder={S.notePlaceholder}
           multiline
           textAlignVertical="top"
-          accessibilityLabel="ملاحظة الصلاة"
+          accessibilityLabel={S.prayerNoteLabel}
           className="min-h-[88px] rounded-xl border border-input bg-background p-4 text-start text-base text-foreground"
         />
 
@@ -468,21 +468,21 @@ export function PrayNoteDialog({
           <Pressable
             onPress={() => onOpenChange(false)}
             accessibilityRole="button"
-            accessibilityLabel="إغلاق النافذة"
+            accessibilityLabel={S.closeDialog}
             className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2"
           >
             <Text className="text-sm font-bold text-foreground">
-              إغلاق النافذة
+              {S.closeDialog}
             </Text>
           </Pressable>
           <Pressable
             onPress={handleConfirm}
             accessibilityRole="button"
-            accessibilityLabel="سجّل الصلاة"
+            accessibilityLabel={S.logPrayer}
             className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2"
           >
             <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-              سجّل الصلاة
+              {S.logPrayer}
             </Text>
           </Pressable>
         </DialogFooter>
@@ -512,7 +512,7 @@ export function PrayerSortDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
-            ترتيب الصلوات
+            {S.sortPrayers}
           </DialogTitle>
         </DialogHeader>
 
@@ -591,17 +591,17 @@ export function MarkAnsweredDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
-            اتستجابت الصلاة
+            {S.answeredTitle}
           </DialogTitle>
         </DialogHeader>
 
         <TextInput
           value={outcome}
           onChangeText={setOutcome}
-          placeholder="النتيجة (اختياري)..."
+          placeholder={S.outcomePlaceholder}
           multiline
           textAlignVertical="top"
-          accessibilityLabel="نتيجة استجابة الصلاة"
+          accessibilityLabel={S.outcomeLabel}
           className="min-h-[88px] rounded-xl border border-input bg-background p-4 text-start text-base text-foreground"
         />
 
@@ -609,21 +609,21 @@ export function MarkAnsweredDialog({
           <Pressable
             onPress={() => onOpenChange(false)}
             accessibilityRole="button"
-            accessibilityLabel="إغلاق النافذة"
+            accessibilityLabel={S.closeDialog}
             className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2"
           >
             <Text className="text-sm font-bold text-foreground">
-              إغلاق النافذة
+              {S.closeDialog}
             </Text>
           </Pressable>
           <Pressable
             onPress={handleConfirm}
             accessibilityRole="button"
-            accessibilityLabel="حفظ في المكتمل"
+            accessibilityLabel={S.saveToCompleted}
             className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2"
           >
             <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-              حفظ في المكتمل
+              {S.saveToCompleted}
             </Text>
           </Pressable>
         </DialogFooter>
@@ -665,7 +665,7 @@ export function PrayerMenuDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
-            خيارات الصلاة
+            {S.prayerOptions}
           </DialogTitle>
         </DialogHeader>
 
@@ -676,12 +676,12 @@ export function PrayerMenuDialog({
               onTogglePin(prayer);
             }}
             accessibilityRole="button"
-            accessibilityLabel={isPinned ? 'إلغاء التثبيت' : 'تثبيت'}
+            accessibilityLabel={isPinned ? S.unpin : S.pin}
             className="min-h-[44px] flex-row items-center gap-3 rounded-xl border border-border bg-background px-4 py-3"
           >
             <Icon as={Pin} size={18} className="text-accent" />
             <Text className="text-start text-base font-bold text-foreground">
-              {isPinned ? 'إلغاء التثبيت' : 'تثبيت'}
+              {isPinned ? S.unpin : S.pin}
             </Text>
           </Pressable>
 
@@ -691,12 +691,12 @@ export function PrayerMenuDialog({
               onEdit(prayer);
             }}
             accessibilityRole="button"
-            accessibilityLabel="تعديل"
+            accessibilityLabel={S.edit}
             className="min-h-[44px] flex-row items-center gap-3 rounded-xl border border-border bg-background px-4 py-3"
           >
             <Icon as={Edit3} size={18} className="text-foreground" />
             <Text className="text-start text-base font-bold text-foreground">
-              تعديل
+              {S.edit}
             </Text>
           </Pressable>
 
@@ -706,12 +706,12 @@ export function PrayerMenuDialog({
               onMarkAnswered(prayer);
             }}
             accessibilityRole="button"
-            accessibilityLabel="اتستجابت"
+            accessibilityLabel={S.answered}
             className="min-h-[44px] flex-row items-center gap-3 rounded-xl border border-border bg-background px-4 py-3"
           >
             <Icon as={Check} size={18} className="text-accent" />
             <Text className="text-start text-base font-bold text-foreground">
-              اتستجابت
+              {S.answered}
             </Text>
           </Pressable>
 
@@ -721,12 +721,12 @@ export function PrayerMenuDialog({
               onDelete(prayer);
             }}
             accessibilityRole="button"
-            accessibilityLabel="حذف"
+            accessibilityLabel={S.delete}
             className="min-h-[44px] flex-row items-center gap-3 rounded-xl border border-border bg-background px-4 py-3"
           >
             <Icon as={Trash2} size={18} className="text-destructive" />
             <Text className="text-start text-base font-bold text-destructive">
-              حذف
+              {S.delete}
             </Text>
           </Pressable>
         </View>
@@ -756,7 +756,7 @@ export function DeletePrayerDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
-            حذف الصلاة
+            {S.deletePrayerTitle}
           </DialogTitle>
           <DialogDescription>
             {uiCopy('deletePrayerBody', gender)}
@@ -767,11 +767,11 @@ export function DeletePrayerDialog({
           <Pressable
             onPress={() => onOpenChange(false)}
             accessibilityRole="button"
-            accessibilityLabel="ارجع عن الحذف"
+            accessibilityLabel={S.cancelDelete}
             className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2"
           >
             <Text className="text-sm font-bold text-foreground">
-              ارجع عن الحذف
+              {S.cancelDelete}
             </Text>
           </Pressable>
           <Pressable
@@ -780,11 +780,11 @@ export function DeletePrayerDialog({
               onOpenChange(false);
             }}
             accessibilityRole="button"
-            accessibilityLabel="احذف الصلاة"
+            accessibilityLabel={S.deletePrayerConfirm}
             className="min-h-[44px] items-center justify-center rounded-xl bg-destructive px-6 py-2"
           >
             <Text className="text-sm font-bold text-destructive-foreground">
-              احذف الصلاة
+              {S.deletePrayerConfirm}
             </Text>
           </Pressable>
         </DialogFooter>
@@ -830,7 +830,7 @@ export function PersonFormDialog({
   const handleConfirm = () => {
     const trimmedName = cleanText(name);
     if (!hasMeaningfulText(trimmedName)) {
-      setError('اكتب الاسم الأول');
+      setError(S.nameRequired);
       return;
     }
     const trimmedNote = cleanText(note);
@@ -846,14 +846,14 @@ export function PersonFormDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
-            {editingPerson ? 'تعديل الشخص' : 'إضافة شخص / موضوع'}
+            {editingPerson ? S.editPersonTitle : S.addPersonTitle}
           </DialogTitle>
         </DialogHeader>
 
         <View className="gap-4">
           <View className="gap-2">
             <Text className="text-start text-sm font-bold text-foreground">
-              الاسم
+              {S.nameLabel}
             </Text>
             <TextInput
               value={name}
@@ -863,8 +863,8 @@ export function PersonFormDialog({
                   setError(null);
                 }
               }}
-              placeholder="الاسم..."
-              accessibilityLabel="اسم الشخص"
+              placeholder={S.namePlaceholder}
+              accessibilityLabel={S.personNameA11y}
               className="min-h-[44px] rounded-xl border border-input bg-background px-4 text-start text-base text-foreground"
             />
             {error ? (
@@ -876,15 +876,15 @@ export function PersonFormDialog({
 
           <View className="gap-2">
             <Text className="text-start text-sm font-bold text-foreground">
-              ملاحظة (اختياري)
+              {S.noteOptional}
             </Text>
             <TextInput
               value={note}
               onChangeText={setNote}
-              placeholder="ملاحظة (اختياري)..."
+              placeholder={S.notePlaceholder}
               multiline
               textAlignVertical="top"
-              accessibilityLabel="ملاحظة الشخص"
+              accessibilityLabel={S.personNoteA11y}
               className="min-h-[80px] rounded-xl border border-input bg-background p-4 text-start text-base text-foreground"
             />
           </View>
@@ -894,21 +894,21 @@ export function PersonFormDialog({
           <Pressable
             onPress={() => onOpenChange(false)}
             accessibilityRole="button"
-            accessibilityLabel="إلغاء"
+            accessibilityLabel={S.cancel}
             className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2"
           >
-            <Text className="text-sm font-bold text-foreground">إلغاء</Text>
+            <Text className="text-sm font-bold text-foreground">{S.cancel}</Text>
           </Pressable>
           <Pressable
             onPress={handleConfirm}
             disabled={!hasMeaningfulText(name)}
             accessibilityRole="button"
-            accessibilityLabel={editingPerson ? 'حفظ' : 'إضافة'}
+            accessibilityLabel={editingPerson ? S.save : S.addAction}
             accessibilityState={{ disabled: !hasMeaningfulText(name) }}
             className={`min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2 ${hasMeaningfulText(name) ? '' : 'opacity-40'}`}
           >
             <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-              {editingPerson ? 'حفظ' : 'إضافة'}
+              {editingPerson ? S.save : S.addAction}
             </Text>
           </Pressable>
         </DialogFooter>
@@ -955,12 +955,12 @@ export function PersonMenuDialog({
               onEdit(person);
             }}
             accessibilityRole="button"
-            accessibilityLabel="تعديل"
+            accessibilityLabel={S.edit}
             className="min-h-[44px] flex-row items-center gap-3 rounded-xl border border-border bg-background px-4 py-3"
           >
             <Icon as={Edit3} size={18} className="text-foreground" />
             <Text className="text-start text-base font-bold text-foreground">
-              تعديل
+              {S.edit}
             </Text>
           </Pressable>
 
@@ -970,12 +970,12 @@ export function PersonMenuDialog({
               onDelete(person);
             }}
             accessibilityRole="button"
-            accessibilityLabel="حذف"
+            accessibilityLabel={S.delete}
             className="min-h-[44px] flex-row items-center gap-3 rounded-xl border border-border bg-background px-4 py-3"
           >
             <Icon as={Trash2} size={18} className="text-destructive" />
             <Text className="text-start text-base font-bold text-destructive">
-              حذف
+              {S.delete}
             </Text>
           </Pressable>
         </View>
@@ -1005,10 +1005,10 @@ export function DeletePersonDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
-            حذف الشخص
+            {S.deletePersonTitle}
           </DialogTitle>
           <DialogDescription>
-            متأكد إنك عايز تحذف "{personName}" وكل صلواته؟
+            {S.deletePersonBody(personName)}
           </DialogDescription>
         </DialogHeader>
 
@@ -1016,10 +1016,10 @@ export function DeletePersonDialog({
           <Pressable
             onPress={() => onOpenChange(false)}
             accessibilityRole="button"
-            accessibilityLabel="لأ"
+            accessibilityLabel={S.no}
             className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2"
           >
-            <Text className="text-sm font-bold text-foreground">لأ</Text>
+            <Text className="text-sm font-bold text-foreground">{S.no}</Text>
           </Pressable>
           <Pressable
             onPress={() => {
@@ -1027,11 +1027,11 @@ export function DeletePersonDialog({
               onOpenChange(false);
             }}
             accessibilityRole="button"
-            accessibilityLabel="احذف"
+            accessibilityLabel={S.deleteShort}
             className="min-h-[44px] items-center justify-center rounded-xl bg-destructive px-6 py-2"
           >
             <Text className="text-sm font-bold text-destructive-foreground">
-              احذف
+              {S.deleteShort}
             </Text>
           </Pressable>
         </DialogFooter>

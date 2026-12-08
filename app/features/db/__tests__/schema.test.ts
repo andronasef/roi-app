@@ -38,8 +38,8 @@ function walkSourceFiles(dir: string): string[] {
 }
 
 describe('database schema and soft-delete guards', () => {
-  it('defines all fourteen Phase 1, Phase 2, Phase 4, and intercession tables', () => {
-    expect(tables).toHaveLength(14);
+  it('defines all sixteen tables (Phase 1-4, intercession, reading plan)', () => {
+    expect(tables).toHaveLength(16);
     expect(tables.map(([name]) => name)).toEqual(
       expect.arrayContaining([
         'intercessionPeople',
@@ -50,6 +50,8 @@ describe('database schema and soft-delete guards', () => {
         'verseAssignments',
         'favorites',
         'personalItems',
+        'readingPlans',
+        'readingMarks',
       ]),
     );
     expect(schema.CONTENT_SYNC_META_ID).toBe('content_sync');

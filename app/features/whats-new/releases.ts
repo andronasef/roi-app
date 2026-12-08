@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react';
 
+import { pick } from '../../lib/i18n/language';
+
 import {
   getOnboardingCompleted,
   getWhatsNewSeen,
@@ -10,6 +12,7 @@ import {
   GradualHideMockup,
   HomeToolsMockup,
   PlayModesMockup,
+  ReadingPlanMockup,
   ShareMockup,
   ThemesMockup,
   VersePlayMockup,
@@ -40,55 +43,139 @@ export interface Release {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.1.0',
+    slides: [
+      {
+        id: 'reading-plan',
+        ...pick({
+          ar: {
+            title: 'خطة القراية',
+            body: 'اختار تقرا إيه من الكتاب وفي قد إيه، وكل يوم هتلاقي قرايتك جاهزة. ولو فاتك يوم، اللي فاضل بيستناك بهدوء.',
+            where: 'الرئيسية › زرار القلم (تعديل) › إضافة',
+          },
+          en: {
+            title: 'Reading Plan',
+            body: "Choose what to read in the Bible and over how long, and each day your reading is ready. Miss a day, and what's left waits quietly.",
+            where: 'Home › Pencil button (Edit) › Add',
+          },
+        }),
+        Mockup: ReadingPlanMockup,
+      },
+    ],
+  },
+  {
     version: '1.0.0',
     slides: [
       {
         id: 'home-tools',
-        title: 'أدوات جديدة للرئيسية',
-        body: 'بركة اليوم، واسم الله اليوم، وهصلي لمين النهارده. وترتيبها بإيدك من زرار التعديل في الرئيسية.',
-        where: 'الرئيسية › زرار القلم (تعديل) › إضافة',
+        ...pick({
+          ar: {
+            title: 'أدوات جديدة للرئيسية',
+            body: 'بركة اليوم، واسم الله اليوم، وهصلي لمين النهارده. وترتيبها بإيدك من زرار التعديل في الرئيسية.',
+            where: 'الرئيسية › زرار القلم (تعديل) › إضافة',
+          },
+          en: {
+            title: 'New tools for your Home',
+            body: 'Blessing of the Day, Name of God of the Day, and Who to pray for today. Arrange them yourself with the edit button on Home.',
+            where: 'Home › Pencil button (Edit) › Add',
+          },
+        }),
         Mockup: HomeToolsMockup,
       },
       {
         id: 'verse-play',
-        title: 'تشغيل تسجيلك من كارت الآية',
-        body: 'في حفظ الآيات، زرار تشغيل على كارت الآية بيشغّل آخر تسجيل ليها، وبيظهر بس لما يكون للآية تسجيل.',
-        where: 'حفظ الآيات › زرار التشغيل على كارت الآية',
+        ...pick({
+          ar: {
+            title: 'تشغيل تسجيلك من كارت الآية',
+            body: 'في حفظ الآيات، زرار تشغيل على كارت الآية بيشغّل آخر تسجيل ليها، وبيظهر بس لما يكون للآية تسجيل.',
+            where: 'حفظ الآيات › زرار التشغيل على كارت الآية',
+          },
+          en: {
+            title: 'Play your recording from the verse card',
+            body: 'In Memorize, a play button on the verse card plays its latest recording. It only shows when the verse has a recording.',
+            where: 'Memorize › Play button on the verse card',
+          },
+        }),
         Mockup: VersePlayMockup,
       },
       {
         id: 'play-modes',
-        title: 'أوضاع تشغيل الآيات',
-        body: 'تشغيل عادي، أو تكرار الآية، أو تكرار الكل، واسم الوضع مكتوب تحت الزرار. والتشغيل بيكمل والشاشة مقفولة.',
-        where: 'حفظ الآيات › السماعات (قائمة التسجيلات) › زرار الوضع',
+        ...pick({
+          ar: {
+            title: 'أوضاع تشغيل الآيات',
+            body: 'تشغيل عادي، أو تكرار الآية، أو تكرار الكل، واسم الوضع مكتوب تحت الزرار. والتشغيل بيكمل والشاشة مقفولة.',
+            where: 'حفظ الآيات › السماعات (قائمة التسجيلات) › زرار الوضع',
+          },
+          en: {
+            title: 'Verse playback modes',
+            body: 'Play once, repeat the verse, or repeat all, with the mode\'s name written under the button. Playback keeps going with the screen locked.',
+            where: 'Memorize › Headphones (recordings list) › Mode button',
+          },
+        }),
         Mockup: PlayModesMockup,
       },
       {
         id: 'gradual-hide',
-        title: 'إخفاء تدريجي أوضح',
-        body: 'الآية بتفضل مستخبية لحد اختيار نسبة الإخفاء، وبعدين بتظهر بيها.',
-        where: 'حفظ الآيات › تدرّب على الآية › إخفاء تدريجي',
+        ...pick({
+          ar: {
+            title: 'إخفاء تدريجي أوضح',
+            body: 'الآية بتفضل مستخبية لحد اختيار نسبة الإخفاء، وبعدين بتظهر بيها.',
+            where: 'حفظ الآيات › تدرّب على الآية › إخفاء تدريجي',
+          },
+          en: {
+            title: 'Clearer gradual hiding',
+            body: 'The verse stays hidden until you choose how much to hide, then it appears with that much hidden.',
+            where: 'Memorize › Practice the verse › Gradual hide',
+          },
+        }),
         Mockup: GradualHideMockup,
       },
       {
         id: 'daily-five',
-        title: '٥ طلبات كل يوم',
-        body: 'ويدجت تشفع بيعرض الطلبات المثبّتة و٥ طلبات تانية، ثابتين طول اليوم وبيتغيروا كل يوم جديد.',
-        where: 'ويدجت تشفع على شاشة الموبايل، وأداة «هصلي لمين النهارده» في الرئيسية',
+        ...pick({
+          ar: {
+            title: '٥ طلبات كل يوم',
+            body: 'ويدجت تشفع بيعرض الطلبات المثبّتة و٥ طلبات تانية، ثابتين طول اليوم وبيتغيروا كل يوم جديد.',
+            where: 'ويدجت تشفع على شاشة الموبايل، وأداة «هصلي لمين النهارده» في الرئيسية',
+          },
+          en: {
+            title: '5 requests every day',
+            body: 'The Intercession widget shows your pinned requests plus 5 others. They stay the same all day and change each new day.',
+            where: 'The Intercession widget on your phone\'s home screen, and the “Who to pray for today” tool on Home',
+          },
+        }),
         Mockup: DailyFiveMockup,
       },
       {
         id: 'share',
-        title: 'مشاركة أقرب',
-        body: 'من الإعدادات: ستوري واتساب، أو السوشيال ميديا، أو رسالة لأصحابك.',
-        where: 'الإعدادات › شارك التطبيق',
+        ...pick({
+          ar: {
+            title: 'مشاركة أقرب',
+            body: 'من الإعدادات: ستوري واتساب، أو السوشيال ميديا، أو رسالة لأصحابك.',
+            where: 'الإعدادات › شارك التطبيق',
+          },
+          en: {
+            title: 'Easier sharing',
+            body: 'From Settings: a WhatsApp status, social media, or a message to your friends.',
+            where: 'Settings › Share the app',
+          },
+        }),
         Mockup: ShareMockup,
       },
       {
         id: 'themes',
-        title: 'شكل أهدى',
-        body: 'لون التطبيق بيلوّن كل حاجة في الفاتح والغامق، و«حسب الجهاز» بيتبع وضع التليفون.',
-        where: 'الإعدادات › المظهر والقراءة',
+        ...pick({
+          ar: {
+            title: 'شكل أهدى',
+            body: 'لون التطبيق بيلوّن كل حاجة في الفاتح والغامق، و«حسب الجهاز» بيتبع وضع التليفون.',
+            where: 'الإعدادات › المظهر والقراءة',
+          },
+          en: {
+            title: 'A calmer look',
+            body: 'The app color tints everything in light and dark, and “Match device” follows your phone\'s mode.',
+            where: 'Settings › Appearance & reading',
+          },
+        }),
         Mockup: ThemesMockup,
       },
     ],

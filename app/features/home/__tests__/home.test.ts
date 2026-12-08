@@ -166,7 +166,7 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
         { id: "intercession", visible: true, order: 3 },
       ];
       const saved = saveHomeTiles(db, clock, customTiles);
-      expect(saved).toHaveLength(9);
+      expect(saved).toHaveLength(10);
       const toolIds = (tiles: readonly HomeTileConfig[]) =>
         tiles.map((t) => t.id).filter((id) => !id.endsWith("Verse"));
       expect(toolIds(readHomeTiles(db))).toEqual([
@@ -177,16 +177,15 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
         "dailyBlessing",
         "dailyName",
         "prayToday",
+        "readingPlan",
       ]);
 
-      // In Phase 5 (D-13), leyaana, intercession, and gratitude are rendered while memorize stays hidden
+      // memorize stays hidden as saved; tools missing from the saved layout arrive hidden too
+      // (a new build never adds tiles to Home on its own).
       expect(toolIds(getVisibleHomeTools(readHomeTiles(db)))).toEqual([
         "gratitude",
         "leyaana",
         "intercession",
-        "dailyBlessing",
-        "dailyName",
-        "prayToday",
       ]);
 
       // When future tools are implemented, visibility and order sort apply deterministically
@@ -234,6 +233,7 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
         ["dailyBlessing", 6],
         ["dailyName", 7],
         ["prayToday", 8],
+        ["readingPlan", 9],
       ]);
       expect(readHomeTiles(db)).toEqual(reordered);
     } finally {
@@ -282,8 +282,8 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
     expect(homeSource).toContain("useContentVersion");
     expect(homeSource).toContain("getHomeIntroDismissed");
     expect(homeSource).toContain("setHomeIntroDismissed");
-    expect(homeSource).toContain("ar.homeEditAction");
-    expect(homeSource).toContain("ar.homeSaveOrder");
+    expect(homeSource).toContain("L.homeEditAction");
+    expect(homeSource).toContain("L.homeSaveOrder");
     expect(homeSource).toContain("getNewHomeTools");
     expect(homeSource).toContain("setHomeToolsSeen");
     expect(
@@ -294,7 +294,7 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
     ).toContain("LAST_VISIBLE_TOOL_ERROR");
     expect(
       fs.readFileSync(HOME_SCREEN_PATH.replace("HomeScreen", "HomeEditor"), "utf8"),
-    ).toContain("ar.homeNewBadge");
+    ).toContain("L.homeNewBadge");
 
     expect((ar as Record<string, string>).homeEditAction).toBe("تعديل");
     expect((ar as Record<string, string>).homeSaveOrder).toBe("حفظ الترتيب");

@@ -1,4 +1,4 @@
-import { Button, HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Button, HStack, Image, Link, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   background,
   buttonStyle,
@@ -63,8 +63,11 @@ const MemorizeWidgetLayout = (
       spacing={isSmall ? 6 : 8}
       modifiers={[
         containerBackground(bg, 'widget'),
-        widgetURL('roi://memorize?from=widget'),
-        environment('locale', 'ar'),
+        // Tapping the widget opens the verse on screen right now; the fallback is
+        // حفظ الآيات's main screen when there is no verse yet.
+        widgetURL(verse?.url ?? 'roi://memorize?from=widget'),
+        // Snapshots stored before English support have no locale/title: Arabic.
+        environment('locale', props.locale ?? 'ar'),
         frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'topLeading' }),
         padding({ all: isSmall ? 12 : 16 }),
       ]}
@@ -78,7 +81,7 @@ const MemorizeWidgetLayout = (
             fixedSize({ horizontal: true, vertical: true }),
           ]}
         >
-          حفظ الآيات
+          {props.title ?? 'حفظ الآيات'}
         </Text>
         <Spacer />
         {nextIndex !== null ? (
@@ -133,7 +136,13 @@ const MemorizeWidgetLayout = (
           </Text>
         )}
         {!isSmall ? (
-          <Image systemName="arrow.up.left.square" size={14} color={accent} />
+          <Image
+            systemName={
+              props.rtl === false ? 'arrow.up.right.square' : 'arrow.up.left.square'
+            }
+            size={14}
+            color={accent}
+          />
         ) : null}
       </HStack>
 
@@ -194,39 +203,41 @@ const MemorizeWidgetLayout = (
           ]}
         >
           {extraVerses.map((v) => (
-            <VStack
-              key={v.id}
-              alignment="leading"
-              spacing={2}
-              modifiers={[
-                padding({ horizontal: 10, vertical: 7 }),
-                background(cardBg, shapes.roundedRectangle({ cornerRadius: 10 })),
-                frame({ maxWidth: Infinity, alignment: 'leading' }),
-              ]}
-            >
-              <Text
+            // Large widget: each extra card opens its own verse.
+            <Link key={v.id} destination={v.url}>
+              <VStack
+                alignment="leading"
+                spacing={2}
                 modifiers={[
-                  font({ size: 13 }),
-                  foregroundStyle(fg),
-                  lineLimit(2),
-                  multilineTextAlignment('leading'),
+                  padding({ horizontal: 10, vertical: 7 }),
+                  background(cardBg, shapes.roundedRectangle({ cornerRadius: 10 })),
                   frame({ maxWidth: Infinity, alignment: 'leading' }),
                 ]}
               >
-                {v.text}
-              </Text>
-              {v.ref ? (
                 <Text
                   modifiers={[
-                    font({ size: 10 }),
-                    foregroundStyle(mutedFg),
-                    lineLimit(1),
+                    font({ size: 13 }),
+                    foregroundStyle(fg),
+                    lineLimit(2),
+                    multilineTextAlignment('leading'),
+                    frame({ maxWidth: Infinity, alignment: 'leading' }),
                   ]}
                 >
-                  {v.ref}
+                  {v.text}
                 </Text>
-              ) : null}
-            </VStack>
+                {v.ref ? (
+                  <Text
+                    modifiers={[
+                      font({ size: 10 }),
+                      foregroundStyle(mutedFg),
+                      lineLimit(1),
+                    ]}
+                  >
+                    {v.ref}
+                  </Text>
+                ) : null}
+              </VStack>
+            </Link>
           ))}
         </VStack>
       ) : null}

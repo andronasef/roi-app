@@ -2,17 +2,19 @@
 // Flutter's ColorScheme.fromSeed). Values are HSL triples ("h s% l%") that override
 // the CSS vars in global.css via NativeWind `vars()`. The default-seed result is BASE
 // and must equal :root / .dark:root in global.css (guarded by a test).
+import { pick } from '../lib/i18n/language';
+
 type Vars = Record<string, string>;
 
 export type HexColor = `#${string}`;
 
 /** A seed choice. The first entry is the default and keeps its label. */
 export const ACCENTS = [
-  { id: 'default', label: 'كهرماني', seed: '30 72% 61%' },
-  { id: 'blue', label: 'أزرق', seed: '217 70% 45%' },
-  { id: 'green', label: 'أخضر', seed: '152 55% 32%' },
-  { id: 'rose', label: 'وردي', seed: '340 65% 45%' },
-  { id: 'purple', label: 'بنفسجي', seed: '265 50% 48%' },
+  { id: 'default', label: pick({ ar: 'كهرماني', en: 'Amber' }), seed: '30 72% 61%' },
+  { id: 'blue', label: pick({ ar: 'أزرق', en: 'Blue' }), seed: '217 70% 45%' },
+  { id: 'green', label: pick({ ar: 'أخضر', en: 'Green' }), seed: '152 55% 32%' },
+  { id: 'rose', label: pick({ ar: 'وردي', en: 'Rose' }), seed: '340 65% 45%' },
+  { id: 'purple', label: pick({ ar: 'بنفسجي', en: 'Purple' }), seed: '265 50% 48%' },
 ] as const;
 export const CUSTOM_ACCENT = 'custom' as const;
 export type AccentId = (typeof ACCENTS)[number]['id'] | typeof CUSTOM_ACCENT;

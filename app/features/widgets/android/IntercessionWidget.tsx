@@ -2,6 +2,7 @@ import { FlexWidget, TextWidget, type WidgetInfo, type WidgetRepresentation } fr
 
 import { SCHEME } from '../../../constants/app';
 import { FONT_FAMILIES } from '../../../constants/theme';
+import { isRtlUi } from '../../../lib/i18n/language';
 import type { IntercessionWidgetSnapshot } from '../snapshot';
 import {
   computeWidgetMetrics,
@@ -32,14 +33,39 @@ export function IntercessionWidget({
   const m = computeWidgetMetrics(widgetInfo);
 
   const visiblePrayers = snapshot.prayers.slice(0, m.maxVisiblePrayers);
-  const badgeLabel =
-    snapshot.remainingCount > 0 ? `${snapshot.remainingCountArabic} النهاردة` : 'تم ✓';
+  const { badgeLabel } = snapshot;
+
+  const rtl = isRtlUi();
+  const textAlign = rtl ? 'right' : 'left';
+  const titleText = (
+    <TextWidget
+      text={snapshot.title}
+      style={{
+        fontFamily: FONT_FAMILIES.ui.regular,
+        fontSize: m.titleFontSize,
+        fontWeight: 'bold',
+        color: fg,
+        textAlign,
+      }}
+    />
+  );
+  const arrow = !m.compact ? (
+    <TextWidget
+      text="↗"
+      style={{
+        fontFamily: FONT_FAMILIES.ui.regular,
+        fontSize: m.titleFontSize - 1,
+        color: accent,
+        ...(rtl ? { marginRight: 6 } : { marginLeft: 6 }),
+      }}
+    />
+  ) : null;
 
   return (
     <FlexWidget
       clickAction="OPEN_URI"
       clickActionData={{ uri: INTERCESSION_URI }}
-      accessibilityLabel="تشفع"
+      accessibilityLabel={snapshot.title}
       style={{
         height: 'match_parent',
         width: 'match_parent',
@@ -61,23 +87,15 @@ export function IntercessionWidget({
           marginBottom: m.compact ? 4 : 8,
         }}
       >
+        {/* Widgets don't mirror rows: order the children for the language. */}
+        {rtl ? null : titleText}
         <FlexWidget
           style={{
             flexDirection: 'row',
             alignItems: 'center',
           }}
         >
-          {!m.compact ? (
-            <TextWidget
-              text="↗"
-              style={{
-                fontFamily: FONT_FAMILIES.ui.regular,
-                fontSize: m.titleFontSize - 1,
-                color: accent,
-                marginRight: 6,
-              }}
-            />
-          ) : null}
+          {rtl ? arrow : null}
           <TextWidget
             text={badgeLabel}
             style={{
@@ -91,17 +109,9 @@ export function IntercessionWidget({
               paddingVertical: m.compact ? 2 : 3,
             }}
           />
+          {rtl ? null : arrow}
         </FlexWidget>
-        <TextWidget
-          text="تشفع"
-          style={{
-            fontFamily: FONT_FAMILIES.ui.regular,
-            fontSize: m.titleFontSize,
-            fontWeight: 'bold',
-            color: fg,
-            textAlign: 'right',
-          }}
-        />
+        {rtl ? titleText : null}
       </FlexWidget>
 
       {visiblePrayers.length > 0 ? (
@@ -114,13 +124,16 @@ export function IntercessionWidget({
           }}
         >
           {visiblePrayers.map((item, idx) => (
+            // Each row opens its own prayer; the rest of the widget opens the list.
             <FlexWidget
               key={item.id}
+              clickAction="OPEN_URI"
+              clickActionData={{ uri: item.url }}
               style={{
                 width: 'match_parent',
                 flexDirection: 'row',
                 alignItems: 'center',
-                justifyContent: 'flex-end',
+                justifyContent: rtl ? 'flex-end' : 'flex-start',
                 backgroundColor: cardBg,
                 borderRadius: 10,
                 paddingHorizontal: m.compact ? 6 : 8,
@@ -128,10 +141,25 @@ export function IntercessionWidget({
                 marginBottom: idx < visiblePrayers.length - 1 ? m.prayerGap : 0,
               }}
             >
+              {/* Name sits at the start of the row (right in Arabic, left in English). */}
+              {!rtl && item.personName ? (
+                <TextWidget
+                  text={item.personName}
+                  maxLines={1}
+                  truncate="END"
+                  style={{
+                    fontFamily: FONT_FAMILIES.ui.regular,
+                    fontSize: m.prayerMetaFontSize,
+                    fontWeight: 'bold',
+                    color: accent,
+                    ...(rtl ? { marginLeft: 6 } : { marginRight: 6 }),
+                  }}
+                />
+              ) : null}
               <FlexWidget
                 style={{
                   flex: 1,
-                  alignItems: 'flex-end',
+                  alignItems: rtl ? 'flex-end' : 'flex-start',
                 }}
               >
                 <TextWidget
@@ -143,11 +171,11 @@ export function IntercessionWidget({
                     fontFamily: FONT_FAMILIES.ui.regular,
                     fontSize: m.prayerFontSize,
                     color: fg,
-                    textAlign: 'right',
+                    textAlign,
                   }}
                 />
               </FlexWidget>
-              {item.personName ? (
+              {rtl && item.personName ? (
                 <TextWidget
                   text={item.personName}
                   maxLines={1}
@@ -157,7 +185,7 @@ export function IntercessionWidget({
                     fontSize: m.prayerMetaFontSize,
                     fontWeight: 'bold',
                     color: accent,
-                    marginLeft: 6,
+                    ...(rtl ? { marginLeft: 6 } : { marginRight: 6 }),
                   }}
                 />
               ) : null}

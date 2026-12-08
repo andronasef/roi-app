@@ -473,3 +473,18 @@ describe('leyaana catalog, favorites hydration, and copy helpers', () => {
     ).toBe('شكر\n\n1. شكراً\n- *ربنا* يبارك');
   });
 });
+
+describe('English catalog search', () => {
+  it('matches Latin text case- and whitespace-insensitively', () => {
+    const names = [
+      { id: 'n1', title: 'The Good Shepherd', text: 'The **Lord** is my shepherd' },
+      { id: 'n2', title: 'Prince of Peace', text: 'Peace I leave with you' },
+    ];
+    expect(searchNamesOfGod(names, 'good  SHEPHERD').map((n) => n.id)).toEqual(['n1']);
+    expect(searchNamesOfGod(names, 'peace').map((n) => n.id)).toEqual(['n2']);
+    const blessings = [
+      { id: 'b1', title: 'Strength', text: 'Be strong', verseRef: 'Isaiah 41:10' },
+    ];
+    expect(searchBlessings(blessings, 'isaiah').map((b) => b.id)).toEqual(['b1']);
+  });
+});

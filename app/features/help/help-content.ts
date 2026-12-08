@@ -1,4 +1,5 @@
 import { ROUTES } from '../../constants/app';
+import { pick } from '../../lib/i18n/language';
 import type { Gender } from '../profile/repository';
 
 export const TOOL_IDS = [
@@ -6,6 +7,7 @@ export const TOOL_IDS = [
   'memorize',
   'intercession',
   'gratitude',
+  'readingPlan',
 ] as const;
 
 export type ToolId = (typeof TOOL_IDS)[number];
@@ -65,7 +67,7 @@ export function resolveGenderedText(
   return gender === 'female' ? text.female : text.male;
 }
 
-export const TOOL_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
+const AR_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
   leyaana: {
     id: 'leyaana',
     title: 'ليا أنا',
@@ -386,4 +388,385 @@ export const TOOL_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
       },
     ],
   },
+  readingPlan: {
+    id: 'readingPlan',
+    title: 'خطة القراية',
+    route: ROUTES.readingPlan,
+    purpose: {
+      male: 'اختار تقرا إيه من الكتاب وفي قد إيه، وروعي يقسّم الإصحاحات على الأيام بالتساوي ويقولك تقرا إيه كل يوم.',
+      female:
+        'اختاري تقري إيه من الكتاب وفي قد إيه، وروعي يقسّم الإصحاحات على الأيام بالتساوي ويقولك تقري إيه كل يوم.',
+    },
+    steps: [
+      {
+        targetKey: 'reading-new',
+        title: 'محاولة جديدة',
+        body: {
+          male: 'اختار الكتاب كله أو العهد القديم أو الجديد أو أسفار معينة، وحدد عدد الأيام وتاريخ البداية.',
+          female:
+            'اختاري الكتاب كله أو العهد القديم أو الجديد أو أسفار معينة، وحددي عدد الأيام وتاريخ البداية.',
+        },
+      },
+      {
+        targetKey: 'reading-today',
+        title: 'قراية النهارده',
+        body: {
+          male: 'دوس على أي إصحاح لما تخلّصه، أو علّم الكل مرة واحدة. ولو فاتك يوم، هتلاقي اللي فاضل تحت بهدوء.',
+          female:
+            'دوسي على أي إصحاح لما تخلّصيه، أو علّمي الكل مرة واحدة. ولو فاتك يوم، هتلاقي اللي فاضل تحت بهدوء.',
+        },
+      },
+      {
+        targetKey: 'reading-plans',
+        title: 'كل المحاولات',
+        body: {
+          male: 'في «المحاولات» تشوف كل خططك، تعدّلها، توقفها، أو تبدأها من جديد.',
+          female:
+            'في «المحاولات» تشوفي كل خططك، تعدّليها، توقفيها، أو تبدأيها من جديد.',
+        },
+      },
+    ],
+    emptyState: {
+      heading: 'لسه مفيش خطة قراية',
+      body: {
+        male: 'اختار تقرا إيه وفي قد إيه، وروعي هيقولك كل يوم تقرا إيه من غير ما تحسب حاجة.',
+        female:
+          'اختاري تقري إيه وفي قد إيه، وروعي هيقولك كل يوم تقري إيه من غير ما تحسبي حاجة.',
+      },
+      cta: 'ابدأ محاولة جديدة',
+    },
+    faqs: [
+      {
+        id: 'reading-missed',
+        chipLabel: 'لو فاتني يوم',
+        question: 'إيه اللي بيحصل لو فاتني يوم؟',
+        answer: {
+          male: 'ولا حاجة. الإصحاحات اللي فاتت بتفضل في قسم «من الأيام اللي فاتت» لحد ما تقراها في الوقت اللي يناسبك.',
+          female:
+            'ولا حاجة. الإصحاحات اللي فاتت بتفضل في قسم «من الأيام اللي فاتت» لحد ما تقريها في الوقت اللي يناسبك.',
+        },
+      },
+      {
+        id: 'reading-edit',
+        chipLabel: 'تعديل الخطة',
+        question: 'لو غيّرت المدة أو الأسفار، هخسر اللي قريته؟',
+        answer: {
+          male: 'لأ. كل إصحاح قريته بيفضل متعلّم، والجدول بيتقسم من جديد على المدة الجديدة.',
+          female:
+            'لأ. كل إصحاح قريتيه بيفضل متعلّم، والجدول بيتقسم من جديد على المدة الجديدة.',
+        },
+      },
+      {
+        id: 'reading-stop',
+        chipLabel: 'وقّف أو ابدأ من جديد',
+        question: 'ينفع أوقف محاولة وأبدأ تاني؟',
+        answer: {
+          male: 'أيوه. من «المحاولات» تقدر توقف محاولة وترجعها بعدين، أو تبدأ محاولة جديدة بنفس الإعدادات.',
+          female:
+            'أيوه. من «المحاولات» تقدري توقفي محاولة وترجعيها بعدين، أو تبدأي محاولة جديدة بنفس الإعدادات.',
+        },
+      },
+      {
+        id: 'reading-backup',
+        chipLabel: 'النسخ الاحتياطي',
+        question: 'تقدمي بيتحفظ لو غيرت الموبايل؟',
+        answer: {
+          male: 'لو فعّلت مزامنة جوجل درايف أو صدّرت ملف .zip من الإعدادات، خططك وكل إصحاح قريته بيتنقلوا معاك.',
+          female:
+            'لو فعّلتي مزامنة جوجل درايف أو صدّرتي ملف .zip من الإعدادات، خططك وكل إصحاح قريتيه بيتنقلوا معاكي.',
+        },
+      },
+    ],
+  },
 };
+
+/** English copy uses the same wording for both genders. */
+function both(text: string): GenderedText {
+  return { male: text, female: text };
+}
+
+const EN_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
+  leyaana: {
+    id: 'leyaana',
+    title: 'For Me',
+    route: ROUTES.leyaana,
+    purpose: both(
+      'A daily card with a verse from the Bible, a name of God, and a spiritual blessing. Read it, save it with the star, or carry it with you through your day.',
+    ),
+    steps: [
+      {
+        targetKey: 'leyaana-card',
+        title: 'Your daily card',
+        body: "Here you'll find today's verse. Pray with it through the day and take it into your life.",
+      },
+      {
+        targetKey: 'leyaana-star',
+        title: 'Save with the star ⭐',
+        body: 'If a verse or a name touches your heart, tap the star to find it in Favorites whenever you like.',
+      },
+      {
+        targetKey: 'leyaana-browse',
+        title: 'Browse the whole library',
+        body: 'From here you can browse all the Names of God, Blessings and verses, or open Favorites and your history.',
+      },
+    ],
+    emptyState: {
+      heading: 'Nothing here yet',
+      body: both(
+        'Any verse, name of God or blessing you save with the star ⭐ will gather here so you can come back to it easily.',
+      ),
+      cta: 'Browse For Me',
+    },
+    faqs: [
+      {
+        id: 'leyaana-daily-refresh',
+        chipLabel: 'When it changes',
+        question: 'When do the verse and the name change?',
+        answer:
+          "Today's verse and the blessing are new every day, and the Verse of the Week stays with you all week so you can reflect on it at your own pace.",
+      },
+      {
+        id: 'leyaana-favorites',
+        chipLabel: 'Favorites & history',
+        question: 'Where do I find the things I saved?',
+        answer:
+          'Everything you mark with the star is saved in the Favorites tab inside your history page, and you can add your own items too.',
+      },
+      {
+        id: 'leyaana-widget',
+        chipLabel: 'Home screen widget',
+        question: 'Can I see my For Me verse on my phone’s home screen?',
+        answer:
+          'Yes. Add the “For Me” widget to your home screen and it will show your current verse and refresh it on its own.',
+      },
+    ],
+  },
+  memorize: {
+    id: 'memorize',
+    title: 'Memorize',
+    route: ROUTES.memorize,
+    purpose: both(
+      'A quiet place to memorize Bible verses and review them daily with spaced repetition, without pressure or stressful counters.',
+    ),
+    steps: [
+      {
+        targetKey: 'memorize-add',
+        title: 'Add a verse to memorize',
+        body: "Pick one from Ro'i's library or type any verse you'd like to learn, and record it in your own voice if you want.",
+      },
+      {
+        targetKey: 'memorize-review',
+        title: "Today's review",
+        body: 'Verses that are due for review show up here. Do a short practice and rate how well you know each verse.',
+      },
+      {
+        targetKey: 'memorize-playlist',
+        title: 'Listening playlist',
+        body: "Listen to the verses you recorded, one after another, on the go or before bed.",
+      },
+    ],
+    emptyState: {
+      heading: 'Start memorizing verses',
+      body: both(
+        "Pick a verse from Ro'i's library or add your own so you can review it daily, without pressure.",
+      ),
+      cta: 'Add your first verse',
+    },
+    faqs: [
+      {
+        id: 'memorize-spaced',
+        chipLabel: 'How review works',
+        question: 'What is spaced repetition?',
+        answer:
+          "When you review a verse and find it easy, Ro'i spaces out its next review automatically. If it's still hard, it comes back to you soon.",
+      },
+      {
+        id: 'memorize-audio',
+        chipLabel: 'Voice recordings',
+        question: 'Where do my voice recordings go?',
+        answer:
+          "They're saved on your phone. If Google Drive backup is on, they're uploaded to the app's private hidden folder in your Drive.",
+      },
+      {
+        id: 'memorize-daily-limit',
+        chipLabel: 'Verses per day',
+        question: 'Can I control how many verses I review each day?',
+        answer: 'Of course. In the “Memorize” settings you can set a daily limit that fits your time.',
+      },
+    ],
+  },
+  intercession: {
+    id: 'intercession',
+    title: 'Intercession',
+    route: ROUTES.intercession,
+    purpose: both(
+      'A personal prayer journal to remember the people and things you pray for, and to keep track of answered prayers.',
+    ),
+    steps: [
+      {
+        targetKey: 'intercession-add',
+        title: 'Add a new prayer',
+        body: 'Add a person or a prayer topic, and write the request you want to bring before God.',
+      },
+      {
+        targetKey: 'intercession-pray',
+        title: 'Pray and mark it',
+        body: "Tap “Prayed” when you pray for a request, and Ro'i will put first the prayers you haven't prayed for in a while.",
+      },
+      {
+        targetKey: 'intercession-answered',
+        title: 'Answered prayers',
+        body: 'When God answers, mark the prayer as answered so it stays as a testimony that encourages you going forward.',
+      },
+    ],
+    emptyState: {
+      heading: 'Your prayer list is empty for now',
+      body: both(
+        "Add the people and things you pray for here, and Ro'i will remind you of the prayers you haven't prayed for in a while.",
+      ),
+      cta: 'Add your first prayer',
+    },
+    faqs: [
+      {
+        id: 'intercession-privacy',
+        chipLabel: 'Privacy',
+        question: 'Who can see the names and my prayers?',
+        answer:
+          'Only you. All your prayers stay on your phone, and in your own Google Drive folder if you turn on backup. You can also lock the app with your fingerprint or face from Settings.',
+      },
+      {
+        id: 'intercession-sort',
+        chipLabel: 'Sorting prayers',
+        question: 'How are prayers sorted?',
+        answer:
+          "You can sort them by longest since prayed (the ones you haven't prayed for in a while), by newest, or by person.",
+      },
+      {
+        id: 'intercession-answered-faq',
+        chipLabel: 'Answered prayers',
+        question: 'Where does a prayer go once it’s answered?',
+        answer:
+          'It moves to the “Answered prayers” page, with the date it was answered and any thank-you note you write.',
+      },
+    ],
+  },
+  gratitude: {
+    id: 'gratitude',
+    title: 'Gratitude Journal',
+    route: ROUTES.gratitude,
+    purpose: both(
+      "A simple space to write one line of thanks to God each day, so over time you can remember His blessings even in hard days.",
+    ),
+    steps: [
+      {
+        targetKey: 'gratitude-input',
+        title: "Today's line",
+        body: "Write one thing you're thankful to God for today, even a small detail of your day.",
+      },
+      {
+        targetKey: 'gratitude-timeline',
+        title: 'Your gratitude journey',
+        body: "All your lines gather here by date, so you can read them again and see God's faithfulness to you.",
+      },
+      {
+        targetKey: 'gratitude-reminder',
+        title: 'A gentle daily reminder',
+        body: 'You can set an evening time to remind you to write your line of thanks before you sleep.',
+      },
+    ],
+    emptyState: {
+      heading: 'No lines of thanks yet',
+      body: both(
+        "Write one line each day about something you're thankful to God for, and over time you'll see your whole journey here.",
+      ),
+      cta: "Write today's thanks",
+    },
+    faqs: [
+      {
+        id: 'gratitude-multiple',
+        chipLabel: 'More than one line',
+        question: 'Can I write more than one line of thanks on the same day?',
+        answer: 'Of course! Write as many lines as you like on any day, and each one is saved with its date.',
+      },
+      {
+        id: 'gratitude-edit',
+        chipLabel: 'Edit & delete',
+        question: 'Can I edit or delete a line after writing it?',
+        answer: 'Yes. Tap any line in the list to edit its words or delete it at any time.',
+      },
+      {
+        id: 'gratitude-backup',
+        chipLabel: 'Backup',
+        question: 'Are my lines of thanks kept if I change phones?',
+        answer:
+          'If you turn on Google Drive sync or export a .zip file from Settings, all your lines of thanks move with you safely.',
+      },
+    ],
+  },
+  readingPlan: {
+    id: 'readingPlan',
+    title: 'Reading Plan',
+    route: ROUTES.readingPlan,
+    purpose: both(
+      "Choose what to read in the Bible and over how long, and Ro'i spreads the chapters evenly across the days and tells you what to read each day.",
+    ),
+    steps: [
+      {
+        targetKey: 'reading-new',
+        title: 'A new attempt',
+        body: 'Pick the whole Bible, the Old or New Testament, or specific books, then set the number of days and the start date.',
+      },
+      {
+        targetKey: 'reading-today',
+        title: "Today's reading",
+        body: "Tap a chapter when you finish it, or mark them all at once. If you miss a day, what's left waits quietly below.",
+      },
+      {
+        targetKey: 'reading-plans',
+        title: 'All attempts',
+        body: 'In "Attempts" you see all your plans and can edit, stop, or start one again.',
+      },
+    ],
+    emptyState: {
+      heading: 'No reading plan yet',
+      body: both(
+        "Choose what to read and over how long, and Ro'i will tell you each day what to read, with no counting on your part.",
+      ),
+      cta: 'Start a new attempt',
+    },
+    faqs: [
+      {
+        id: 'reading-missed',
+        chipLabel: 'If I miss a day',
+        question: 'What happens if I miss a day?',
+        answer:
+          'Nothing bad. The chapters you missed stay in "From earlier days" until you read them whenever it suits you.',
+      },
+      {
+        id: 'reading-edit',
+        chipLabel: 'Editing a plan',
+        question: 'If I change the length or the books, do I lose what I read?',
+        answer: 'No. Every chapter you read stays marked, and the schedule is spread again over the new length.',
+      },
+      {
+        id: 'reading-stop',
+        chipLabel: 'Stop or start again',
+        question: 'Can I stop an attempt and start again?',
+        answer:
+          'Yes. From "Attempts" you can stop an attempt and resume it later, or start a new attempt with the same settings.',
+      },
+      {
+        id: 'reading-backup',
+        chipLabel: 'Backup',
+        question: 'Is my progress kept if I change phones?',
+        answer:
+          'If you turn on Google Drive sync or export a .zip file from Settings, your plans and every chapter you read move with you.',
+      },
+    ],
+  },
+};
+
+export const TOOL_HELP_CONTENT: Record<ToolId, ToolHelpContent> = pick({
+  ar: AR_HELP_CONTENT,
+  en: EN_HELP_CONTENT,
+});

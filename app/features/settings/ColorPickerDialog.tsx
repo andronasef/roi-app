@@ -19,7 +19,7 @@ import {
   type Hsl,
 } from '../../constants/appearance';
 import { useAppearance } from '../../hooks/use-appearance';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 
 const TRACK_H = 28;
 const THUMB = 32;
@@ -62,7 +62,7 @@ export function ColorPickerDialog({ open, initial, onClose, onPick }: Props) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="text-start">
-            {ar.customColorTitle}
+            {L.customColorTitle}
           </DialogTitle>
         </DialogHeader>
 
@@ -79,20 +79,20 @@ export function ColorPickerDialog({ open, initial, onClose, onPick }: Props) {
               className="text-sm font-bold"
               style={{ color: appliedText }}
             >
-              {ar.customColorSample}
+              {L.customColorSample}
             </Text>
           </View>
         </View>
 
         <GradientSlider
-          label={ar.customColorHue}
+          label={L.customColorHue}
           value={c.h / 360}
           stops={hueStops}
           thumb={color}
           onChange={(v) => setC((p) => ({ ...p, h: v * 360 }))}
         />
         <GradientSlider
-          label={ar.customColorSaturation}
+          label={L.customColorSaturation}
           value={c.s / 100}
           stops={[
             hslColor(formatHsl({ ...c, s: 0 })),
@@ -109,7 +109,7 @@ export function ColorPickerDialog({ open, initial, onClose, onPick }: Props) {
             className="min-h-[44px] items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
           >
             <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">
-              {ar.cancel}
+              {L.cancel}
             </Text>
           </Pressable>
           <Pressable
@@ -125,7 +125,7 @@ export function ColorPickerDialog({ open, initial, onClose, onPick }: Props) {
               className="text-sm font-bold"
               style={{ color: appliedText }}
             >
-              {ar.customColorApply}
+              {L.customColorApply}
             </Text>
           </Pressable>
         </DialogFooter>

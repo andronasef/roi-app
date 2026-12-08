@@ -1,3 +1,4 @@
+import { type AppLanguage, DEFAULT_LANGUAGE, isAppLanguage } from '@roi/shared';
 import { createMMKV } from 'react-native-mmkv';
 
 import {
@@ -23,6 +24,8 @@ export const STORAGE_KEYS = {
   LAST_BOOT: 'diag.last_boot',
   TELEMETRY_CONSENT: 'pref.telemetry_consent',
   ONBOARDING_COMPLETED: 'pref.onboarding_completed',
+  /** ms timestamp of onboarding completion (missing on installs from before it existed). */
+  ONBOARDING_COMPLETED_AT: 'pref.onboarding_completed_at',
   HOME_INTRO_DISMISSED: 'pref.home_intro_dismissed_v2',
   HOME_TOOLS_SEEN: 'pref.home_tools_seen',
   /** Legacy surface preset; read and removed only by the getAccent migration. */
@@ -36,16 +39,19 @@ export const STORAGE_KEYS = {
   LEYAANA_WEEKLY_NOTIFICATION_ID: 'notif.leyaana_weekly_id',
   LEYAANA_DAILY_NOTIFICATION_ID: 'notif.leyaana_daily_id',
   LEYAANA_MONTHLY_NOTIFICATION_ID: 'notif.leyaana_monthly_id',
+  READING_PLAN_NOTIFICATION_ID: 'notif.reading_plan_id',
   PROMPT_DISMISSED_MEMORIZE: 'pref.prompt_dismissed.memorize',
   PROMPT_DISMISSED_INTERCESSION: 'pref.prompt_dismissed.intercession',
   PROMPT_DISMISSED_LEYAANA: 'pref.prompt_dismissed.leyaana',
   PROMPT_DISMISSED_GRATITUDE: 'pref.prompt_dismissed.gratitude',
+  PROMPT_DISMISSED_READING_PLAN: 'pref.prompt_dismissed.reading_plan',
   WIDGET_LEYAANA_TAP_HINT_SEEN: 'widget.leyaana_tap_hint_seen',
   WIDGET_MEMORIZE_TAP_HINT_SEEN: 'widget.memorize_tap_hint_seen',
   TOUR_SEEN_LEYAANA: 'help.tour_seen.leyaana',
   TOUR_SEEN_MEMORIZE: 'help.tour_seen.memorize',
   TOUR_SEEN_INTERCESSION: 'help.tour_seen.intercession',
   TOUR_SEEN_GRATITUDE: 'help.tour_seen.gratitude',
+  TOUR_SEEN_READING_PLAN: 'help.tour_seen.reading_plan',
   LOCK_ENABLED: 'security.lock_enabled',
   LOCK_TIMEOUT_SEC: 'security.lock_timeout_sec',
   LAST_BACKGROUND_AT: 'security.last_background_at',
@@ -56,6 +62,8 @@ export const STORAGE_KEYS = {
   SHARE_PROMPT_LAST_SHOWN_AT: 'pref.share_prompt_last_shown_at',
   PLAYBACK_MODE: 'pref.playback_mode',
   WHATS_NEW_SEEN: 'pref.whats_new_seen',
+  APP_LANGUAGE: 'pref.app_language',
+  CONTENT_LANGUAGE: 'sync.content_language',
 } as const;
 
 function isThemePreference(value: string | undefined): value is ThemePreference {
@@ -103,6 +111,20 @@ export function setOnboardingCompleted(completed: boolean): void {
   storage.set(STORAGE_KEYS.ONBOARDING_COMPLETED, completed);
 }
 
+/**
+ * When onboarding finished on this device (ms), or null for installs that
+ * onboarded before this was recorded: callers treat those as long past it
+ * (e.g. Home tips' 2-day quiet period).
+ */
+export function getOnboardingCompletedAt(): number | null {
+  const v = storage.getNumber(STORAGE_KEYS.ONBOARDING_COMPLETED_AT);
+  return v !== undefined && Number.isFinite(v) ? v : null;
+}
+
+export function setOnboardingCompletedAt(timestampMs: number): void {
+  storage.set(STORAGE_KEYS.ONBOARDING_COMPLETED_AT, timestampMs);
+}
+
 export function getSuggestExplainerSeen(): boolean {
   return storage.getBoolean(STORAGE_KEYS.SUGGEST_EXPLAINER_SEEN) ?? false;
 }
@@ -142,7 +164,8 @@ export type NotificationIdKey =
   | 'intercession'
   | 'leyaana_weekly'
   | 'leyaana_daily'
-  | 'leyaana_monthly';
+  | 'leyaana_monthly'
+  | 'reading_plan';
 
 const NOTIFICATION_ID_STORAGE_KEY: Record<NotificationIdKey, string> = {
   gratitude: STORAGE_KEYS.GRATITUDE_NOTIFICATION_ID,
@@ -151,6 +174,7 @@ const NOTIFICATION_ID_STORAGE_KEY: Record<NotificationIdKey, string> = {
   leyaana_weekly: STORAGE_KEYS.LEYAANA_WEEKLY_NOTIFICATION_ID,
   leyaana_daily: STORAGE_KEYS.LEYAANA_DAILY_NOTIFICATION_ID,
   leyaana_monthly: STORAGE_KEYS.LEYAANA_MONTHLY_NOTIFICATION_ID,
+  reading_plan: STORAGE_KEYS.READING_PLAN_NOTIFICATION_ID,
 };
 
 export function getNotificationId(key: NotificationIdKey): string | null {
@@ -174,13 +198,19 @@ export function setGratitudeNotificationId(id: string | null): void {
   setNotificationId('gratitude', id);
 }
 
-export type ReminderToolKey = 'memorize' | 'intercession' | 'leyaana' | 'gratitude';
+export type ReminderToolKey =
+  | 'memorize'
+  | 'intercession'
+  | 'leyaana'
+  | 'gratitude'
+  | 'readingPlan';
 
 const PROMPT_DISMISSED_STORAGE_KEY: Record<ReminderToolKey, string> = {
   memorize: STORAGE_KEYS.PROMPT_DISMISSED_MEMORIZE,
   intercession: STORAGE_KEYS.PROMPT_DISMISSED_INTERCESSION,
   leyaana: STORAGE_KEYS.PROMPT_DISMISSED_LEYAANA,
   gratitude: STORAGE_KEYS.PROMPT_DISMISSED_GRATITUDE,
+  readingPlan: STORAGE_KEYS.PROMPT_DISMISSED_READING_PLAN,
 };
 
 export function getReminderPromptDismissed(tool: ReminderToolKey): boolean {
@@ -219,13 +249,19 @@ export function getAccentCustom(): string {
   return v && /^\d+ \d+% \d+%$/.test(v) ? v : CUSTOM_ACCENT_DEFAULT;
 }
 
-export type TourToolKey = 'leyaana' | 'memorize' | 'intercession' | 'gratitude';
+export type TourToolKey =
+  | 'leyaana'
+  | 'memorize'
+  | 'intercession'
+  | 'gratitude'
+  | 'readingPlan';
 
 const TOUR_SEEN_STORAGE_KEY: Record<TourToolKey, string> = {
   leyaana: STORAGE_KEYS.TOUR_SEEN_LEYAANA,
   memorize: STORAGE_KEYS.TOUR_SEEN_MEMORIZE,
   intercession: STORAGE_KEYS.TOUR_SEEN_INTERCESSION,
   gratitude: STORAGE_KEYS.TOUR_SEEN_GRATITUDE,
+  readingPlan: STORAGE_KEYS.TOUR_SEEN_READING_PLAN,
 };
 
 export function getTourSeen(tool: TourToolKey): boolean {
@@ -297,4 +333,34 @@ export function getWhatsNewSeen(): string | null {
 
 export function setWhatsNewSeen(version: string): void {
   storage.set(STORAGE_KEYS.WHATS_NEW_SEEN, version);
+}
+
+/**
+ * UI + content language chosen by the user (device-local). Arabic when never
+ * set, so existing installs keep their language. Read once at startup by
+ * `lib/i18n/boot.ts`; changing it goes through `changeAppLanguage`, which
+ * restarts the app.
+ */
+export function getAppLanguage(): AppLanguage {
+  const v = storage.getString(STORAGE_KEYS.APP_LANGUAGE);
+  return isAppLanguage(v) ? v : DEFAULT_LANGUAGE;
+}
+
+export function setAppLanguage(lang: AppLanguage): void {
+  storage.set(STORAGE_KEYS.APP_LANGUAGE, lang);
+}
+
+/**
+ * Language of the public content (verses, names, blessings) stored in SQLite.
+ * Arabic when never set (all content downloaded before multi-language was
+ * Arabic). When it differs from the app language, ContentGate re-downloads
+ * the library in the app language.
+ */
+export function getContentLanguage(): AppLanguage {
+  const v = storage.getString(STORAGE_KEYS.CONTENT_LANGUAGE);
+  return isAppLanguage(v) ? v : DEFAULT_LANGUAGE;
+}
+
+export function setContentLanguage(lang: AppLanguage): void {
+  storage.set(STORAGE_KEYS.CONTENT_LANGUAGE, lang);
 }

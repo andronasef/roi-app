@@ -17,3 +17,6 @@ export const ASSIGNMENT_ID_PREFIX = 'assign:';
 
 /** Suffix identifying append-only event tables checked by the schema guard. */
 export const EVENT_TABLE_SUFFIX = '_events';
+
+/** Deterministic natural-key ID prefix for reading-plan chapter marks. */
+export const READING_MARK_ID_PREFIX = 'read:';

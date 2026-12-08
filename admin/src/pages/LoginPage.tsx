@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useI18n } from '@/lib/i18n';
 
 export function LoginPage() {
-  const { t, dir, lang, toggleLang } = useI18n();
+  const { t, dir, lang, toggleLang, nextLangName } = useI18n();
   const { isLoading, googleClientId, authError, loginWithCredential, retryBoot } = useAuth();
 
   const errorCopy =
@@ -59,7 +59,7 @@ export function LoginPage() {
             </Button>
           ) : null}
           <Button variant="ghost" size="sm" onClick={toggleLang}>
-            {t.nav.switchLanguage}
+            {nextLangName}
           </Button>
         </CardContent>
       </Card>

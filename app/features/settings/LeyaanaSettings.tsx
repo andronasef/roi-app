@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 
 import { ThemedSwitch } from '../../components/ThemedSwitch';
 import { Text } from '../../components/ui/text';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import { db, deviceClock } from '../db/client';
 import {
   ArabicTimePickerModal,
@@ -18,6 +18,7 @@ import {
   setLeyaanaReminderSettings,
   type StoredLeyaanaReminderSettings,
 } from './tool-reminders';
+import { S } from './strings';
 
 type ReminderPeriod = 'weekly' | 'daily' | 'monthly';
 
@@ -36,24 +37,24 @@ const REMINDER_ROWS: readonly LeyaanaReminderRowConfig[] = [
     enabledKey: 'weeklyEnabled',
     hourKey: 'weeklyHour',
     minuteKey: 'weeklyMinute',
-    label: 'إشعار آية الأسبوع (السبت)',
-    timeLabel: 'ميعاد إشعار الأسبوع',
+    label: S.weeklyReminder,
+    timeLabel: S.weeklyReminderTime,
   },
   {
     id: 'daily',
     enabledKey: 'dailyEnabled',
     hourKey: 'dailyHour',
     minuteKey: 'dailyMinute',
-    label: 'إشعار آية اليوم',
-    timeLabel: 'ميعاد إشعار اليوم',
+    label: S.dailyReminder,
+    timeLabel: S.dailyReminderTime,
   },
   {
     id: 'monthly',
     enabledKey: 'monthlyEnabled',
     hourKey: 'monthlyHour',
     minuteKey: 'monthlyMinute',
-    label: 'إشعار آية الشهر',
-    timeLabel: 'ميعاد إشعار الشهر',
+    label: S.monthlyReminder,
+    timeLabel: S.monthlyReminderTime,
   },
 ];
 
@@ -89,7 +90,7 @@ export function LeyaanaSettings() {
 
   return (
     <SettingsPage
-      title={`إعدادات ${ar.leyaanaTitle}`}
+      title={S.leyaanaSettingsTitle(L.leyaanaTitle)}
       overlays={
         <ArabicTimePickerModal
           open={activeConfig !== null}

@@ -23,6 +23,9 @@ export const ALLOWED_EVENTS = [
   'share_prompt_shown',
   'share_prompt_shared',
   'share_prompt_later',
+  'reading_plan_created',
+  'reading_marked',
+  'reading_plan_completed',
 ] as const;
 
 export type AllowedEvent = (typeof ALLOWED_EVENTS)[number];

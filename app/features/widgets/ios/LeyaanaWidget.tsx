@@ -1,4 +1,4 @@
-import { Button, HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Button, HStack, Image, Link, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   background,
   buttonStyle,
@@ -76,8 +76,11 @@ const LeyaanaWidgetLayout = (
       spacing={isSmall ? 6 : 8}
       modifiers={[
         containerBackground(bg, 'widget'),
-        widgetURL('roi://leyaana?from=widget'),
-        environment('locale', 'ar'),
+        // Tapping the widget opens the item on screen (verse, name or blessing);
+        // the fallback is ليا أنا's main screen when there is nothing to show.
+        widgetURL(activeVerse?.url ?? 'roi://leyaana?from=widget'),
+        // Snapshots stored before English support have no locale/title: Arabic.
+        environment('locale', props.locale ?? 'ar'),
         frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'topLeading' }),
         padding({ all: isSmall ? 12 : 16 }),
       ]}
@@ -91,7 +94,7 @@ const LeyaanaWidgetLayout = (
             fixedSize({ horizontal: true, vertical: true }),
           ]}
         >
-          ليا أنا
+          {props.title ?? 'ليا أنا'}
         </Text>
         <Spacer />
         {activeVerse ? (
@@ -148,7 +151,13 @@ const LeyaanaWidgetLayout = (
           )
         ) : null}
         {!isSmall ? (
-          <Image systemName="arrow.up.left.square" size={14} color={accent} />
+          <Image
+            systemName={
+              props.rtl === false ? 'arrow.up.right.square' : 'arrow.up.left.square'
+            }
+            size={14}
+            color={accent}
+          />
         ) : null}
       </HStack>
 
@@ -207,49 +216,51 @@ const LeyaanaWidgetLayout = (
           ]}
         >
           {otherItems.map((item) => (
-            <VStack
-              key={item.period}
-              alignment="leading"
-              spacing={2}
-              modifiers={[
-                padding({ horizontal: 10, vertical: 7 }),
-                background(cardBg, shapes.roundedRectangle({ cornerRadius: 10 })),
-                frame({ maxWidth: Infinity, alignment: 'leading' }),
-              ]}
-            >
-              <HStack alignment="center" spacing={6}>
-                <Text
-                  modifiers={[
-                    font({ size: 10, weight: 'bold' }),
-                    foregroundStyle(accent),
-                    lineLimit(1),
-                  ]}
-                >
-                  {item.label}
-                </Text>
-                <Spacer />
-                <Text
-                  modifiers={[
-                    font({ size: 10 }),
-                    foregroundStyle(mutedFg),
-                    lineLimit(1),
-                  ]}
-                >
-                  {item.ref}
-                </Text>
-              </HStack>
-              <Text
+            // Large widget: each extra card opens its own item.
+            <Link key={item.period} destination={item.url}>
+              <VStack
+                alignment="leading"
+                spacing={2}
                 modifiers={[
-                  font({ size: 13 }),
-                  foregroundStyle(fg),
-                  lineLimit(2),
-                  multilineTextAlignment('leading'),
+                  padding({ horizontal: 10, vertical: 7 }),
+                  background(cardBg, shapes.roundedRectangle({ cornerRadius: 10 })),
                   frame({ maxWidth: Infinity, alignment: 'leading' }),
                 ]}
               >
-                {item.text}
-              </Text>
-            </VStack>
+                <HStack alignment="center" spacing={6}>
+                  <Text
+                    modifiers={[
+                      font({ size: 10, weight: 'bold' }),
+                      foregroundStyle(accent),
+                      lineLimit(1),
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                  <Spacer />
+                  <Text
+                    modifiers={[
+                      font({ size: 10 }),
+                      foregroundStyle(mutedFg),
+                      lineLimit(1),
+                    ]}
+                  >
+                    {item.ref}
+                  </Text>
+                </HStack>
+                <Text
+                  modifiers={[
+                    font({ size: 13 }),
+                    foregroundStyle(fg),
+                    lineLimit(2),
+                    multilineTextAlignment('leading'),
+                    frame({ maxWidth: Infinity, alignment: 'leading' }),
+                  ]}
+                >
+                  {item.text}
+                </Text>
+              </VStack>
+            </Link>
           ))}
         </VStack>
       ) : null}

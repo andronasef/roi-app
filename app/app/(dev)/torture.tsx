@@ -47,16 +47,16 @@ import {
   useScriptureSize,
 } from '@/features/scripture/scripture';
 import { FONT_UI } from '@/features/settings/options';
-import ar from '@/locales/ar.json';
+import L from '@/locales';
 
 const FONT_LABELS = Object.fromEntries(
   FONT_UI.map((o) => [o.value, o.label]),
 ) as Record<ScriptureFontCandidate, string>;
 
 const SELECT_OPTIONS: readonly NonNullable<Option>[] = [
-  { value: 'one', label: ar.selectOption1 },
-  { value: 'two', label: ar.selectOption2 },
-  { value: 'three', label: ar.selectOption3 },
+  { value: 'one', label: L.selectOption1 },
+  { value: 'two', label: L.selectOption2 },
+  { value: 'three', label: L.selectOption3 },
 ];
 
 export default function TortureScreen() {
@@ -90,24 +90,24 @@ export default function TortureScreen() {
         accessibilityRole="header"
         className="text-center text-2xl font-bold text-foreground"
       >
-        {ar.tortureTitle}
+        {L.tortureTitle}
       </Text>
 
       <TextInput
         value={query}
         onChangeText={setQuery}
-        placeholder={ar.searchPlaceholder}
-        accessibilityLabel={ar.searchPlaceholder}
+        placeholder={L.searchPlaceholder}
+        accessibilityLabel={L.searchPlaceholder}
         className="min-h-[44px] rounded-xl border border-border bg-card px-4 py-2 text-start text-base text-foreground"
       />
 
       <View className="gap-2 rounded-2xl border border-border bg-card p-4">
         <Text className="text-sm font-medium text-muted-foreground">
-          {ar.fontLabel}
+          {L.fontLabel}
         </Text>
         <View
           accessibilityRole="radiogroup"
-          accessibilityLabel={ar.fontLabel}
+          accessibilityLabel={L.fontLabel}
           className="flex-row gap-2"
         >
           {SCRIPTURE_FONT_OPTIONS.map((candidate) => {
@@ -142,20 +142,20 @@ export default function TortureScreen() {
 
       <View className="gap-2 rounded-2xl border border-border bg-card p-4">
         <Text className="text-sm font-medium text-muted-foreground">
-          {ar.digitsLabel}
+          {L.digitsLabel}
         </Text>
         <Text className="text-base text-foreground">{digitsSample}</Text>
       </View>
 
       <View className="gap-2 rounded-2xl border border-border bg-card p-4">
         <Text className="text-sm font-medium text-muted-foreground">
-          {ar.boldSamplesLabel}
+          {L.boldSamplesLabel}
         </Text>
         <Scripture bold candidate="amiri">
-          {`${ar.fontAmiri}: ${TORTURE_FIXTURES[0].text}`}
+          {`${L.fontAmiri}: ${TORTURE_FIXTURES[0].text}`}
         </Scripture>
         <Scripture bold candidate="scheherazade">
-          {`${ar.fontScheherazade}: ${TORTURE_FIXTURES[0].text}`}
+          {`${L.fontScheherazade}: ${TORTURE_FIXTURES[0].text}`}
         </Scripture>
       </View>
 
@@ -164,28 +164,28 @@ export default function TortureScreen() {
           <DialogTrigger asChild>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={ar.dialogOpen}
+              accessibilityLabel={L.dialogOpen}
               className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-4 py-2.5"
             >
               <Text className="text-sm font-medium text-primary-foreground">
-                {ar.dialogOpen}
+                {L.dialogOpen}
               </Text>
             </Pressable>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>{ar.dialogTitle}</DialogTitle>
-              <DialogDescription>{ar.dialogDescription}</DialogDescription>
+              <DialogTitle>{L.dialogTitle}</DialogTitle>
+              <DialogDescription>{L.dialogDescription}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <DialogClose asChild>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={ar.close}
+                  accessibilityLabel={L.close}
                   className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-4 py-2"
                 >
                   <Text className="text-sm font-medium text-primary-foreground">
-                    {ar.close}
+                    {L.close}
                   </Text>
                 </Pressable>
               </DialogClose>
@@ -195,15 +195,15 @@ export default function TortureScreen() {
 
         <View className="gap-1.5">
           <Text className="text-sm font-medium text-muted-foreground">
-            {ar.selectLabel}
+            {L.selectLabel}
           </Text>
           <Select value={selectedOption} onValueChange={setSelectedOption}>
             <SelectTrigger
               accessibilityRole="button"
-              accessibilityLabel={ar.selectLabel}
+              accessibilityLabel={L.selectLabel}
               className="min-h-[44px] w-full"
             >
-              <SelectValue placeholder={ar.selectPlaceholder} />
+              <SelectValue placeholder={L.selectPlaceholder} />
             </SelectTrigger>
             <SelectContent>
               {SELECT_OPTIONS.map((opt) => (
@@ -219,7 +219,7 @@ export default function TortureScreen() {
       <View className="gap-3">
         {filteredFixtures.length === 0 ? (
           <Text className="py-4 text-center text-sm text-muted-foreground">
-            {ar.noSearchResults}
+            {L.noSearchResults}
           </Text>
         ) : (
           filteredFixtures.map((fixture) => {
@@ -228,7 +228,7 @@ export default function TortureScreen() {
                 ? personalize({ text: fixture.text }, { name: SAMPLE_NAME })
                 : fixture.text;
             const refLabel =
-              fixture.id === 'token' ? ar.personalizedLabel : fixture.ref;
+              fixture.id === 'token' ? L.personalizedLabel : fixture.ref;
             return (
               <View
                 key={fixture.id}

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { cleanText, uuidv7 } from '@roi/shared';
 
 import { SETTINGS_KEYS } from '../../constants/app';
+import { pick } from '../../lib/i18n/language';
 import type { Clock, SyncDatabase } from '../db/events';
 import { settings } from '../db/schema';
 import { pushAllWidgets } from '../widgets/update';
@@ -39,11 +40,12 @@ export const HOME_TOOL_IDS = [
   'dailyBlessing',
   'dailyName',
   'prayToday',
+  'readingPlan',
 ] as const;
 
 export type HomeToolId = (typeof HOME_TOOL_IDS)[number];
 
-/** Phase 6 enables all four tools: ليا أنا, حفظ الآيات, تشفع, and دفتر الشكر (D-03). */
+/** Every Home tool that renders (Phase 6 tools plus خطة القراية). */
 export const IMPLEMENTED_HOME_TOOLS: ReadonlySet<HomeToolId> =
   new Set<HomeToolId>([
     'dailyVerse',
@@ -55,6 +57,7 @@ export const IMPLEMENTED_HOME_TOOLS: ReadonlySet<HomeToolId> =
     'dailyBlessing',
     'dailyName',
     'prayToday',
+    'readingPlan',
   ]);
 
 export const HOME_TILE_SIZES = ['S', 'M', 'L'] as const;
@@ -70,10 +73,13 @@ export const DEFAULT_TILE_SIZE: Record<HomeToolId, HomeTileSize> = {
   dailyBlessing: 'M',
   dailyName: 'M',
   prayToday: 'L',
+  readingPlan: 'M',
 };
 
-export const LAST_VISIBLE_TOOL_ERROR =
-  'لازم تفضل أداة واحدة ظاهرة على الأقل في الشاشة الرئيسية';
+export const LAST_VISIBLE_TOOL_ERROR = pick({
+  ar: 'لازم تفضل أداة واحدة ظاهرة على الأقل في الشاشة الرئيسية',
+  en: 'At least one tool has to stay visible on Home',
+});
 
 export const homeTileSchema = z.object({
   id: z.enum(HOME_TOOL_IDS),
@@ -98,6 +104,7 @@ const CONTENT_TOOLS: ReadonlySet<HomeToolId> = new Set([
   'dailyBlessing',
   'dailyName',
   'prayToday',
+  'readingPlan',
 ]);
 
 /** Smallest grid size a tile may shrink to (content tiles keep room for a title + a line). */
@@ -180,7 +187,8 @@ export type ToggleHomeTileResult =
       tiles: HomeTileConfig[];
     };
 
-function readSettingValue(db: SyncDatabase, key: string): string | null {
+/** Live (not tombstoned) value of a synced settings row, or null. */
+export function readSettingValue(db: SyncDatabase, key: string): string | null {
   const row = db
     .select({ value: settings.value })
     .from(settings)
@@ -189,7 +197,11 @@ function readSettingValue(db: SyncDatabase, key: string): string | null {
   return row?.value ?? null;
 }
 
-function upsertSettingValue(
+/**
+ * Write one synced settings row (insert or update, clears a tombstone). Each row
+ * merges on its own with last-write-wins in Drive sync / .zip restore.
+ */
+export function upsertSettingValue(
   db: SyncDatabase,
   clock: Clock,
   key: string,
@@ -243,8 +255,11 @@ function normalizeHomeTiles(
     HOME_TOOL_IDS.map((id, index) => [id, index]),
   );
 
-  // Tools added by a newer build go under the saved layout instead of at their default
-  // cell, so they never push the user's tiles around.
+  // Tools added by a newer build arrive HIDDEN: the user's Home never changes on its own.
+  // What's New announces the tool and the Home editor lists it (with a «جديد» badge) so the
+  // user adds it if they want. Its rect sits under the saved layout, so turning it on never
+  // pushes the user's tiles around. (Fresh installs have no saved layout and get
+  // DEFAULT_HOME_TILES, where every tool is visible.)
   let bottom = rows(
     [...byId.values()].filter(
       (t): t is HomeTileConfig & Rect => t.visible && hasGrid(t),
@@ -254,7 +269,7 @@ function normalizeHomeTiles(
     const existing = byId.get(id);
     if (existing) return { ...existing };
     const base = DEFAULT_HOME_TILES.find((t) => t.id === id)!;
-    const tile = { ...base, order: index, x: 0, y: bottom };
+    const tile = { ...base, visible: false, order: index, x: 0, y: bottom };
     bottom += tile.h ?? 1;
     return tile;
   });

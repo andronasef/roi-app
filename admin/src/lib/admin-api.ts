@@ -2,6 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ContentKind } from '@roi/shared';
 import { CONTENT_VERSION_KEY } from '@/components/layout/AdminShell';
 import { AdminApiError, executeAdminGraphQL } from '@/lib/graphql';
+import {
+  TRANSLATIONS_SELECTION,
+  type ContentTranslationEntry,
+  type TranslationFields,
+  type TranslationLang,
+} from '@/lib/translations';
 import type { ContentPayload } from '@/pages/ItemEditorPage';
 
 export type CatalogStatus = 'active' | 'deleted' | 'all';
@@ -17,6 +23,19 @@ export interface CatalogItem {
   version: number;
   updatedAt: number;
   deletedAt: number | null;
+  /** Non-Arabic versions of the item, one entry per translated language. */
+  translations: ContentTranslationEntry[];
+}
+
+/** An API key as listed for session admins (the plaintext key is only returned at creation). */
+export interface ApiKey {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  createdByEmail: string;
+  createdAt: number;
+  lastUsedAt: number | null;
+  revokedAt: number | null;
 }
 
 export interface AdminSuggestion {
@@ -53,7 +72,7 @@ export const KIND_CONFIG = {
     create: 'createVerse',
     update: 'updateVerse',
     input: 'ref',
-    fields: 'id ref text textFemale version updatedAt deletedAt',
+    fields: `id ref text textFemale version updatedAt deletedAt ${TRANSLATIONS_SELECTION}`,
   },
   name_of_god: {
     route: 'names',
@@ -61,7 +80,7 @@ export const KIND_CONFIG = {
     create: 'createNameOfGod',
     update: 'updateNameOfGod',
     input: 'title',
-    fields: 'id title text version updatedAt deletedAt',
+    fields: `id title text version updatedAt deletedAt ${TRANSLATIONS_SELECTION}`,
   },
   blessing: {
     route: 'blessings',
@@ -69,7 +88,7 @@ export const KIND_CONFIG = {
     create: 'createBlessing',
     update: 'updateBlessing',
     input: 'title',
-    fields: 'id title verseRef text version updatedAt deletedAt',
+    fields: `id title verseRef text version updatedAt deletedAt ${TRANSLATIONS_SELECTION}`,
   },
 } as const satisfies Record<ContentKind, object>;
 
@@ -98,7 +117,15 @@ function toCatalogItem(kind: ContentKind, raw: RawItem): CatalogItem {
     version: raw.version,
     updatedAt: raw.updatedAt,
     deletedAt: (raw.deletedAt as number | null | undefined) ?? null,
+    translations: Array.isArray(raw.translations) ? (raw.translations as ContentTranslationEntry[]) : [],
   };
+}
+
+/** The item's Arabic fields keyed like translation fields (verse `ref` vs `title`). */
+export function arabicFields(kind: ContentKind, item: CatalogItem): TranslationFields {
+  return kind === 'verse'
+    ? { ref: item.label, text: item.text, textFemale: item.textFemale }
+    : { title: item.label, text: item.text, verseRef: item.verseRef };
 }
 
 export function useAdminCatalog(kind: ContentKind, status: CatalogStatus = 'all') {
@@ -167,6 +194,67 @@ export function useSaveContent(kind: ContentKind) {
         : executeAdminGraphQL(`mutation Save($input: ${type}!) { ${create}(input: $input) { id } }`, { input });
     },
     onSuccess: invalidate,
+  });
+}
+
+/** Replace (fields) or clear (null) one item's translation; resolves to the item's new version. */
+export function useSetTranslation(kind: ContentKind) {
+  const invalidate = useInvalidateAfterWrite();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      lang,
+      fields,
+      expectedVersion,
+    }: {
+      id: string;
+      lang: TranslationLang;
+      fields: TranslationFields | null;
+      expectedVersion?: number;
+    }) =>
+      (
+        await executeAdminGraphQL<{ setContentTranslation: { version: number } }>(
+          `mutation SetTranslation($kind: String!, $id: ID!, $lang: String!, $translation: ContentTranslationInput, $expectedVersion: Int) {
+            setContentTranslation(kind: $kind, id: $id, lang: $lang, translation: $translation, expectedVersion: $expectedVersion) { id version }
+          }`,
+          { kind, id, lang, translation: fields, expectedVersion },
+        )
+      ).setContentTranslation,
+    onSuccess: invalidate,
+  });
+}
+
+const API_KEYS_KEY = ['apiKeys'] as const;
+const API_KEY_FIELDS = 'id name keyPrefix createdByEmail createdAt lastUsedAt revokedAt';
+
+export function useApiKeys() {
+  return useQuery({
+    queryKey: API_KEYS_KEY,
+    queryFn: async () =>
+      (await executeAdminGraphQL<{ apiKeys: ApiKey[] }>(`query ApiKeys { apiKeys { ${API_KEY_FIELDS} } }`)).apiKeys,
+  });
+}
+
+export function useCreateApiKey() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) =>
+      (
+        await executeAdminGraphQL<{ createApiKey: { key: string; apiKey: ApiKey } }>(
+          `mutation CreateApiKey($name: String!) { createApiKey(name: $name) { key apiKey { ${API_KEY_FIELDS} } } }`,
+          { name },
+        )
+      ).createApiKey,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: API_KEYS_KEY }),
+  });
+}
+
+export function useRevokeApiKey() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      executeAdminGraphQL('mutation RevokeApiKey($id: ID!) { revokeApiKey(id: $id) { id revokedAt } }', { id }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: API_KEYS_KEY }),
   });
 }
 

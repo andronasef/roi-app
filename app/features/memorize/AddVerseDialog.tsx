@@ -25,6 +25,7 @@ import { personalItems, verses } from '../db/schema';
 import { useProfile } from '../profile/context';
 import { Scripture } from '../scripture/scripture';
 import { customVerseInputSchema } from './models';
+import { MEMORIZE_STRINGS as S } from './strings';
 import {
   addCustomMemVerse,
   addLibraryMemVerse,
@@ -34,15 +35,15 @@ import {
 } from './repository';
 
 const ADD_VERSE_TABS = [
-  { id: 'custom', label: 'آية خاصة' },
-  { id: 'library', label: 'من مكتبة روعي' },
+  { id: 'custom', label: S.tabCustom },
+  { id: 'library', label: S.tabLibrary },
 ] as const;
 
 const PAGE_SIZE = 25;
 // Smaller than the reading size: these are list rows, not the verse being read.
 const COMPACT_VERSE = { fontSize: 15, lineHeight: 24 } as const;
 
-const EMPTY_VERSE_ERROR = 'اكتب نص الآية والمرجع الأول عشان نقدر نحفظها';
+const EMPTY_VERSE_ERROR = S.emptyVerseError;
 
 export interface AddVerseDialogProps {
   open: boolean;
@@ -174,7 +175,7 @@ export function AddVerseDialog({
       setAddedIds((prev) => new Set(prev).add(verse.id));
       onSaved();
     } catch {
-      setLibraryError('حصل مشكلة في إضافة الآية — حاول مرة تانية');
+      setLibraryError(S.addVerseError);
     } finally {
       setSaving(false);
     }
@@ -209,7 +210,7 @@ export function AddVerseDialog({
       onSaved();
       onOpenChange(false);
     } catch {
-      setCustomError('حصل مشكلة في حفظ الآية — حاول مرة تانية');
+      setCustomError(S.saveVerseError);
     } finally {
       setSaving(false);
     }
@@ -222,7 +223,7 @@ export function AddVerseDialog({
       <DialogContent scrollable={false} className="p-4">
         <DialogHeader className="px-2 pt-1">
           <DialogTitle className="text-start">
-            {editingVerse ? 'تعديل الآية' : 'أضف آية للحفظ'}
+            {editingVerse ? S.editVerseTitle : S.addVerseTitle}
           </DialogTitle>
         </DialogHeader>
 
@@ -256,8 +257,8 @@ export function AddVerseDialog({
                     setCustomText(value);
                     if (customError) setCustomError(null);
                   }}
-                  placeholder="اكتب نص الآية..."
-                  accessibilityLabel="نص الآية"
+                  placeholder={S.verseTextPlaceholder}
+                  accessibilityLabel={S.verseTextLabel}
                   textAlignVertical="top"
                   className="min-h-[110px] rounded-xl border border-input bg-card p-4 text-start text-base text-foreground"
                 />
@@ -267,15 +268,15 @@ export function AddVerseDialog({
                     setCustomRef(value);
                     if (customError) setCustomError(null);
                   }}
-                  placeholder="المرجع (مثلاً: مزمور ٢٣: ١)"
-                  accessibilityLabel="مرجع الآية"
+                  placeholder={S.verseRefPlaceholder}
+                  accessibilityLabel={S.verseRefLabel}
                   className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
                 />
                 <TextInput
                   value={customCategory}
                   onChangeText={setCustomCategory}
-                  placeholder="تصنيف اختياري (مثلاً: تعزية، سلام)"
-                  accessibilityLabel="تصنيف اختياري"
+                  placeholder={S.categoryPlaceholder}
+                  accessibilityLabel={S.categoryLabel}
                   className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
                 />
 
@@ -289,7 +290,7 @@ export function AddVerseDialog({
                   disabled={saving}
                   onPress={() => void handleSaveCustomVerse()}
                   accessibilityRole="button"
-                  accessibilityLabel="احفظ الآية"
+                  accessibilityLabel={S.saveVerse}
                   className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-3 active:opacity-80 disabled:opacity-50"
                 >
                   <Text
@@ -297,7 +298,7 @@ export function AddVerseDialog({
                     ellipsizeMode="clip"
                     className="text-sm font-bold text-primary-foreground"
                   >
-                    احفظ الآية
+                    {S.saveVerse}
                   </Text>
                 </Pressable>
               </ScrollView>,
@@ -306,8 +307,8 @@ export function AddVerseDialog({
                 <TextInput
                   value={libraryQuery}
                   onChangeText={onLibraryQuery}
-                  placeholder="ابحث في المكتبة أو المراجع..."
-                  accessibilityLabel="ابحث في المكتبة أو المراجع"
+                  placeholder={S.searchLibraryPlaceholder}
+                  accessibilityLabel={S.searchLibraryLabel}
                   className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
                 />
                 <ScrollView
@@ -323,7 +324,7 @@ export function AddVerseDialog({
                   ) : null}
                   {filteredLibrary.length === 0 ? (
                     <Text className="py-8 text-center text-sm text-muted-foreground">
-                      مفيش آيات مطابقة لبحثك
+                      {S.noLibraryMatches}
                     </Text>
                   ) : null}
                   {filteredLibrary.slice(0, shown).map((item) => {
@@ -355,7 +356,7 @@ export function AddVerseDialog({
                             onPress={() => void handleAddLibraryVerse(item)}
                             accessibilityRole="button"
                             accessibilityLabel={
-                              isAdded ? 'مضافة' : `أضف ${item.ref}`
+                              isAdded ? S.added : S.addRef(item.ref)
                             }
                             className={`min-h-[44px] flex-row items-center justify-center gap-1 rounded-xl px-4 py-2 ${
                               isAdded
@@ -381,7 +382,7 @@ export function AddVerseDialog({
                                   : 'text-primary-foreground'
                               }`}
                             >
-                              {isAdded ? 'مضافة ✓' : 'أضف'}
+                              {isAdded ? S.addedCheck : S.add}
                             </Text>
                           </Pressable>
                         </View>
@@ -399,7 +400,7 @@ export function AddVerseDialog({
                         ellipsizeMode="clip"
                         className="text-sm font-bold text-foreground"
                       >
-                        عرض المزيد
+                        {S.showMore}
                       </Text>
                     </Pressable>
                   ) : null}

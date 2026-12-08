@@ -1,4 +1,4 @@
-import { personalize, toArabicDigits } from '@roi/shared';
+import { personalize } from '@roi/shared';
 import {
   BookOpen,
   HeartHandshake,
@@ -33,6 +33,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { GoogleLogoIcon } from '@/components/GoogleLogoIcon';
+import { LanguagePicker } from '@/components/LanguagePicker';
 import { SafeAreaView } from '@/components/SafeAreaView';
 
 import {
@@ -50,6 +51,7 @@ import {
   setDriveInitialSyncDone,
   setHomeToolsSeen,
   setOnboardingCompleted,
+  setOnboardingCompletedAt,
 } from '../../services/storage';
 import { track } from '../../services/telemetry';
 import { db } from '../db/client';
@@ -61,7 +63,9 @@ import { uiCopy } from '../profile/ui-copy';
 import { Scripture } from '../scripture/scripture';
 import { inspectRemoteDriveBackup, runDriveSync } from '../sync/drive-sync';
 import { useRestorePreview } from '../sync/useRestorePreview';
+import { localDigits } from '../../lib/i18n/language';
 import { validateOnboardingIdentity } from './starter-verses';
+import { S } from './strings';
 
 export interface OnboardingFlowProps {
   onComplete: () => void;
@@ -75,38 +79,13 @@ interface ToolPreviewRow {
 }
 
 const TOOL_PREVIEWS: readonly ToolPreviewRow[] = [
-  {
-    id: 'leyaana',
-    title: 'ليا أنا',
-    summary: 'آيات باسمك مخصوصة ليك',
-    icon: Sparkles,
-  },
-  {
-    id: 'memorize',
-    title: 'حفظ الآيات',
-    summary: 'راجع آياتك المحفوظة في وقتها من غير ما تنسى',
-    icon: BookOpen,
-  },
-  {
-    id: 'intercession',
-    title: 'تشفع',
-    summary: 'افتكر الناس اللي بتصلي لأجلهم كل يوم',
-    icon: HeartHandshake,
-  },
-  {
-    id: 'gratitude',
-    title: 'دفتر الشكر',
-    summary: 'افتكر تشكر ربنا كل يوم على كل حاجة في حياتك',
-    icon: NotebookPen,
-  },
-] as const;
+  { id: 'leyaana', ...S.tools.leyaana, icon: Sparkles },
+  { id: 'memorize', ...S.tools.memorize, icon: BookOpen },
+  { id: 'intercession', ...S.tools.intercession, icon: HeartHandshake },
+  { id: 'gratitude', ...S.tools.gratitude, icon: NotebookPen },
+];
 
-const ONBOARDING_EXAMPLE_VERSE = {
-  ref: 'تك ٣٩: ٢',
-  text: 'وَكَانَ الرَّبُّ مَعَ {الاسم} فَكَانَ رَجُلًا نَاجِحًا، وَكَانَ فِي بَيْتِ سَيِّدِهِ الْمِصْرِيِّ.',
-  textFemale:
-    'وَكَانَ الرَّبُّ مَعَ {الاسم} فَكَانَتْ امْرَأَةً نَاجِحَةً، وَكَانَتْ فِي بَيْتِ سَيِّدِهَا الْمِصْرِيِّ.',
-};
+const ONBOARDING_EXAMPLE_VERSE = S.exampleVerse;
 
 const SGN = I18nManager.isRTL ? -1 : 1;
 const SLIDE_DURATION = 260;
@@ -204,6 +183,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   const completeOnboarding = useCallback(() => {
     setOnboardingCompleted(true);
+    // Starts Home tips' 2-day quiet period (features/tips/rule.ts).
+    setOnboardingCompletedAt(Date.now());
     setHomeToolsSeen(IMPLEMENTED_HOME_TOOLS);
     try {
       track('onboarding_completed');
@@ -294,7 +275,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View
-          accessibilityLabel={`الخطوة ${toArabicDigits(step)} من ٣`}
+          accessibilityLabel={S.stepOf(step, 3)}
           className="flex-row items-center justify-center gap-1 pt-4"
         >
           {([1, 2, 3] as const).map((stepNumber) => {
@@ -311,7 +292,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     isActive ? 'text-accent-foreground' : 'text-muted-foreground'
                   }`}
                 >
-                  {toArabicDigits(stepNumber)}
+                  {localDigits(stepNumber)}
                 </Text>
               </View>
             );
@@ -322,7 +303,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   key={stepNumber}
                   onPress={() => setStep(stepNumber)}
                   accessibilityRole="button"
-                  accessibilityLabel={`ارجع للخطوة ${toArabicDigits(stepNumber)}`}
+                  accessibilityLabel={S.backToStep(stepNumber)}
                   className="min-h-[44px] min-w-[44px] items-center justify-center active:opacity-70"
                 >
                   {pill}
@@ -360,12 +341,15 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                       className="text-center text-3xl font-bold text-foreground"
                     >
-                      روعي
+                      {S.appName}
                     </Text>
                     <Text className="text-center text-base text-muted-foreground">
                       {uiCopy('onboarding1Tagline', 'male')}
                     </Text>
                   </View>
+
+                  {/* Language first, so an English speaker can switch before reading on. */}
+                  <LanguagePicker showHint={false} />
 
                   <View className="gap-4">
                     {TOOL_PREVIEWS.map((tool) => (
@@ -396,11 +380,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 <Pressable
                   onPress={() => setStep(2)}
                   accessibilityRole="button"
-                  accessibilityLabel="ابدأ الرحلة"
+                  accessibilityLabel={S.startJourney}
                   className="min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-6 py-4"
                 >
                   <Text className="text-sm font-bold text-primary-foreground">
-                    ابدأ الرحلة
+                    {S.startJourney}
                   </Text>
                 </Pressable>
               </StepPagePanel>
@@ -427,7 +411,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
                   <View className="gap-2">
                     <Text className="text-start text-sm font-bold text-foreground">
-                      الاسم
+                      {S.nameLabel}
                     </Text>
                     <TextInput
                       value={nameInput}
@@ -444,7 +428,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       placeholderClassName="text-muted-foreground"
                       autoCapitalize="words"
                       returnKeyType="done"
-                      accessibilityLabel="الاسم"
+                      accessibilityLabel={S.nameLabel}
                       maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                       className="min-h-[44px] rounded-xl border border-input bg-card p-4 text-start text-base text-foreground"
                     />
@@ -452,17 +436,17 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
                   <View className="gap-2">
                     <Text className="text-start text-sm font-bold text-foreground">
-                      النوع
+                      {S.genderLabel}
                     </Text>
                     <View
                       accessibilityRole="radiogroup"
-                      accessibilityLabel="النوع"
+                      accessibilityLabel={S.genderLabel}
                       className="flex-row gap-4"
                     >
                       {(
                         [
-                          { value: 'male', label: 'ولد' },
-                          { value: 'female', label: 'بنت' },
+                          { value: 'male', label: S.male },
+                          { value: 'female', label: S.female },
                         ] as const
                       ).map((option) => {
                         const isSelected = selectedGender === option.value;
@@ -547,7 +531,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                         className="text-accent"
                       />
                       <Text className="text-xs font-bold text-accent">
-                        ليا أنا
+                        {S.tools.leyaana.title}
                       </Text>
                     </View>
                     <Scripture className="text-start text-lg text-foreground">
@@ -571,19 +555,19 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                           />
                         </View>
                         <Text className="flex-1 text-start text-sm font-bold text-foreground">
-                          حفظ الآيات
+                          {S.tools.memorize.title}
                         </Text>
                       </View>
 
                       <View className="gap-1.5">
                         <Text className="text-start text-xs font-bold text-foreground">
-                          «تَوَكَّلْ عَلَى الرَّبِّ بِكُلِّ قَلْبِكَ»
+                          {S.memorizeExampleVerse}
                         </Text>
                         <Text className="text-start text-xs text-muted-foreground">
-                          • مراجعة اليوم
+                          {S.memorizeExampleDue}
                         </Text>
                         <Text className="text-start text-xs text-muted-foreground">
-                          • تمت مراجعتها ٤ مرات خلال الأسبوع
+                          {S.memorizeExampleReviewed}
                         </Text>
                       </View>
                     </View>
@@ -600,11 +584,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                             />
                           </View>
                           <Text className="flex-1 text-start text-sm font-bold text-foreground">
-                            تشفع
+                            {S.tools.intercession.title}
                           </Text>
                         </View>
                         <Text className="text-start text-xs text-muted-foreground">
-                          «صلاة لأجل شفاء وسلام لماما»
+                          {S.intercessionExample}
                         </Text>
                       </View>
 
@@ -618,11 +602,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                             />
                           </View>
                           <Text className="flex-1 text-start text-sm font-bold text-foreground">
-                            دفتر الشكر
+                            {S.tools.gratitude.title}
                           </Text>
                         </View>
                         <Text className="text-start text-xs text-muted-foreground">
-                          «أشكرك يا رب على سلامة البيت واليوم الهادي»
+                          {S.gratitudeExample}
                         </Text>
                       </View>
                     </View>
@@ -639,23 +623,23 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   <Pressable
                     onPress={handleOpenGoogleDialog}
                     accessibilityRole="button"
-                    accessibilityLabel="استمر باستخدام جوجل"
+                    accessibilityLabel={S.continueWithGoogle}
                     className="min-h-[44px] w-full flex-row items-center justify-center gap-2.5 rounded-xl bg-primary px-6 py-3.5"
                   >
                     <GoogleLogoIcon size={18} />
                     <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-                      استمر باستخدام جوجل
+                      {S.continueWithGoogle}
                     </Text>
                   </Pressable>
 
                   <Pressable
                     onPress={completeOnboarding}
                     accessibilityRole="button"
-                    accessibilityLabel="استمر بدون تسجيل"
+                    accessibilityLabel={S.continueWithoutSignIn}
                     className="min-h-[44px] items-center justify-center self-center px-4 py-1.5"
                   >
                     <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm text-muted-foreground underline">
-                      استمر بدون تسجيل
+                      {S.continueWithoutSignIn}
                     </Text>
                   </Pressable>
                 </View>
@@ -669,7 +653,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       <Dialog open={googleDialogOpen} onOpenChange={setGoogleDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-start">ربط حساب جوجل</DialogTitle>
+            <DialogTitle className="text-start">{S.googleDialogTitle}</DialogTitle>
             <DialogDescription className="text-start">
               {uiCopy('onboarding3GoogleDialogBody', profile.gender)}
             </DialogDescription>
@@ -679,18 +663,18 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               onPress={() => setGoogleDialogOpen(false)}
               disabled={isSigningIn}
               accessibilityRole="button"
-              accessibilityLabel="إغلاق النافذة"
+              accessibilityLabel={S.closeDialog}
               className="min-h-[44px] items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
             >
               <Text className="text-sm font-bold text-foreground">
-                إغلاق النافذة
+                {S.closeDialog}
               </Text>
             </Pressable>
             <Pressable
               onPress={handleConfirmGoogleSignIn}
               disabled={isSigningIn}
               accessibilityRole="button"
-              accessibilityLabel="متابعة مع جوجل"
+              accessibilityLabel={S.proceedWithGoogle}
               accessibilityState={{ disabled: isSigningIn }}
               className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3"
             >
@@ -700,7 +684,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 <GoogleLogoIcon size={16} />
               )}
               <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-                متابعة مع جوجل
+                {S.proceedWithGoogle}
               </Text>
             </Pressable>
           </DialogFooter>

@@ -29,7 +29,7 @@ function useIsMobile() {
 
 export function AdminShell() {
   const isMobile = useIsMobile();
-  const { t, lang, dir, formatNumber, toggleLang } = useI18n();
+  const { t, lang, dir, formatNumber, toggleLang, nextLangName } = useI18n();
   const { user, logout } = useAuth();
   const queryClient = useQueryClient();
 
@@ -61,6 +61,7 @@ export function AdminShell() {
     { to: '/blessings', label: t.nav.blessings },
     { to: '/suggestions', label: t.nav.suggestions, count: pending.data?.adminSuggestions.length ?? 0 },
     { to: '/audit-log', label: t.nav.auditLog },
+    { to: '/api-keys', label: t.nav.apiKeys },
   ];
 
   return (
@@ -101,7 +102,7 @@ export function AdminShell() {
               {t.nav.contentVersion} {formatNumber(version.data?.adminContentVersion ?? 0)}
             </Badge>
             <Button variant="outline" size="sm" onClick={toggleLang}>
-              {t.nav.switchLanguage}
+              {nextLangName}
             </Button>
             <Button variant="ghost" size="sm" onClick={signOut} aria-label={t.nav.signOut}>
               <LogOut aria-hidden="true" />
@@ -121,7 +122,7 @@ export function AdminShell() {
               {user?.email}
             </span>
             <Button variant="outline" size="sm" onClick={toggleLang}>
-              {t.nav.switchLanguage}
+              {nextLangName}
             </Button>
             <Button
               variant="ghost"

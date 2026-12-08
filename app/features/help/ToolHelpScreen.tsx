@@ -23,6 +23,7 @@ import {
   TOOL_HELP_CONTENT,
   type ToolId,
 } from './help-content';
+import { HELP_STRINGS as S } from './strings';
 
 interface ToolHelpScreenProps {
   tool: ToolId;
@@ -71,12 +72,12 @@ export function ToolHelpScreen({ tool }: ToolHelpScreenProps) {
   return (
     <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-background">
       <View className="flex-row items-center gap-3 px-6 py-3">
-        <BackButton label="رجوع" />
+        <BackButton label={S.back} />
         <Text
           maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
           className="flex-1 text-xl font-bold text-foreground"
         >
-          {`مساعدة — ${content.title}`}
+          {S.screenTitle(content.title)}
         </Text>
       </View>
 
@@ -106,19 +107,19 @@ export function ToolHelpScreen({ tool }: ToolHelpScreenProps) {
         <Pressable
           onPress={handleReplayTour}
           accessibilityRole="button"
-          accessibilityLabel="إعادة الجولة التعريفية"
+          accessibilityLabel={S.replayTour}
           className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3"
         >
           <Icon as={RotateCcw} size={18} className="text-accent" />
           <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">
-            إعادة الجولة التعريفية
+            {S.replayTour}
           </Text>
         </Pressable>
 
         {/* FAQ Shortcut Chips */}
         <View className="gap-3">
           <Text className="text-sm font-bold text-muted-foreground">
-            أسئلة متكررة
+            {S.faqHeading}
           </Text>
           <ScrollView
             horizontal
@@ -199,7 +200,7 @@ export function ToolHelpScreen({ tool }: ToolHelpScreenProps) {
         {/* Support Footer */}
         <View className="gap-3 rounded-2xl border border-border bg-card p-4">
           <Text className="text-sm font-bold text-foreground">
-            محتاج مساعدة زيادة؟
+            {S.needMoreHelp}
           </Text>
           <View className="gap-2">
             <Pressable
@@ -207,13 +208,13 @@ export function ToolHelpScreen({ tool }: ToolHelpScreenProps) {
                 void openSupportUrl(SUPPORT_URLS.whatsapp);
               }}
               accessibilityRole="button"
-              accessibilityLabel="تواصل عبر واتساب"
+              accessibilityLabel={S.whatsapp}
               className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-border bg-background px-4 py-3"
             >
               <View className="flex-row items-center gap-2">
                 <Icon as={MessageCircle} size={18} className="text-accent" />
                 <Text className="text-sm font-bold text-foreground">
-                  تواصل عبر واتساب
+                  {S.whatsapp}
                 </Text>
               </View>
               <Icon
@@ -228,11 +229,11 @@ export function ToolHelpScreen({ tool }: ToolHelpScreenProps) {
                 void openSupportUrl(SUPPORT_URLS.support);
               }}
               accessibilityRole="button"
-              accessibilityLabel="ابعت استفسار"
+              accessibilityLabel={S.sendQuestion}
               className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-border bg-background px-4 py-3"
             >
               <Text className="text-sm font-bold text-foreground">
-                ابعت استفسار
+                {S.sendQuestion}
               </Text>
               <Icon
                 as={ExternalLink}

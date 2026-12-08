@@ -66,7 +66,13 @@ export function configureApp(
       callback(null, allowedOrigins.has(origin));
     },
     credentials: true,
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Roi-Admin', 'Apollo-Require-Preflight'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Roi-Admin',
+      'X-Api-Key',
+      'Apollo-Require-Preflight',
+    ],
   });
   app.useBodyParser('json', { limit: '100kb' });
   app.enableShutdownHooks();

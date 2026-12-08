@@ -43,7 +43,7 @@ import {
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import { db, deviceClock } from '../db/client';
 import {
   getGoogleSessionToken,
@@ -68,11 +68,12 @@ import {
   updatePersonalItem,
   type PersonalItemRow,
 } from './personal-items';
+import { copyLabelFor, S } from './strings';
 
 const KIND_OPTIONS: readonly { id: ContentKind; label: string }[] = [
-  { id: 'verse', label: 'آية' },
-  { id: 'name_of_god', label: 'اسم من أسماء الله' },
-  { id: 'blessing', label: 'بركة' },
+  { id: 'verse', label: S.kindLabels.verse },
+  { id: 'name_of_god', label: S.kindLabels.name_of_god },
+  { id: 'blessing', label: S.kindLabels.blessing },
 ];
 
 export interface SuggestFeedback {
@@ -81,13 +82,10 @@ export interface SuggestFeedback {
   itemId: string;
 }
 
-const SUGGEST_SUCCESS_MESSAGE = 'تم إرسال اقتراحك للمراجعة — شكراً لمشاركتك';
-const DAILY_LIMIT_MESSAGE =
-  'وصلت للحد اليومي للاقتراحات النهاردة — جرّب تاني بكرة';
-const SUGGEST_NOT_ALLOWED_MESSAGE =
-  'النص ده مينفعش يتقترح للكل لأن فيه روابط أو رموز غير مسموحة — شيلها وجرّب تاني';
-const RATE_LIMIT_MESSAGE =
-  'بعتّ اقتراحات كتير في وقت قصير — استنى دقيقة وجرّب تاني';
+const SUGGEST_SUCCESS_MESSAGE = S.suggestSuccess;
+const DAILY_LIMIT_MESSAGE = S.suggestDailyLimit;
+const SUGGEST_NOT_ALLOWED_MESSAGE = S.suggestNotAllowed;
+const RATE_LIMIT_MESSAGE = S.suggestRateLimited;
 
 function mapSuggestionErrorMessage(err: unknown, gender: Gender): string {
   if (err instanceof SuggestionSubmitError) {
@@ -320,7 +318,7 @@ export function PersonalItemDialog({
 
   const isEditing = editingItem !== null;
   const titleLabel =
-    kind === 'verse' ? ar.personalItemRefLabel : ar.personalItemTitleLabel;
+    kind === 'verse' ? L.personalItemRefLabel : L.personalItemTitleLabel;
 
   const canSave = hasMeaningfulText(title) && hasMeaningfulText(text);
 
@@ -410,7 +408,7 @@ export function PersonalItemDialog({
             <Pressable
               onPress={() => onOpenChange(false)}
               accessibilityRole="button"
-              accessibilityLabel="إغلاق"
+              accessibilityLabel={S.close}
               className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
             >
               <Icon as={X} size={22} className="text-foreground" />
@@ -420,19 +418,19 @@ export function PersonalItemDialog({
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
               className="flex-1 text-center text-lg font-bold text-foreground"
             >
-              {isEditing ? 'تعديل عنصر شخصي' : 'إضافة عنصر شخصي'}
+              {isEditing ? S.editPersonalTitle : S.addPersonalTitle}
             </Text>
             <Pressable
               onPress={handleSave}
               disabled={!canSave}
               accessibilityRole="button"
-              accessibilityLabel={ar.saveItem}
+              accessibilityLabel={L.saveItem}
               accessibilityState={{ disabled: !canSave }}
               hitSlop={8}
               className={`min-h-[36px] flex-row items-center gap-1 rounded-xl bg-primary px-3 ${canSave ? '' : 'opacity-40'}`}
             >
               <Text className="text-sm font-bold text-primary-foreground">
-                {ar.homeSave}
+                {L.homeSave}
               </Text>
               <Icon as={Check} size={16} className="text-primary-foreground" />
             </Pressable>
@@ -481,7 +479,9 @@ export function PersonalItemDialog({
 
             {kind === 'verse' ? (
               <View className="gap-3">
-                <BibleSearchButton gender={gender} onSelect={pickResult} />
+                {/* inNativeModal: this dialog is an RN <Modal>, so the search must open in
+                    a nested Modal (the root portal is behind it and the tap looked dead). */}
+                <BibleSearchButton gender={gender} onSelect={pickResult} inNativeModal />
               </View>
             ) : null}
 
@@ -505,7 +505,7 @@ export function PersonalItemDialog({
 
             <View className="gap-2">
               <Text className="text-start text-sm font-bold text-foreground">
-                {ar.personalItemTextLabel}
+                {L.personalItemTextLabel}
               </Text>
               <TextInput
                 onChangeText={(value) => {
@@ -517,9 +517,9 @@ export function PersonalItemDialog({
                 }}
                 selection={selection}
                 onSelectionChange={(e) => setSelection(e.nativeEvent.selection)}
-                placeholder={ar.personalItemTextLabel}
+                placeholder={L.personalItemTextLabel}
                 placeholderClassName="text-muted-foreground"
-                accessibilityLabel={ar.personalItemTextLabel}
+                accessibilityLabel={L.personalItemTextLabel}
                 multiline
                 textAlignVertical="top"
                 maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
@@ -541,14 +541,14 @@ export function PersonalItemDialog({
             {kind === 'blessing' ? (
               <View className="gap-2">
                 <Text className="text-start text-sm font-bold text-foreground">
-                  {ar.personalItemVerseRefLabel}
+                  {L.personalItemVerseRefLabel}
                 </Text>
                 <TextInput
                   value={verseRef}
                   onChangeText={setVerseRef}
-                  placeholder={ar.personalItemVerseRefLabel}
+                  placeholder={L.personalItemVerseRefLabel}
                   placeholderClassName="text-muted-foreground"
-                  accessibilityLabel={ar.personalItemVerseRefLabel}
+                  accessibilityLabel={L.personalItemVerseRefLabel}
                   maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                   className={`min-h-[44px] ${inputClass}`}
                 />
@@ -566,7 +566,7 @@ export function PersonalItemDialog({
               <Pressable
                 onPress={insertNameToken}
                 accessibilityRole="button"
-                accessibilityLabel="أدخل اسمك في النص"
+                accessibilityLabel={S.insertNameA11y}
                 className="min-h-[44px] items-center justify-center rounded-full border border-accent bg-background px-4"
               >
                 <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-accent">
@@ -574,7 +574,7 @@ export function PersonalItemDialog({
                 </Text>
               </Pressable>
               <Text className="flex-1 text-start text-xs text-muted-foreground">
-                اضغط عشان تدخل اسمك في مكان المؤشر، وهيظهر باسمك في الآية.
+                {S.nameTokenHint}
               </Text>
             </View>
           ) : null}
@@ -613,7 +613,7 @@ export function DeletePersonalItemDialog({
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="pe-6 text-start text-xl font-bold leading-snug text-foreground"
           >
-            حذف العنصر الشخصي
+            {S.deletePersonalTitle}
           </DialogTitle>
           <DialogDescription className="text-start text-base text-muted-foreground">
             {uiCopy('leyaanaDeleteConfirmBody', gender)}
@@ -627,21 +627,21 @@ export function DeletePersonalItemDialog({
               onOpenChange(false);
             }}
             accessibilityRole="button"
-            accessibilityLabel="احذف العنصر"
+            accessibilityLabel={S.deleteItem}
             className="min-h-[44px] w-full items-center justify-center rounded-xl bg-destructive px-6 py-3"
           >
             <Text className="text-sm font-bold text-destructive-foreground">
-              احذف العنصر
+              {S.deleteItem}
             </Text>
           </Pressable>
           <Pressable
             onPress={() => onOpenChange(false)}
             accessibilityRole="button"
-            accessibilityLabel="ارجع عن الحذف"
+            accessibilityLabel={S.keepItem}
             className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
           >
             <Text className="text-sm font-bold text-foreground">
-              ارجع عن الحذف
+              {S.keepItem}
             </Text>
           </Pressable>
         </DialogFooter>
@@ -650,14 +650,7 @@ export function DeletePersonalItemDialog({
   );
 }
 
-const EXPLAINER_BODY: Record<ContentKind, string> = {
-  verse:
-    'ضفت آية شخصية — تقدر تقترحها للكل، فتظهر لباقي المستخدمين بعد ما نراجعها.',
-  name_of_god:
-    'ضفت اسم شخصي من أسماء الله — تقدر تقترحه للكل، فيظهر لباقي المستخدمين بعد ما نراجعه.',
-  blessing:
-    'ضفت بركة شخصية — تقدر تقترحها للكل، فتظهر لباقي المستخدمين بعد ما نراجعها.',
-};
+const EXPLAINER_BODY: Record<ContentKind, string> = S.explainerBody;
 
 /** One-time explanation shown on the first tap of "اقترح للكل". */
 export function SuggestExplainerDialog({
@@ -674,12 +667,12 @@ export function SuggestExplainerDialog({
       <DialogContent className="rounded-2xl border border-border bg-background p-6">
         <DialogHeader className="gap-2">
           <DialogTitle className="pe-6 text-start text-xl font-bold leading-snug text-foreground">
-            {ar.suggestToAll}
+            {L.suggestToAll}
           </DialogTitle>
           <DialogDescription className="text-start text-base text-muted-foreground">
             {item ? EXPLAINER_BODY[item.kind as ContentKind] : ''}
             {'\n\n'}
-            هنبعت النص ده بس، ومن غير أي بيانات تانية عنك.
+            {S.explainerPrivacy}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2 pt-4">
@@ -689,7 +682,7 @@ export function SuggestExplainerDialog({
             className="min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-6 py-3"
           >
             <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-              فهمت، كمّل
+              {S.explainerContinue}
             </Text>
           </Pressable>
           <Pressable
@@ -697,7 +690,7 @@ export function SuggestExplainerDialog({
             accessibilityRole="button"
             className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
           >
-            <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">مش دلوقتي</Text>
+            <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">{S.notNow}</Text>
           </Pressable>
         </DialogFooter>
       </DialogContent>
@@ -738,11 +731,10 @@ export function SuggestSignInDialog({
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="pe-6 text-start text-xl font-bold leading-snug text-foreground"
           >
-            {ar.suggestToAll}
+            {L.suggestToAll}
           </DialogTitle>
           <DialogDescription className="text-start text-base text-muted-foreground">
-            عشان نراجع الاقتراحات ونمنع السبام، محتاجين نسجّل بحساب جوجل الأول —
-            ومن غير ما نرفع أي بيانات شخصية تانية.
+            {S.signInBody}
           </DialogDescription>
         </DialogHeader>
 
@@ -757,25 +749,25 @@ export function SuggestSignInDialog({
             disabled={submitting}
             onPress={onConfirmSignInAndSubmit}
             accessibilityRole="button"
-            accessibilityLabel="سجّل بجوجل وابعت الاقتراح"
+            accessibilityLabel={S.signInAndSend}
             className={`min-h-[44px] w-full flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 ${
               submitting ? 'opacity-70' : ''
             }`}
           >
             {submitting ? <ActivityIndicator size="small" /> : null}
             <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-              سجّل بجوجل وابعت الاقتراح
+              {S.signInAndSend}
             </Text>
           </Pressable>
           <Pressable
             disabled={submitting}
             onPress={() => onOpenChange(false)}
             accessibilityRole="button"
-            accessibilityLabel="إغلاق النافذة"
+            accessibilityLabel={S.closeDialog}
             className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
           >
             <Text className="text-sm font-bold text-foreground">
-              إغلاق النافذة
+              {S.closeDialog}
             </Text>
           </Pressable>
         </DialogFooter>
@@ -828,16 +820,16 @@ export function PersonalItemsSection({
           maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
           className="text-start text-xl font-bold text-foreground"
         >
-          عناصري الشخصية
+          {S.myPersonalItems}
         </Text>
         <Pressable
           onPress={onAddPress}
           accessibilityRole="button"
-          accessibilityLabel="أضف عنصر شخصي"
+          accessibilityLabel={S.addPersonalA11y}
           className="min-h-[44px] shrink-0 flex-row items-center gap-1 rounded-xl border border-border bg-card px-3 py-2"
         >
           <Text numberOfLines={1} textBreakStrategy="simple" className="text-sm font-bold text-foreground">
-            {ar.addPersonalItem}
+            {L.addPersonalItem}
           </Text>
           <Icon as={Plus} size={16} className="text-foreground" />
         </Pressable>
@@ -850,7 +842,7 @@ export function PersonalItemsSection({
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="text-center text-xl font-bold text-foreground"
           >
-            {ar.emptyPersonalTitle}
+            {L.emptyPersonalTitle}
           </Text>
           <Text className="text-center text-base text-muted-foreground">
             {uiCopy('leyaanaEmptyPersonalBody', gender)}
@@ -865,12 +857,7 @@ export function PersonalItemsSection({
             const isSuggesting = suggestingItemId === item.id;
             const itemFeedback =
               suggestFeedback?.itemId === item.id ? suggestFeedback : null;
-            const copyA11yLabel =
-              item.kind === 'verse'
-                ? 'انسخ الآية'
-                : item.kind === 'name_of_god'
-                  ? 'انسخ الاسم'
-                  : 'انسخ البركة';
+            const copyA11yLabel = copyLabelFor(item.kind as ContentKind);
 
             return (
               <View
@@ -918,13 +905,13 @@ export function PersonalItemsSection({
                     disabled={isSuggesting}
                     onPress={() => onSuggest(item)}
                     accessibilityRole="button"
-                    accessibilityLabel={ar.suggestToAll}
+                    accessibilityLabel={L.suggestToAll}
                     className={`min-h-[44px] flex-row items-center gap-1.5 rounded-xl border border-border bg-background px-3 ${
                       isSuggesting ? 'opacity-70' : ''
                     }`}
                   >
                     <Text className="text-xs font-bold text-foreground">
-                      {ar.suggestToAll}
+                      {L.suggestToAll}
                     </Text>
                     {isSuggesting ? (
                       <ActivityIndicator size="small" />
@@ -938,7 +925,7 @@ export function PersonalItemsSection({
                       onPress={() => onToggleFavorite(item)}
                       accessibilityRole="button"
                       accessibilityLabel={
-                        isStarred ? 'إزالة من المفضلة' : 'أضف للمفضلة'
+                        isStarred ? S.removeFavorite : S.addFavorite
                       }
                       accessibilityState={{ selected: isStarred }}
                       className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
@@ -968,7 +955,7 @@ export function PersonalItemsSection({
                     <Pressable
                       onPress={() => onEdit(item)}
                       accessibilityRole="button"
-                      accessibilityLabel="عدّل العنصر الشخصي"
+                      accessibilityLabel={S.editPersonalA11y}
                       className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
                     >
                       <Icon
@@ -980,7 +967,7 @@ export function PersonalItemsSection({
                     <Pressable
                       onPress={() => onDelete(item)}
                       accessibilityRole="button"
-                      accessibilityLabel="احذف العنصر الشخصي"
+                      accessibilityLabel={S.deletePersonalA11y}
                       className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
                     >
                       <Icon

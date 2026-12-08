@@ -1,4 +1,5 @@
 import {
+  Check,
   MessageCircle,
   Mic,
   Moon,
@@ -16,8 +17,10 @@ import { View } from 'react-native';
 
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
+import { localDigits } from '../../lib/i18n/language';
 import { TILE_CARD } from '../home/HomeTile';
 import { HOME_REGISTRY } from '../home/registry';
+import { MOCKUP_STRINGS as M } from './strings';
 
 /**
  * Static, decorative pictures for «إيه الجديد» slides. Hidden from screen
@@ -61,7 +64,7 @@ export function VersePlayMockup() {
       <View className="w-full gap-3 rounded-2xl border border-border bg-background p-3">
         <View className="flex-row items-center gap-2">
           <View className="flex-1 flex-row items-center gap-2">
-            <Text className="text-start text-sm font-bold text-foreground">مزمور ٢٣: ١</Text>
+            <Text className="text-start text-sm font-bold text-foreground">{M.verseRef}</Text>
             <Icon as={Mic} size={16} className="text-accent" />
           </View>
           <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary">
@@ -70,7 +73,7 @@ export function VersePlayMockup() {
           <Icon as={MoreVertical} size={18} className="text-muted-foreground" />
         </View>
         <Text numberOfLines={2} className="text-start text-sm text-foreground">
-          الرب راعيّ فلا يعوزني شيء. في مراعٍ خضر يربضني.
+          {M.verseText}
         </Text>
       </View>
     </MockupFrame>
@@ -78,9 +81,9 @@ export function VersePlayMockup() {
 }
 
 const PLAY_MODES = [
-  { icon: Repeat, caption: 'تشغيل عادي', on: false },
-  { icon: Repeat1, caption: 'تكرار الآية', on: true },
-  { icon: Repeat, caption: 'تكرار الكل', on: false },
+  { icon: Repeat, caption: M.playNormal, on: false },
+  { icon: Repeat1, caption: M.repeatOne, on: true },
+  { icon: Repeat, caption: M.repeatAll, on: false },
 ];
 
 export function PlayModesMockup() {
@@ -109,12 +112,12 @@ export function PlayModesMockup() {
 }
 
 const HIDE_CHIPS = [
-  { label: 'إخفاء ٢٥٪', on: false },
-  { label: 'إخفاء ٥٠٪', on: true },
-  { label: 'إخفاء الكل', on: false },
+  { label: M.hide25, on: false },
+  { label: M.hide50, on: true },
+  { label: M.hideAll, on: false },
 ];
 // null = a hidden word, drawn as a bar.
-const HIDE_WORDS = ['الرب', null, 'فلا', null, 'شيء', null];
+const HIDE_WORDS = M.hideWords;
 
 export function GradualHideMockup() {
   return (
@@ -166,9 +169,9 @@ export function DailyFiveMockup() {
 }
 
 const SHARE_OPTIONS = [
-  { icon: MessageCircle, label: 'ستوري واتساب', primary: true },
-  { icon: Share2, label: 'السوشيال ميديا', primary: false },
-  { icon: Send, label: 'رسالة لأصحابك', primary: false },
+  { icon: MessageCircle, label: M.whatsappStory, primary: true },
+  { icon: Share2, label: M.socialMedia, primary: false },
+  { icon: Send, label: M.messageFriends, primary: false },
 ];
 
 export function ShareMockup() {
@@ -200,9 +203,9 @@ export function ShareMockup() {
 }
 
 const THEME_MODES = [
-  { icon: Sun, label: 'فاتح' },
-  { icon: Moon, label: 'غامق' },
-  { icon: Smartphone, label: 'حسب الجهاز' },
+  { icon: Sun, label: M.light },
+  { icon: Moon, label: M.dark },
+  { icon: Smartphone, label: M.system },
 ];
 const SWATCHES = ['bg-primary', 'bg-accent', 'bg-secondary', 'bg-muted'];
 
@@ -223,6 +226,52 @@ export function ThemesMockup() {
             <View key={c} className={`h-8 w-8 rounded-full border border-border ${c}`} />
           ))}
         </View>
+      </View>
+    </MockupFrame>
+  );
+}
+
+const READING_CHAPTERS = [
+  { c: 34, read: true },
+  { c: 35, read: true },
+  { c: 36, read: false },
+];
+
+export function ReadingPlanMockup() {
+  return (
+    <MockupFrame>
+      <View className="w-full gap-2 rounded-2xl border border-border bg-background p-3">
+        <View className="flex-row items-center gap-2">
+          <Icon as={HOME_REGISTRY.readingPlan.icon} size={18} className="text-accent" />
+          <Text numberOfLines={1} className="flex-1 text-start text-sm font-bold text-foreground">
+            {M.readingPlanTitle}
+          </Text>
+          <Text numberOfLines={1} className="text-xs font-bold text-accent">
+            {M.readingPlanDay}
+          </Text>
+        </View>
+        <Text className="text-start text-sm font-bold text-foreground">{M.readingPlanBook}</Text>
+        <View className="flex-row gap-2">
+          {READING_CHAPTERS.map((ch) => (
+            <View
+              key={ch.c}
+              className={`h-9 min-w-[44px] flex-row items-center justify-center gap-1 rounded-xl border px-2 ${
+                ch.read ? 'border-primary bg-primary' : 'border-border bg-card'
+              }`}
+            >
+              {ch.read ? <Icon as={Check} size={12} className="text-primary-foreground" /> : null}
+              <Text
+                className={`text-xs font-bold ${ch.read ? 'text-primary-foreground' : 'text-foreground'}`}
+              >
+                {localDigits(ch.c)}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <View className="h-1.5 flex-row overflow-hidden rounded-full bg-muted">
+          <View className="w-1/12 rounded-full bg-accent" />
+        </View>
+        <Text className="text-start text-xs text-muted-foreground">{M.readingPlanProgress}</Text>
       </View>
     </MockupFrame>
   );

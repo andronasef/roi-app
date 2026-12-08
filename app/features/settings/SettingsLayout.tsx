@@ -1,5 +1,5 @@
 import { type Href, Link } from 'expo-router';
-import { ChevronLeft, type LucideIcon } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react-native';
 import { Children, Fragment, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
@@ -15,7 +15,12 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
+import { isRtlUi } from '../../lib/i18n/language';
+import { S } from './strings';
+
+/** Points to the end side (forward): left in RTL, right in LTR. */
+const ForwardChevron = isRtlUi() ? ChevronLeft : ChevronRight;
 
 /** Screen shell shared by the settings list and every settings page. */
 export function SettingsPage({
@@ -40,7 +45,7 @@ export function SettingsPage({
           {isRoot ? (
             <BackButton />
           ) : (
-            <BackButton fallback={ROUTES.settings} label={ar.settingsBack} />
+            <BackButton fallback={ROUTES.settings} label={L.settingsBack} />
           )}
           <Text
             accessibilityRole="header"
@@ -117,7 +122,7 @@ export function SettingsRow({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={value ? `${label}، ${value}` : label}
+      accessibilityLabel={value ? `${label}${S.labelValueSep}${value}` : label}
       accessibilityState={{ disabled }}
       className="min-h-[52px] flex-row items-center gap-3 px-4 py-3 active:bg-muted"
     >
@@ -136,7 +141,7 @@ export function SettingsRow({
         </Text>
       ) : null}
       {trailing ?? (
-        <Icon as={ChevronLeft} size={18} className="text-muted-foreground" />
+        <Icon as={ForwardChevron} size={18} className="text-muted-foreground" />
       )}
     </Pressable>
   );

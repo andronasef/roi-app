@@ -33,6 +33,12 @@ export interface TabPagerProps {
   pageScrollable?: boolean;
   /** Hide the tab strip and underline (pages + swipe only, e.g. a slide show). `tabs` still sets keys, count and labels. */
   hideTabBar?: boolean;
+  /**
+   * Optional refs to each page's vertical ScrollView, by page index (only when
+   * `pageScrollable`). Lets a screen scroll a page itself, e.g. to bring a
+   * deep-linked card into view (ليا أنا opened from a widget).
+   */
+  pageScrollRefs?: readonly (RefObject<ScrollView | null> | undefined)[];
 }
 
 // Transforms are not mirrored by RN in RTL, so flip the sign ourselves.
@@ -51,6 +57,7 @@ export function TabPager({
   tabBarRef,
   pageScrollable = true,
   hideTabBar = false,
+  pageScrollRefs,
 }: TabPagerProps) {
   // Start from the window width (the pager is full width) so pages render on the
   // first frame; onLayout corrects it if it differs. Starting at 0 rendered empty
@@ -164,6 +171,7 @@ export function TabPager({
                   progress={progress}
                   active={i === activeIndex}
                   scrollable={pageScrollable}
+                  scrollRef={pageScrollRefs?.[i]}
                 >
                   {allMounted || i === activeIndex ? page : null}
                 </PagePanel>
@@ -181,6 +189,7 @@ function PagePanel({
   progress,
   active,
   scrollable,
+  scrollRef,
   children,
 }: {
   index: number;
@@ -188,6 +197,7 @@ function PagePanel({
   progress: { value: number };
   active: boolean;
   scrollable: boolean;
+  scrollRef?: RefObject<ScrollView | null>;
   children: ReactNode;
 }) {
   const style = useAnimatedStyle(() => ({
@@ -205,6 +215,7 @@ function PagePanel({
     >
       {scrollable ? (
         <ScrollView
+          ref={scrollRef}
           className="flex-1"
           contentContainerClassName="gap-4 px-6 py-6"
           keyboardShouldPersistTaps="handled"

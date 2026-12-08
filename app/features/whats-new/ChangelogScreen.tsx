@@ -1,20 +1,24 @@
-import { toArabicDigits } from '@roi/shared';
 import { Link } from 'expo-router';
-import { ChevronLeft } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
+import { isRtlUi } from '../../lib/i18n/language';
 import { SettingsPage } from '../settings/SettingsLayout';
 import { RELEASES } from './releases';
+import { WHATS_NEW_STRINGS as S } from './strings';
+
+// Points forward: left in RTL, right in LTR.
+const ForwardChevron = isRtlUi() ? ChevronLeft : ChevronRight;
 
 /** «سجل التحديثات»: every release, newest first; each opens its slides. */
 export function ChangelogScreen() {
   return (
-    <SettingsPage title="سجل التحديثات">
+    <SettingsPage title={S.changelogTitle}>
       {RELEASES.map((release) => {
-        const label = `الإصدار ${toArabicDigits(release.version)}`;
+        const label = S.version(release.version);
         return (
           <Link
             key={release.version}
@@ -30,7 +34,7 @@ export function ChangelogScreen() {
                 <Text className="flex-1 text-start text-base font-bold text-foreground">
                   {label}
                 </Text>
-                <Icon as={ChevronLeft} size={18} className="text-muted-foreground" />
+                <Icon as={ForwardChevron} size={18} className="text-muted-foreground" />
               </View>
               {release.slides.map((slide) => (
                 <View key={slide.id} className="gap-0.5">
@@ -41,7 +45,7 @@ export function ChangelogScreen() {
                     {slide.body}
                   </Text>
                   <Text className="text-start text-xs font-bold text-accent">
-                    فين: {slide.where}
+                    {S.where(slide.where)}
                   </Text>
                 </View>
               ))}

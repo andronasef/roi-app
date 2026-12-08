@@ -23,7 +23,8 @@
         "AppStoreCountry": "eg",
         "CFBundleDevelopmentRegion": "ar",
         "CFBundleLocalizations": [
-          "ar"
+          "ar",
+          "en"
         ],
         "ITSAppUsesNonExemptEncryption": false
       },
@@ -101,13 +102,7 @@
           }
         }
       ],
-      [
-        "expo-localization",
-        {
-          "supportsRTL": true,
-          "forcesRTL": true
-        }
-      ],
+      "expo-localization",
       [
         "expo-font",
         {
@@ -202,6 +197,18 @@
                   "systemLarge"
                 ]
               }
+            },
+            {
+              "name": "ReadingPlanWidget",
+              "displayName": "خطة القراية",
+              "description": "قراية النهارده وتقدمك في خطة القراية",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge"
+                ]
+              }
             }
           ]
         }
@@ -255,6 +262,18 @@
               "label": "دفتر الشكر",
               "description": "سطر شكر النهاردة",
               "previewImage": "./assets/widgets/gratitude-preview.png",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "ReadingPlanWidget",
+              "label": "خطة القراية",
+              "description": "قراية النهارده وتقدمك في خطة القراية",
+              "previewImage": "./assets/widgets/reading-plan-preview.png",
               "minWidth": "110dp",
               "minHeight": "110dp",
               "targetCellWidth": 3,

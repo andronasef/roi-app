@@ -7,6 +7,7 @@ import { AdminShell } from '@/components/layout/AdminShell';
 import { ToasterProvider } from '@/components/ui/toaster';
 import { KIND_BY_ROUTE } from '@/lib/admin-api';
 import { I18nProvider } from '@/lib/i18n';
+import { ApiKeysPage } from '@/pages/ApiKeysPage';
 import { AuditLogPage } from '@/pages/AuditLogPage';
 import { CatalogPage, ItemEditorRoute } from '@/pages/CatalogPage';
 import { LoginPage } from '@/pages/LoginPage';
@@ -35,6 +36,7 @@ function AuthGate() {
         <Route path="suggestions" element={<ModerationQueuePage />} />
         <Route path="suggestions/:id" element={<SuggestionReviewPage />} />
         <Route path="audit-log" element={<AuditLogPage />} />
+        <Route path="api-keys" element={<ApiKeysPage />} />
         <Route path="*" element={<Navigate to="/verses" replace />} />
       </Route>
     </Routes>

@@ -1,5 +1,5 @@
 import { localDateKey } from '@roi/shared';
-import { Link, useFocusEffect } from 'expo-router';
+import { type Href, Link, useFocusEffect, useRouter } from 'expo-router';
 import { Pencil, Settings } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -32,13 +32,14 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { DEV_TOOLS_ENABLED, ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import {
   getHomeIntroDismissed,
   getNewHomeTools,
   setHomeIntroDismissed,
   setHomeToolsSeen,
 } from '../../services/storage';
+import { useAttention } from '../attention/useAttention';
 import { db, deviceClock } from '../db/client';
 import { getGratitudeLineByDate } from '../gratitude/repository';
 import { countedPrayers } from '../intercession/models';
@@ -58,12 +59,17 @@ import {
   type HomeTileConfig,
 } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
+import { getCurrentPlan } from '../reading-plan/repository';
 import { useContentVersion } from '../sync/ContentGate';
+import { TipCard } from '../tips/TipCard';
+import type { TipDef } from '../tips/tips';
+import { useHomeTip } from '../tips/useHomeTip';
 import { buildHomePeeks } from './daily';
 import { gridMetrics, GRID_GAP, rectStyle, rows } from './grid';
 import { fitTiles, HomeEditor } from './HomeEditor';
 import { HomeTileBody, TILE_CARD, type HomeDailyCounts } from './HomeTile';
 import { HOME_REGISTRY } from './registry';
+import { S } from './strings';
 
 function loadVerses() {
   return {
@@ -94,7 +100,9 @@ function loadSyncDailyCounts(
 /**
  * Personalized أدواتك Home screen (HOME-03, HOME-05, D-05..D-07):
  * - Gender-aware personalized greeting and settings gear
- * - One-time dismissible MMKV intro card
+ * - One-time dismissible MMKV intro card, then the «نصايح» tips card; both are
+ *   self-appearing prompts, so they go through the attention coordinator
+ *   (features/attention): at most one prompt per session, intro first
  * - Compact weekly verse peek synced on focus and silent 6h delta updates
  * - أدواتك grid (Phase 4 renders ليا أنا only) with inline تعديل الأدوات edit mode
  */
@@ -114,6 +122,10 @@ export function HomeScreen() {
   const [introDismissed, setIntroDismissed] = useState<boolean>(() =>
     getHomeIntroDismissed(),
   );
+  // Onboarding card: every session until dismissed, unless a higher prompt
+  // (update, What's New) owns this session; then it waits for the next one.
+  const introAllowed = useAttention('homeIntro', !introDismissed);
+  const router = useRouter();
   // Tools added since the user last closed the editor (dot + «جديد» badges).
   const [newTools, setNewTools] = useState(() =>
     getNewHomeTools(IMPLEMENTED_HOME_TOOLS),
@@ -179,6 +191,8 @@ export function HomeScreen() {
     setIntroDismissed(true);
   }, []);
 
+  const { tip, handle: handleTip } = useHomeTip(peekTick);
+
   const startEditing = () => {
     const start = tiles.filter((tile) => IMPLEMENTED_HOME_TOOLS.has(tile.id));
     draftStartRef.current = JSON.stringify(start);
@@ -201,6 +215,13 @@ export function HomeScreen() {
     },
     [draft, setLayout, tiles],
   );
+
+  // «وريني»: counts as handled (it never comes back), then opens the place.
+  const showTip = (t: TipDef) => {
+    handleTip(t);
+    if (t.target?.kind === 'homeEdit') startEditing();
+    else if (t.target?.kind === 'route') router.push(t.target.href as Href);
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -253,6 +274,7 @@ export function HomeScreen() {
         blessing: pickDailyBlessing(db, now),
         name: pickDailyNameOfGod(db, now),
         prayers: listPrayersWithStats(db),
+        readingPlan: getCurrentPlan(db, now),
       },
       profile,
       localDateKey(now),
@@ -298,21 +320,21 @@ export function HomeScreen() {
               <Pressable
                 onPress={() => stopEditing(false)}
                 accessibilityRole="button"
-                accessibilityLabel={ar.cancel}
+                accessibilityLabel={L.cancel}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-3"
               >
                 <Text className="text-sm font-bold text-foreground">
-                  {ar.cancel}
+                  {L.cancel}
                 </Text>
               </Pressable>
               <Pressable
                 onPress={() => stopEditing(true)}
                 accessibilityRole="button"
-                accessibilityLabel={ar.homeSaveOrder}
+                accessibilityLabel={L.homeSaveOrder}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-primary px-4"
               >
                 <Text className="text-sm font-bold text-primary-foreground">
-                  {ar.homeSave}
+                  {L.homeSave}
                 </Text>
               </Pressable>
             </>
@@ -323,10 +345,10 @@ export function HomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={
                   newTools.length
-                    ? `${ar.homeEditAction}، ${ar.homeNewToolsNotice} ${newTools
+                    ? `${L.homeEditAction}${S.listSep}${L.homeNewToolsNotice} ${newTools
                         .map((id) => HOME_REGISTRY[id].title)
-                        .join('، ')}`
-                    : ar.homeEditAction
+                        .join(S.listSep)}`
+                    : L.homeEditAction
                 }
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card"
               >
@@ -343,7 +365,7 @@ export function HomeScreen() {
               <Link href={ROUTES.settings} asChild>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="افتح الإعدادات"
+                  accessibilityLabel={S.openSettings}
                   className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card"
                 >
                   <Icon as={Settings} size={22} className="text-foreground" />
@@ -353,7 +375,7 @@ export function HomeScreen() {
           )}
         </View>
 
-        <AnimatedCollapse visible={!introDismissed} collapseGap={24}>
+        <AnimatedCollapse visible={!introDismissed && introAllowed} collapseGap={24}>
           <View className="gap-4 rounded-2xl border border-border bg-card p-4">
             <Text
               accessibilityRole="header"
@@ -377,6 +399,13 @@ export function HomeScreen() {
             </Pressable>
           </View>
         </AnimatedCollapse>
+
+        <TipCard
+          tip={isEditing ? null : tip}
+          gender={profile.gender}
+          onGotIt={handleTip}
+          onShowMe={showTip}
+        />
 
         {draft ? (
           <View className="gap-3">
@@ -445,21 +474,21 @@ export function HomeScreen() {
             <Link href={ROUTES.torture} asChild>
               <Pressable
                 accessibilityRole="link"
-                accessibilityLabel={ar.tortureLink}
+                accessibilityLabel={L.tortureLink}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-5 py-2.5"
               >
                 <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm text-foreground">
-                  {ar.tortureLink}
+                  {L.tortureLink}
                 </Text>
               </Pressable>
             </Link>
             <Link href={ROUTES.spike} asChild>
               <Pressable
                 accessibilityRole="link"
-                accessibilityLabel={ar.spikeLink}
+                accessibilityLabel={L.spikeLink}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-5 py-2.5"
               >
-                <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm text-foreground">{ar.spikeLink}</Text>
+                <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm text-foreground">{L.spikeLink}</Text>
               </Pressable>
             </Link>
           </View>
@@ -468,9 +497,9 @@ export function HomeScreen() {
       <Dialog open={leavePromptOpen} onOpenChange={setLeavePromptOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-start">تحفظ التعديلات؟</DialogTitle>
+            <DialogTitle className="text-start">{S.leaveTitle}</DialogTitle>
             <DialogDescription className="text-start">
-              فيه تغييرات في ترتيب الرئيسية لسه ما اتحفظتش.
+              {S.leaveBody}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -479,14 +508,14 @@ export function HomeScreen() {
               accessibilityRole="button"
               className="min-h-[44px] items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
             >
-              <Text className="text-sm font-bold text-foreground">إلغاء التعديلات</Text>
+              <Text className="text-sm font-bold text-foreground">{S.discardChanges}</Text>
             </Pressable>
             <Pressable
               onPress={() => stopEditing(true)}
               accessibilityRole="button"
               className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-4 py-3"
             >
-              <Text className="text-sm font-bold text-primary-foreground">حفظ</Text>
+              <Text className="text-sm font-bold text-primary-foreground">{S.save}</Text>
             </Pressable>
           </DialogFooter>
         </DialogContent>
@@ -500,7 +529,7 @@ export function HomeScreen() {
           className="absolute self-center rounded-full bg-primary px-6 py-3 shadow-md"
         >
           <Text className="text-sm font-bold text-primary-foreground">
-            {ar.homeBackExitHint}
+            {L.homeBackExitHint}
           </Text>
         </Animated.View>
       ) : null}

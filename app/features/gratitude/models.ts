@@ -1,5 +1,7 @@
-import { EGYPTIAN_MONTHS, toArabicDigits } from '@roi/shared';
 import { z } from 'zod';
+
+import { localDigits, localMonthName } from '../../lib/i18n/language';
+import { S } from './strings';
 
 /** Nightly gratitude reminder settings (D-11, D-12). */
 export const gratitudeReminderSchema = z.object({
@@ -53,15 +55,15 @@ export function formatAnsweredPrefill(
 ): string {
   const trimmedOutcome = outcome?.trim();
   if (trimmedOutcome) {
-    const person = personName?.trim() || 'عام';
-    return `الحمد لله على استجابة الصلاة (${person}): ${trimmedOutcome}`;
+    const person = personName?.trim() || S.prefillGeneralPerson;
+    return S.prefillWithOutcome(person, trimmedOutcome);
   }
   const flat = body.trim().replace(/\s+/g, ' ');
   const snippet =
     flat.length > PREFILL_SNIPPET_MAX
       ? `${flat.slice(0, PREFILL_SNIPPET_MAX).trimEnd()}…`
       : flat;
-  return `الحمد لله على استجابة الصلاة: ${snippet}`;
+  return S.prefillSnippet(snippet);
 }
 
 /**
@@ -96,7 +98,7 @@ export function groupGratitudeByMonth<T extends GratitudeListRow>(
       const [year, month] = monthKey.split('-');
       return {
         monthKey,
-        monthLabel: `${EGYPTIAN_MONTHS[Number(month) - 1] ?? ''} ${toArabicDigits(Number(year))}`,
+        monthLabel: `${localMonthName(Number(month) - 1)} ${localDigits(Number(year))}`,
         items: byMonth
           .get(monthKey)!
           .sort((a, b) => b.localDate.localeCompare(a.localDate)),

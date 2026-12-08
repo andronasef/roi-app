@@ -53,6 +53,12 @@ vi.mock('../../db/client', () => ({
   deviceClock: { now: () => 0, rand: (n: number) => new Uint8Array(n) },
 }));
 
+vi.mock('../content-language', () => ({
+  needsContentLanguageRefresh: () => false,
+  markContentLanguageCurrent: () => {},
+  refreshContentLanguage: vi.fn(),
+}));
+
 vi.mock('../staging', () => ({
   createExpoStagingStore: () => ({}),
 }));

@@ -1,4 +1,4 @@
-import { formatArabicDate, toArabicDigits, type BackupItemCounts } from '@roi/shared';
+import type { BackupItemCounts } from '@roi/shared';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import {
@@ -11,6 +11,7 @@ import {
 } from '../../components/ui/dialog';
 import { Text } from '../../components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
+import { S } from './strings';
 
 export interface RestorePreviewDialogProps {
   open: boolean;
@@ -27,8 +28,8 @@ export interface RestorePreviewDialogProps {
 }
 
 const SOURCE_LABEL: Record<RestorePreviewDialogProps['source'], string> = {
-  drive: 'من جوجل درايف',
-  zip: 'من ملف .zip',
+  drive: S.sourceDrive,
+  zip: S.sourceZip,
 };
 
 /** Shared Restore Preview + Safe Merge dialog for Drive restore and `.zip` import. */
@@ -43,10 +44,11 @@ export function RestorePreviewDialog({
   onConfirm,
 }: RestorePreviewDialogProps) {
   const rows = [
-    `${toArabicDigits(counts.verses)} آية في الحفظ`,
-    `${toArabicDigits(counts.prayers)} صلاة`,
-    `${toArabicDigits(counts.gratitudeLines)} سطر شكر`,
-    `${toArabicDigits(counts.recordings)} تسجيل صوتي`,
+    S.countVerses(counts.verses),
+    S.countPrayers(counts.prayers),
+    S.countGratitudeLines(counts.gratitudeLines),
+    S.countRecordings(counts.recordings),
+    S.countReadingPlans(counts.readingPlans),
   ];
 
   return (
@@ -57,10 +59,10 @@ export function RestorePreviewDialog({
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="pe-6 text-start text-xl font-bold leading-snug text-foreground"
           >
-            معاينة النسخة الاحتياطية
+            {S.previewTitle}
           </DialogTitle>
           <DialogDescription className="text-start text-base text-muted-foreground">
-            {`${SOURCE_LABEL[source]} · تاريخ النسخة: ${formatArabicDate(new Date(exportedAt))}`}
+            {S.previewSubtitle(SOURCE_LABEL[source], new Date(exportedAt))}
           </DialogDescription>
         </DialogHeader>
 
@@ -80,7 +82,7 @@ export function RestorePreviewDialog({
           maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
           className="mt-3 text-start text-sm text-muted-foreground"
         >
-          بياناتك الحالية على الموبايل هتفضل موجودة وهيتم دمجها بأمان.
+          {S.mergeNote}
         </Text>
 
         {error ? (
@@ -98,24 +100,24 @@ export function RestorePreviewDialog({
             onPress={onConfirm}
             disabled={isRestoring}
             accessibilityRole="button"
-            accessibilityLabel="استعادة ودمج البيانات"
+            accessibilityLabel={S.restoreAndMerge}
             accessibilityState={{ disabled: isRestoring }}
             className="min-h-[44px] w-full flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
           >
             {isRestoring ? <ActivityIndicator size="small" /> : null}
             <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-              استعادة ودمج البيانات
+              {S.restoreAndMerge}
             </Text>
           </Pressable>
           <Pressable
             onPress={() => onOpenChange(false)}
             disabled={isRestoring}
             accessibilityRole="button"
-            accessibilityLabel="إلغاء"
+            accessibilityLabel={S.cancel}
             accessibilityState={{ disabled: isRestoring }}
             className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
           >
-            <Text className="text-sm font-bold text-foreground">إلغاء</Text>
+            <Text className="text-sm font-bold text-foreground">{S.cancel}</Text>
           </Pressable>
         </DialogFooter>
       </DialogContent>

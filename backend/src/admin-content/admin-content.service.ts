@@ -1,13 +1,40 @@
 import { randomBytes } from 'node:crypto';
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { type ContentKind, uuidv7 } from '@roi/shared';
+import {
+  type ContentKind,
+  type ContentTranslation,
+  type ContentTranslations,
+  parseContentTranslations,
+  TRANSLATION_LANGUAGES,
+  uuidv7,
+} from '@roi/shared';
 import { eq, isNotNull, isNull } from 'drizzle-orm';
-import type { BlessingDto, NameOfGodDto, VerseDto } from '../content/content.resolver';
 import { ContentService } from '../content/content.service';
 import { compareContentOrder, parseTagsJson } from '../content/snapshot-builder';
+import {
+  compactTranslation,
+  missingTranslationFields,
+  sameTranslation,
+  serializeTranslations,
+  TRANSLATION_FIELDS,
+  type TranslationFieldsInput,
+  type TranslationLanguage,
+  validateTranslationFields,
+  withTranslation,
+} from '../content/translations';
 import type { BackendDatabase } from '../db/client';
 import { DRIZZLE_DB } from '../db/drizzle.module';
 import { blessings, namesOfGod, verses } from '../db/schema';
+import type {
+  AdminBlessingDto as BlessingDto,
+  AdminNameOfGodDto as NameOfGodDto,
+  AdminVerseDto as VerseDto,
+  ContentTranslationDto,
+  MissingTranslationDto,
+  MissingTranslationsPageDto,
+  TranslatedItemDto,
+  UpsertTranslationsResultDto,
+} from './admin-content.dto';
 
 export type ContentStatusFilter = 'active' | 'deleted' | 'all';
 
@@ -73,6 +100,23 @@ function assertEditable(
   }
 }
 
+/** Stored translations as a GraphQL-friendly list, one entry per translated language. */
+export function toTranslationDtos(translationsJson: string | null): ContentTranslationDto[] {
+  const map = parseContentTranslations(translationsJson);
+  return TRANSLATION_LANGUAGES.filter((lang) => map[lang]).map((lang) => toTranslationDto(lang, map[lang]));
+}
+
+function toTranslationDto(lang: string, tr: ContentTranslation | undefined): ContentTranslationDto {
+  return {
+    lang,
+    title: tr?.title ?? null,
+    text: tr?.text ?? null,
+    textFemale: tr?.textFemale ?? null,
+    ref: tr?.ref ?? null,
+    verseRef: tr?.verseRef ?? null,
+  };
+}
+
 function mapVerseRow(row: typeof verses.$inferSelect): VerseDto {
   return {
     id: row.id,
@@ -85,6 +129,7 @@ function mapVerseRow(row: typeof verses.$inferSelect): VerseDto {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     deletedAt: row.deletedAt,
+    translations: toTranslationDtos(row.translationsJson),
   };
 }
 
@@ -99,6 +144,7 @@ function mapNameOfGodRow(row: typeof namesOfGod.$inferSelect): NameOfGodDto {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     deletedAt: row.deletedAt,
+    translations: toTranslationDtos(row.translationsJson),
   };
 }
 
@@ -114,6 +160,7 @@ function mapBlessingRow(row: typeof blessings.$inferSelect): BlessingDto {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     deletedAt: row.deletedAt,
+    translations: toTranslationDtos(row.translationsJson),
   };
 }
 
@@ -175,6 +222,130 @@ const CONTENT_DELETE_ACCESSORS: Record<ContentKind, ContentDeleteAccessor> = {
     },
   },
 };
+
+/** Everything the translation paths need from a row of any kind. */
+interface TranslatableRow {
+  readonly id: string;
+  readonly version: number;
+  readonly deletedAt: number | null;
+  readonly translationsJson: string | null;
+  readonly createdAt: number;
+  readonly sortOrder: number | null;
+  readonly title?: string | null;
+  readonly text: string;
+  readonly textFemale?: string | null;
+  readonly ref?: string | null;
+  readonly verseRef?: string | null;
+}
+
+interface ContentTranslationAccessor {
+  readonly findById: (db: BackendDatabase, id: string) => TranslatableRow | undefined;
+  readonly listActive: (db: BackendDatabase) => TranslatableRow[];
+  readonly setTranslations: (
+    db: BackendDatabase,
+    id: string,
+    translationsJson: string | null,
+    updatedAt: number,
+    version: number,
+  ) => void;
+}
+
+const CONTENT_TRANSLATION_ACCESSORS: Record<ContentKind, ContentTranslationAccessor> = {
+  verse: {
+    findById: (db, id) => db.select().from(verses).where(eq(verses.id, id)).get(),
+    listActive: (db) => db.select().from(verses).where(isNull(verses.deletedAt)).all(),
+    setTranslations: (db, id, translationsJson, updatedAt, version) => {
+      db.update(verses).set({ translationsJson, updatedAt, version }).where(eq(verses.id, id)).run();
+    },
+  },
+  name_of_god: {
+    findById: (db, id) => db.select().from(namesOfGod).where(eq(namesOfGod.id, id)).get(),
+    listActive: (db) => db.select().from(namesOfGod).where(isNull(namesOfGod.deletedAt)).all(),
+    setTranslations: (db, id, translationsJson, updatedAt, version) => {
+      db.update(namesOfGod)
+        .set({ translationsJson, updatedAt, version })
+        .where(eq(namesOfGod.id, id))
+        .run();
+    },
+  },
+  blessing: {
+    findById: (db, id) => db.select().from(blessings).where(eq(blessings.id, id)).get(),
+    listActive: (db) => db.select().from(blessings).where(isNull(blessings.deletedAt)).all(),
+    setTranslations: (db, id, translationsJson, updatedAt, version) => {
+      db.update(blessings)
+        .set({ translationsJson, updatedAt, version })
+        .where(eq(blessings.id, id))
+        .run();
+    },
+  },
+};
+
+const CONTENT_KIND_ORDER: readonly ContentKind[] = ['verse', 'name_of_god', 'blessing'];
+
+/** One validated item of a bulk upsert. */
+export interface TranslationUpsertItem {
+  readonly kind: ContentKind;
+  readonly id: string;
+  /** Validated fields; absent keys keep the stored translation, `null` clears the field. */
+  readonly fields: TranslationFieldsInput;
+}
+
+interface PlannedTranslationChange {
+  readonly kind: ContentKind;
+  readonly id: string;
+  readonly nextJson: string | null;
+}
+
+function findTranslatableOrThrow(
+  db: BackendDatabase,
+  kind: ContentKind,
+  id: string,
+  label = '',
+): TranslatableRow {
+  const row = CONTENT_TRANSLATION_ACCESSORS[kind].findById(db, id);
+  if (!row) {
+    throw new NotFoundException(`CONTENT_ITEM_NOT_FOUND${label}`);
+  }
+  if (row.deletedAt !== null) {
+    throw new ConflictException(`CONTENT_ALREADY_DELETED${label}`);
+  }
+  return row;
+}
+
+/** Merge each item's fields over its stored translation; only items that actually change are returned. */
+function planTranslationUpsert(
+  db: BackendDatabase,
+  lang: TranslationLanguage,
+  items: readonly TranslationUpsertItem[],
+): PlannedTranslationChange[] {
+  const changes: PlannedTranslationChange[] = [];
+  items.forEach((item, index) => {
+    const label = `: items[${index}] (${item.kind} ${item.id})`;
+    const row = findTranslatableOrThrow(db, item.kind, item.id, label);
+    const map = parseContentTranslations(row.translationsJson);
+    const current = map[lang] ?? null;
+    const merged: TranslationFieldsInput = {};
+    for (const field of TRANSLATION_FIELDS) {
+      merged[field] = field in item.fields ? item.fields[field] : current?.[field];
+    }
+    let next: ContentTranslation | null;
+    try {
+      next = compactTranslation(item.kind, merged);
+    } catch (error) {
+      throw new BadRequestException(
+        `items[${index}].${error instanceof Error ? error.message : 'invalid translation'}`,
+      );
+    }
+    if (!sameTranslation(current, next)) {
+      changes.push({
+        kind: item.kind,
+        id: item.id,
+        nextJson: serializeTranslations(withTranslation(map, lang, next)),
+      });
+    }
+  });
+  return changes;
+}
 
 /**
  * Transactional admin catalog CRUD, soft-delete, and restore service.
@@ -472,6 +643,140 @@ export class AdminContentService {
     });
 
     return result;
+  }
+
+  /**
+   * Replace (or clear, when `fields` is null/empty) one item's translation in `lang`. Same
+   * pipeline as an Arabic edit: bumps the item version and contentVersion, audits, rebuilds snapshots.
+   */
+  setContentTranslation(
+    actorEmail: string,
+    kind: ContentKind,
+    id: string,
+    lang: TranslationLanguage,
+    fields: TranslationFieldsInput | null,
+    expectedVersion?: number | null,
+  ): TranslatedItemDto {
+    const next = fields ? compactTranslation(kind, validateTranslationFields(kind, fields)) : null;
+    let before: ContentTranslation | null = null;
+    const accessor = CONTENT_TRANSLATION_ACCESSORS[kind];
+
+    const { result } = this.contentService.applyContentMutation<TranslatedItemDto>({
+      actorEmail,
+      action: next ? 'set_translation' : 'clear_translation',
+      entityType: kind,
+      entityId: id,
+      summarize: () => ({ lang, before, after: next }),
+      mutate: ({ db, nextVersion, nowMs }) => {
+        const existing = accessor.findById(db, id);
+        if (!existing) {
+          throw new NotFoundException('CONTENT_ITEM_NOT_FOUND');
+        }
+        assertEditable(existing, expectedVersion);
+        const map: ContentTranslations = parseContentTranslations(existing.translationsJson);
+        before = map[lang] ?? null;
+        const json = serializeTranslations(withTranslation(map, lang, next));
+        accessor.setTranslations(db, id, json, nowMs, nextVersion);
+        return { kind, id, version: nextVersion, translations: toTranslationDtos(json) };
+      },
+    });
+
+    return result;
+  }
+
+  /**
+   * Bulk translation upsert (e.g. from an API-key script): one transaction, one contentVersion
+   * bump, one audit row and one snapshot rebuild. Per item, omitted fields keep the stored value
+   * and null/empty clears it. Items whose translation does not change keep their version; when
+   * nothing changes at all, nothing is written.
+   */
+  upsertContentTranslations(
+    actorEmail: string,
+    lang: TranslationLanguage,
+    items: readonly TranslationUpsertItem[],
+  ): UpsertTranslationsResultDto {
+    const seen = new Set<string>();
+    items.forEach((item, index) => {
+      const key = `${item.kind}:${item.id}`;
+      if (seen.has(key)) {
+        throw new BadRequestException(`items[${index}]: duplicate item ${item.kind} ${item.id}`);
+      }
+      seen.add(key);
+    });
+
+    // Cheap pre-check outside the write lock so a no-op batch does not bump the version.
+    if (planTranslationUpsert(this.db, lang, items).length === 0) {
+      return {
+        contentVersion: this.contentService.getCurrentVersion(),
+        updated: 0,
+        unchanged: items.length,
+      };
+    }
+
+    const { contentVersion, result } = this.contentService.applyContentMutation({
+      actorEmail,
+      action: 'upsert_translations',
+      entityType: 'translations',
+      entityId: lang,
+      summarize: (changes: PlannedTranslationChange[]) => ({
+        lang,
+        updated: changes.length,
+        unchanged: items.length - changes.length,
+        items: changes.map(({ kind, id }) => ({ kind, id })),
+      }),
+      mutate: ({ db, nextVersion, nowMs }) => {
+        // Re-plan under the write lock: the rows may have moved since the pre-check.
+        const changes = planTranslationUpsert(db, lang, items);
+        for (const change of changes) {
+          CONTENT_TRANSLATION_ACCESSORS[change.kind].setTranslations(
+            db,
+            change.id,
+            change.nextJson,
+            nowMs,
+            nextVersion,
+          );
+        }
+        return changes;
+      },
+    });
+
+    return { contentVersion, updated: result.length, unchanged: items.length - result.length };
+  }
+
+  /**
+   * Active items with Arabic content lacking a translation in `lang` (see `missingFields`), in
+   * catalog order (verses, names of God, blessings), with their Arabic source for translating.
+   */
+  listMissingTranslations(
+    lang: TranslationLanguage,
+    kind: ContentKind | null,
+    limit: number,
+    offset: number,
+  ): MissingTranslationsPageDto {
+    const missing: MissingTranslationDto[] = [];
+    for (const k of kind ? [kind] : CONTENT_KIND_ORDER) {
+      const rows = CONTENT_TRANSLATION_ACCESSORS[k].listActive(this.db).sort(compareContentOrder);
+      for (const row of rows) {
+        const translation = parseContentTranslations(row.translationsJson)[lang];
+        const missingFields = missingTranslationFields(k, row, translation);
+        if (missingFields.length === 0) {
+          continue;
+        }
+        missing.push({
+          kind: k,
+          id: row.id,
+          version: row.version,
+          title: row.title ?? null,
+          text: row.text,
+          textFemale: row.textFemale ?? null,
+          ref: row.ref ?? null,
+          verseRef: row.verseRef ?? null,
+          missingFields,
+          translation: translation ? toTranslationDto(lang, translation) : null,
+        });
+      }
+    }
+    return { lang, total: missing.length, items: missing.slice(offset, offset + limit) };
   }
 
   softDeleteContent(actorEmail: string, kind: ContentKind, id: string): boolean {

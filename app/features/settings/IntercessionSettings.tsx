@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 
 import { ThemedSwitch } from '../../components/ThemedSwitch';
 import { Text } from '../../components/ui/text';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import { db, deviceClock } from '../db/client';
 import {
   ArabicTimePickerModal,
@@ -26,6 +26,7 @@ import {
   getIntercessionReminderSettings,
   setIntercessionReminderSettings,
 } from './tool-reminders';
+import { S } from './strings';
 
 /** تشفع: default prayer sort and the daily prayer reminder. */
 export function IntercessionSettings() {
@@ -59,7 +60,7 @@ export function IntercessionSettings() {
 
   return (
     <SettingsPage
-      title="إعدادات تشفع"
+      title={S.intercessionSettingsTitle}
       overlays={
         <>
           <PrayerSortDialog
@@ -73,7 +74,7 @@ export function IntercessionSettings() {
             onOpenChange={setTimeOpen}
             hour={reminder.hour}
             minute={reminder.minute}
-            title="ميعاد صلاة تشفع"
+            title={S.intercessionPrayerTime}
             onConfirm={(hour, minute) =>
               void applyReminder({ ...reminder, hour, minute })
             }
@@ -84,7 +85,7 @@ export function IntercessionSettings() {
       <SettingsGroup>
         <SettingsRow
           icon={ArrowDownUp}
-          label={ar.settingsIntercessionSort}
+          label={L.settingsIntercessionSort}
           value={PRAYER_SORTS.find((o) => o.id === defaultSort)?.label}
           onPress={() => setSortOpen(true)}
         />
@@ -93,21 +94,21 @@ export function IntercessionSettings() {
       <SettingsGroup>
         <SettingsRow
           icon={Bell}
-          label="تذكير تشفع اليومي"
+          label={S.intercessionReminder}
           onPress={() => toggle(!reminder.enabled)}
           trailing={
             <ThemedSwitch
               value={reminder.enabled}
               onValueChange={toggle}
               accessibilityRole="switch"
-              accessibilityLabel="تذكير تشفع اليومي"
+              accessibilityLabel={S.intercessionReminder}
               accessibilityState={{ checked: reminder.enabled }}
             />
           }
         />
         <SettingsRow
           icon={Clock}
-          label="ميعاد صلاة تشفع"
+          label={S.intercessionPrayerTime}
           value={formatArabicTime12h(reminder.hour, reminder.minute)}
           onPress={() => setTimeOpen(true)}
         />

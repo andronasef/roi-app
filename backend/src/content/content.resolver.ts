@@ -2,6 +2,7 @@ import { Args, Field, Float, ID, Int, ObjectType, Query, Resolver } from '@nestj
 import { z } from 'zod';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { ContentService } from './content.service';
+import { resolveRequestLanguage } from './translations';
 
 const sinceVersionSchema = z.number().int().nonnegative('sinceVersion must be a non-negative integer');
 
@@ -124,7 +125,14 @@ export class ContentResolver {
   contentDelta(
     @Args('sinceVersion', { type: () => Int }, new ZodValidationPipe(sinceVersionSchema))
     sinceVersion: number,
+    @Args('lang', {
+      type: () => String,
+      nullable: true,
+      description:
+        'Content language (e.g. "en"). Optional; absent or unsupported values return Arabic.',
+    })
+    lang: string | null | undefined,
   ): ContentDeltaDto {
-    return this.contentService.getContentDelta(sinceVersion);
+    return this.contentService.getContentDelta(sinceVersion, resolveRequestLanguage(lang));
   }
 }

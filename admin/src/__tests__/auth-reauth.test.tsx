@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from '@/components/auth/AuthProvider';
 import { AdminShell } from '@/components/layout/AdminShell';
 import { executeAdminGraphQL } from '@/lib/graphql';
+import { LANGUAGE_META } from '@roi/shared';
 import { ADMIN_DICTIONARY, ADMIN_LANG_STORAGE_KEY, I18nProvider, type AdminLang } from '@/lib/i18n';
 import { LoginPage } from '@/pages/LoginPage';
 
@@ -130,7 +131,7 @@ describe('AdminShell bilingual layout', () => {
     await waitFor(() => expect(screen.getByTestId('content-version').textContent).toContain('١٢'));
     expect(screen.getByTestId('pending-count').textContent).toBe('٠');
 
-    fireEvent.click(screen.getByRole('button', { name: ADMIN_DICTIONARY.ar.nav.switchLanguage }));
+    fireEvent.click(screen.getByRole('button', { name: LANGUAGE_META.en.nativeName }));
     await waitFor(() => expect(shell.getAttribute('dir')).toBe('ltr'));
     expect(shell.getAttribute('lang')).toBe('en');
     expect(screen.getByTestId('content-version').textContent).toContain('12');

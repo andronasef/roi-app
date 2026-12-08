@@ -22,6 +22,7 @@ const EMPTY_COUNTS: BackupItemCounts = {
   prayers: 0,
   gratitudeLines: 0,
   recordings: 0,
+  readingPlans: 0,
 };
 
 /**

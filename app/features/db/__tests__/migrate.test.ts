@@ -127,7 +127,7 @@ describe('fixture database migrations', () => {
         const migrationCount = sqlite
           .prepare('SELECT count(*) AS count FROM __drizzle_migrations')
           .get() as { count: number };
-        expect(readJournalEntryCount()).toBe(6);
+        expect(readJournalEntryCount()).toBe(7);
         expect(migrationCount.count).toBe(readJournalEntryCount());
       } finally {
         sqlite.close();
@@ -136,7 +136,7 @@ describe('fixture database migrations', () => {
     },
   );
 
-  it('migrates an empty database to the latest schema with all thirteen tables', () => {
+  it('migrates an empty database to the latest schema with every table', () => {
     const tempDir = mkdtempSync(path.join(tmpdir(), 'roi-empty-'));
     const tempDbPath = path.join(tempDir, 'empty.sqlite');
     const sqlite = new Database(tempDbPath);
@@ -161,6 +161,8 @@ describe('fixture database migrations', () => {
         'personal_items',
         'prayer_events',
         'prayers',
+        'reading_marks',
+        'reading_plans',
         'review_events',
         'settings',
         'sync_meta',

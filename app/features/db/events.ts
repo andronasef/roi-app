@@ -10,6 +10,8 @@ import {
   personalItems,
   prayerEvents,
   prayers,
+  readingMarks,
+  readingPlans,
   reviewEvents,
   settings,
   verseAssignments,
@@ -36,7 +38,9 @@ export type SyncTable =
   | typeof gratitudeLines
   | typeof verseAssignments
   | typeof favorites
-  | typeof personalItems;
+  | typeof personalItems
+  | typeof readingPlans
+  | typeof readingMarks;
 
 /** Insert one append-only prayer event (with optional trimmed note) and return its UUIDv7 id. */
 export function logPrayed(
@@ -168,6 +172,18 @@ export function softDelete(
       db.update(personalItems)
         .set({ deletedAt: now, updatedAt: now })
         .where(and(eq(personalItems.id, id), isNull(personalItems.deletedAt)))
+        .run();
+      return;
+    case readingPlans:
+      db.update(readingPlans)
+        .set({ deletedAt: now, updatedAt: now })
+        .where(and(eq(readingPlans.id, id), isNull(readingPlans.deletedAt)))
+        .run();
+      return;
+    case readingMarks:
+      db.update(readingMarks)
+        .set({ deletedAt: now, updatedAt: now })
+        .where(and(eq(readingMarks.id, id), isNull(readingMarks.deletedAt)))
         .run();
       return;
   }

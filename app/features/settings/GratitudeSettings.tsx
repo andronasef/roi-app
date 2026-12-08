@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 
 import { ThemedSwitch } from '../../components/ThemedSwitch';
 import { Text } from '../../components/ui/text';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import { db, deviceClock } from '../db/client';
 import {
   ArabicTimePickerModal,
@@ -18,6 +18,7 @@ import { syncGratitudeReminderSchedule } from '../notifications/scheduler';
 import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
 import { SettingsGroup, SettingsPage, SettingsRow } from './SettingsLayout';
+import { S } from './strings';
 
 /** دفتر الشكر: nightly reminder on/off + time (D-11, D-12). */
 export function GratitudeSettings() {
@@ -44,7 +45,7 @@ export function GratitudeSettings() {
 
   return (
     <SettingsPage
-      title="إعدادات دفتر الشكر"
+      title={S.gratitudeSettingsTitle}
       overlays={
         <ArabicTimePickerModal
           open={timeOpen}
@@ -60,21 +61,21 @@ export function GratitudeSettings() {
       <SettingsGroup>
         <SettingsRow
           icon={Bell}
-          label={ar.settingsGratitudeReminder}
+          label={L.settingsGratitudeReminder}
           onPress={() => toggle(!reminder.enabled)}
           trailing={
             <ThemedSwitch
               value={reminder.enabled}
               onValueChange={toggle}
               accessibilityRole="switch"
-              accessibilityLabel={ar.settingsGratitudeReminder}
+              accessibilityLabel={L.settingsGratitudeReminder}
               accessibilityState={{ checked: reminder.enabled }}
             />
           }
         />
         <SettingsRow
           icon={Clock}
-          label={ar.settingsReminderTime}
+          label={L.settingsReminderTime}
           value={formatArabicTime12h(reminder.hour, reminder.minute)}
           onPress={() => setTimeOpen(true)}
         />

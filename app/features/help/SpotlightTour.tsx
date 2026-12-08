@@ -1,4 +1,3 @@
-import { toArabicDigits } from '@roi/shared';
 import { type RefObject, useEffect, useState } from 'react';
 import {
   Modal,
@@ -17,6 +16,7 @@ import { Text } from '@/components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@/constants/theme';
 import type { Gender } from '@/features/profile/repository';
 import { resolveGenderedText, type TourStep } from './help-content';
+import { HELP_STRINGS as S } from './strings';
 
 interface TargetRect {
   x: number;
@@ -161,7 +161,7 @@ export function SpotlightTour({
             left: 0,
             right: 0,
             bottom: 0,
-            // measureInWindow() returns physical left-to-right x; prevent Yoga RTL from swapping left/right.
+            // measureInWindow() returns a physical LTR x; prevent Yoga RTL from swapping left/right.
             direction: 'ltr',
           }}
         >
@@ -254,17 +254,17 @@ export function SpotlightTour({
           <View className="w-full max-w-[320px] gap-3 rounded-2xl border border-border bg-card p-4">
             <View className="flex-row items-center justify-between gap-2">
               <Text className="text-sm font-bold text-accent">
-                {`${toArabicDigits(stepIndex + 1)} من ${toArabicDigits(steps.length)}`}
+                {S.stepOf(stepIndex + 1, steps.length)}
               </Text>
               <Pressable
                 onPress={onClose}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="تخطي"
+                accessibilityLabel={S.skip}
                 className="min-h-[44px] items-center justify-center px-2"
               >
                 <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-muted-foreground">
-                  تخطي
+                  {S.skip}
                 </Text>
               </Pressable>
             </View>
@@ -286,11 +286,11 @@ export function SpotlightTour({
                 <Pressable
                   onPress={handlePrev}
                   accessibilityRole="button"
-                  accessibilityLabel="السابق"
+                  accessibilityLabel={S.previous}
                   className="min-h-[44px] items-center justify-center rounded-xl border border-border bg-background px-4 py-2"
                 >
                   <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">
-                    السابق
+                    {S.previous}
                   </Text>
                 </Pressable>
               ) : null}
@@ -298,11 +298,11 @@ export function SpotlightTour({
               <Pressable
                 onPress={handleNext}
                 accessibilityRole="button"
-                accessibilityLabel={isLast ? 'تمام، فهمت' : 'التالي'}
+                accessibilityLabel={isLast ? S.done : S.next}
                 className="min-h-[44px] flex-1 items-center justify-center rounded-xl bg-primary px-4 py-2"
               >
                 <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-                  {isLast ? 'تمام، فهمت' : 'التالي'}
+                  {isLast ? S.done : S.next}
                 </Text>
               </Pressable>
             </View>

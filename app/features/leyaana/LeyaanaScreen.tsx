@@ -1,15 +1,10 @@
-import {
-  EGYPTIAN_MONTHS,
-  formatArabicDate,
-  personalize,
-  toArabicDigits,
-  type ContentKind,
-} from '@roi/shared';
+import { personalize, type ContentKind } from '@roi/shared';
 import { useAppearance } from '@/hooks/use-appearance';
 import * as Clipboard from 'expo-clipboard';
 import { Link, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowLeft,
+  ArrowRight,
   BookOpen,
   Copy,
   History,
@@ -41,7 +36,8 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
-import ar from '../../locales/ar.json';
+import { formatLocalDate, isRtlUi, localDigits, localMonthName } from '../../lib/i18n';
+import L from '../../locales';
 import { db, deviceClock } from '../db/client';
 import { ToolEmptyState } from '../help/ToolEmptyState';
 import { ToolHelpButton } from '../help/ToolHelpButton';
@@ -60,6 +56,7 @@ import {
 import { useContentVersion } from '../sync/ContentGate';
 import { CopyVerseDialog, type CopyVerseTarget } from './CopyVerseDialog';
 import { MarkdownBody } from './MarkdownBody';
+import { copyLabelFor, S } from './strings';
 import {
   DeletePersonalItemDialog,
   PersonalItemDialog,
@@ -99,27 +96,23 @@ import {
 export type LeyaanaTab = 'verses' | 'names' | 'blessings' | 'favorites';
 
 const TABS: readonly { id: LeyaanaTab; label: string }[] = [
-  { id: 'verses', label: ar.tabVerses },
-  { id: 'names', label: ar.tabNamesOfGod },
-  { id: 'blessings', label: ar.tabBlessings },
-  { id: 'favorites', label: ar.tabFavorites },
+  { id: 'verses', label: L.tabVerses },
+  { id: 'names', label: L.tabNamesOfGod },
+  { id: 'blessings', label: L.tabBlessings },
+  { id: 'favorites', label: L.tabFavorites },
 ];
 
 const FAVORITE_FILTERS: readonly { id: ContentKind | 'all'; label: string }[] =
   [
-    { id: 'all', label: 'الكل' },
-    { id: 'verse', label: ar.tabVerses },
-    { id: 'name_of_god', label: ar.tabNamesOfGod },
-    { id: 'blessing', label: ar.tabBlessings },
+    { id: 'all', label: S.filterAll },
+    { id: 'verse', label: L.tabVerses },
+    { id: 'name_of_god', label: L.tabNamesOfGod },
+    { id: 'blessing', label: L.tabBlessings },
   ];
 
-const KIND_BADGE_LABELS: Record<ContentKind, string> = {
-  verse: 'آية',
-  name_of_god: 'اسم من أسماء الله',
-  blessing: 'بركة',
-};
+const KIND_BADGE_LABELS: Record<ContentKind, string> = S.kindLabels;
 
-/** Format a weekly (Saturday-to-Friday) or monthly period key in Arabic-Indic digits. */
+/** Format a daily, weekly (Saturday-to-Friday) or monthly period key in the app language. */
 export function formatPeriodBadge(
   periodType: 'daily' | 'weekly' | 'monthly',
   periodKey: string,
@@ -127,26 +120,25 @@ export function formatPeriodBadge(
   if (periodType === 'daily') {
     const [year, month, day] = periodKey.split('-').map(Number);
     if (!year || !month || !day) {
-      return toArabicDigits(periodKey);
+      return localDigits(periodKey);
     }
-    return formatArabicDate(new Date(year, month - 1, day));
+    return formatLocalDate(new Date(year, month - 1, day));
   }
   if (periodType === 'weekly') {
     const [year, month, day] = periodKey.split('-').map(Number);
     if (!year || !month || !day) {
-      return toArabicDigits(periodKey);
+      return localDigits(periodKey);
     }
     const start = new Date(year, month - 1, day);
     const end = new Date(year, month - 1, day + 6);
-    return `${formatArabicDate(start)} – ${formatArabicDate(end)}`;
+    return `${formatLocalDate(start)} – ${formatLocalDate(end)}`;
   }
 
   const [year, month] = periodKey.split('-').map(Number);
   if (!year || !month) {
-    return toArabicDigits(periodKey);
+    return localDigits(periodKey);
   }
-  const monthName = EGYPTIAN_MONTHS[month - 1] ?? '';
-  return `${monthName} ${toArabicDigits(year)}`;
+  return `${localMonthName(month - 1)} ${localDigits(year)}`;
 }
 
 /** Shared clipboard helper with non-blocking 2-second "اتنسخت" toast state. */
@@ -192,7 +184,7 @@ export function CopiedToast({ visible }: { visible: boolean }) {
       className="absolute self-center rounded-full bg-primary px-6 py-3 shadow-md"
     >
       <Text className="text-sm font-bold text-primary-foreground">
-        {ar.copiedToast}
+        {L.copiedToast}
       </Text>
     </Animated.View>
   );
@@ -227,6 +219,9 @@ function loadLeyaanaSnapshot(): LeyaanaSnapshot {
     personalBlessings: listPersonalItems(db, 'blessing'),
   };
 }
+
+/** Verse cards a widget tap can scroll to (the daily card is already at the top). */
+type FocusPeriod = 'weekly' | 'monthly';
 
 interface PeriodVerseCardProps {
   badgeLabel: string;
@@ -296,7 +291,7 @@ function PeriodVerseCard({
             collapsable={false}
             onPress={onToggleFavorite}
             accessibilityRole="button"
-            accessibilityLabel={isStarred ? 'إزالة من المفضلة' : 'أضف للمفضلة'}
+            accessibilityLabel={isStarred ? S.removeFavorite : S.addFavorite}
             accessibilityState={{ selected: isStarred }}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
@@ -311,7 +306,7 @@ function PeriodVerseCard({
           <Pressable
             onPress={onCopy}
             accessibilityRole="button"
-            accessibilityLabel="انسخ الآية"
+            accessibilityLabel={S.copyVerse}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
             <Icon as={Copy} size={20} className="text-muted-foreground" />
@@ -376,7 +371,7 @@ function DailyArticleCard({
           <Pressable
             onPress={onToggleFavorite}
             accessibilityRole="button"
-            accessibilityLabel={isStarred ? 'إزالة من المفضلة' : 'أضف للمفضلة'}
+            accessibilityLabel={isStarred ? S.removeFavorite : S.addFavorite}
             accessibilityState={{ selected: isStarred }}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
@@ -414,10 +409,44 @@ export function LeyaanaScreen() {
   const accentHex = colors.accent;
 
   // Deep link / Home tile can open a tab; the param is untrusted, so allow-list it.
-  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  // `focus` (weekly | monthly) comes from a widget tap: scroll the verses tab to
+  // that card so the widget opens the exact verse it showed.
+  const { tab: tabParam, focus: focusParam } = useLocalSearchParams<{
+    tab?: string;
+    focus?: string;
+  }>();
   const [activeTab, setActiveTab] = useState<LeyaanaTab>(
     () => TABS.find((t) => t.id === tabParam)?.id ?? 'verses',
   );
+  const versesScrollRef = useRef<ScrollView>(null);
+  const periodCardY = useRef<Partial<Record<FocusPeriod, number>>>({});
+  const pendingFocus = useRef<FocusPeriod | null>(null);
+  const scrollToPeriodCard = useCallback((period: FocusPeriod) => {
+    const y = periodCardY.current[period];
+    if (y === undefined) {
+      // Card not laid out yet: its onLayout scrolls once it is.
+      pendingFocus.current = period;
+      return;
+    }
+    pendingFocus.current = null;
+    versesScrollRef.current?.scrollTo({ y, animated: true });
+  }, []);
+  const onPeriodCardLayout = useCallback(
+    (period: FocusPeriod, y: number) => {
+      periodCardY.current[period] = y;
+      if (pendingFocus.current === period) scrollToPeriodCard(period);
+    },
+    [scrollToPeriodCard],
+  );
+  // Re-run when the params change too: a widget tap while ليا أنا is already
+  // open can update this screen's params instead of pushing a new one.
+  useEffect(() => {
+    const tab = TABS.find((t) => t.id === tabParam)?.id;
+    if (tab) setActiveTab(tab);
+    if (focusParam === 'weekly' || focusParam === 'monthly') {
+      scrollToPeriodCard(focusParam);
+    }
+  }, [tabParam, focusParam, scrollToPeriodCard]);
   const [favFilter, setFavFilter] = useState<ContentKind | 'all'>('all');
   const [refreshTick, setRefreshTick] = useState(0);
   const [copyDialogVerse, setCopyDialogVerse] =
@@ -580,14 +609,14 @@ export function LeyaanaScreen() {
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="text-start text-xl font-bold text-foreground"
           >
-            {ar.leyaanaTitle}
+            {L.leyaanaTitle}
           </Text>
         </View>
         <View className="shrink-0 flex-row items-center gap-1">
           <Pressable
             onPress={() => openCreatePersonalDialog(defaultKindForTab)}
             accessibilityRole="button"
-            accessibilityLabel="أضف عنصر شخصي"
+            accessibilityLabel={S.addPersonalA11y}
             className="min-h-[44px] shrink-0 flex-row items-center gap-1 rounded-xl border border-border bg-card px-3 py-2"
           >
             <Text
@@ -595,7 +624,7 @@ export function LeyaanaScreen() {
               textBreakStrategy="simple"
               className="text-sm font-bold text-foreground"
             >
-              {ar.addPersonalItem}
+              {L.addPersonalItem}
             </Text>
             <Icon as={Plus} size={16} className="text-foreground" />
           </Pressable>
@@ -603,7 +632,7 @@ export function LeyaanaScreen() {
           <Pressable
             onPress={() => router.push(ROUTES.settingsLeyaana)}
             accessibilityRole="button"
-            accessibilityLabel="إعدادات ليا أنا"
+            accessibilityLabel={S.settingsA11y}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
             <Icon as={Settings} size={20} className="text-foreground" />
@@ -616,6 +645,7 @@ export function LeyaanaScreen() {
         tabs={TABS}
         activeIndex={TABS.findIndex((t) => t.id === activeTab)}
         onChange={(i) => setActiveTab(TABS[i].id)}
+        pageScrollRefs={[versesScrollRef]}
         pages={[
           <View key="verses" className="gap-4">
             <ReminderPromptCard
@@ -631,7 +661,7 @@ export function LeyaanaScreen() {
 
             {snapshot.dailyVerse ? (
               <PeriodVerseCard
-                badgeLabel={ar.dailyVerseBadge}
+                badgeLabel={L.dailyVerseBadge}
                 assignment={snapshot.dailyVerse}
                 renderedText={personalize(
                   {
@@ -665,85 +695,97 @@ export function LeyaanaScreen() {
             ) : null}
 
             {snapshot.weeklyVerse ? (
-              <PeriodVerseCard
-                badgeLabel={ar.weeklyVerseBadge}
-                assignment={snapshot.weeklyVerse}
-                renderedText={personalize(
-                  {
-                    text: snapshot.weeklyVerse.text,
-                    textFemale: snapshot.weeklyVerse.textFemale,
-                  },
-                  profile,
-                )}
-                longPressHint={longPressHint}
-                isStarred={snapshot.favoriteIds.has(
-                  favoriteId('public', 'verse', snapshot.weeklyVerse.verseId),
-                )}
-                accentHex={accentHex}
-                onToggleFavorite={() =>
-                  handleToggleFavorite(
-                    'public',
-                    'verse',
-                    snapshot.weeklyVerse!.verseId,
-                  )
+              <View
+                onLayout={(e) =>
+                  onPeriodCardLayout('weekly', e.nativeEvent.layout.y)
                 }
-                onCopy={() =>
-                  handleCopyVerse({
-                    ref: snapshot.weeklyVerse!.ref,
-                    text: snapshot.weeklyVerse!.text,
-                    textFemale: snapshot.weeklyVerse!.textFemale,
-                  })
-                }
-              />
+              >
+                <PeriodVerseCard
+                  badgeLabel={L.weeklyVerseBadge}
+                  assignment={snapshot.weeklyVerse}
+                  renderedText={personalize(
+                    {
+                      text: snapshot.weeklyVerse.text,
+                      textFemale: snapshot.weeklyVerse.textFemale,
+                    },
+                    profile,
+                  )}
+                  longPressHint={longPressHint}
+                  isStarred={snapshot.favoriteIds.has(
+                    favoriteId('public', 'verse', snapshot.weeklyVerse.verseId),
+                  )}
+                  accentHex={accentHex}
+                  onToggleFavorite={() =>
+                    handleToggleFavorite(
+                      'public',
+                      'verse',
+                      snapshot.weeklyVerse!.verseId,
+                    )
+                  }
+                  onCopy={() =>
+                    handleCopyVerse({
+                      ref: snapshot.weeklyVerse!.ref,
+                      text: snapshot.weeklyVerse!.text,
+                      textFemale: snapshot.weeklyVerse!.textFemale,
+                    })
+                  }
+                />
+              </View>
             ) : null}
 
             {snapshot.monthlyVerse ? (
-              <PeriodVerseCard
-                badgeLabel={ar.monthlyVerseBadge}
-                assignment={snapshot.monthlyVerse}
-                renderedText={personalize(
-                  {
-                    text: snapshot.monthlyVerse.text,
-                    textFemale: snapshot.monthlyVerse.textFemale,
-                  },
-                  profile,
-                )}
-                longPressHint={longPressHint}
-                isStarred={snapshot.favoriteIds.has(
-                  favoriteId('public', 'verse', snapshot.monthlyVerse.verseId),
-                )}
-                accentHex={accentHex}
-                onToggleFavorite={() =>
-                  handleToggleFavorite(
-                    'public',
-                    'verse',
-                    snapshot.monthlyVerse!.verseId,
-                  )
+              <View
+                onLayout={(e) =>
+                  onPeriodCardLayout('monthly', e.nativeEvent.layout.y)
                 }
-                onCopy={() =>
-                  handleCopyVerse({
-                    ref: snapshot.monthlyVerse!.ref,
-                    text: snapshot.monthlyVerse!.text,
-                    textFemale: snapshot.monthlyVerse!.textFemale,
-                  })
-                }
-              />
+              >
+                <PeriodVerseCard
+                  badgeLabel={L.monthlyVerseBadge}
+                  assignment={snapshot.monthlyVerse}
+                  renderedText={personalize(
+                    {
+                      text: snapshot.monthlyVerse.text,
+                      textFemale: snapshot.monthlyVerse.textFemale,
+                    },
+                    profile,
+                  )}
+                  longPressHint={longPressHint}
+                  isStarred={snapshot.favoriteIds.has(
+                    favoriteId('public', 'verse', snapshot.monthlyVerse.verseId),
+                  )}
+                  accentHex={accentHex}
+                  onToggleFavorite={() =>
+                    handleToggleFavorite(
+                      'public',
+                      'verse',
+                      snapshot.monthlyVerse!.verseId,
+                    )
+                  }
+                  onCopy={() =>
+                    handleCopyVerse({
+                      ref: snapshot.monthlyVerse!.ref,
+                      text: snapshot.monthlyVerse!.text,
+                      textFemale: snapshot.monthlyVerse!.textFemale,
+                    })
+                  }
+                />
+              </View>
             ) : null}
 
             <Link href={ROUTES.leyaanaHistory} asChild>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={ar.viewHistory}
+                accessibilityLabel={L.viewHistory}
                 className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-border bg-card p-4"
               >
                 <View className="flex-row items-center gap-3">
                   <Icon as={History} size={20} className="text-accent" />
                   <Text className="text-start text-base font-bold text-foreground">
-                    {ar.viewHistory}
+                    {L.viewHistory}
                   </Text>
                 </View>
                 <Icon
-                  as={ArrowLeft}
+                  as={isRtlUi() ? ArrowLeft : ArrowRight}
                   size={18}
                   className="text-muted-foreground"
                 />
@@ -779,7 +821,7 @@ export function LeyaanaScreen() {
                   profile,
                 )}
                 longPressHint={longPressHint}
-                copyLabel="انسخ الاسم"
+                copyLabel={S.copyName}
                 isStarred={snapshot.favoriteIds.has(
                   favoriteId('public', 'name_of_god', snapshot.dailyName.id),
                 )}
@@ -804,7 +846,7 @@ export function LeyaanaScreen() {
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={ar.browseAllNames}
+                accessibilityLabel={L.browseAllNames}
                 className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-4"
               >
                 <Icon
@@ -813,7 +855,7 @@ export function LeyaanaScreen() {
                   className="text-primary-foreground"
                 />
                 <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-                  {ar.browseAllNames}
+                  {L.browseAllNames}
                 </Text>
               </Pressable>
             </Link>
@@ -848,7 +890,7 @@ export function LeyaanaScreen() {
                   profile,
                 )}
                 longPressHint={longPressHint}
-                copyLabel="انسخ البركة"
+                copyLabel={S.copyBlessing}
                 isStarred={snapshot.favoriteIds.has(
                   favoriteId('public', 'blessing', snapshot.dailyBlessing.id),
                 )}
@@ -873,7 +915,7 @@ export function LeyaanaScreen() {
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={ar.browseAllBlessings}
+                accessibilityLabel={L.browseAllBlessings}
                 className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-4"
               >
                 <Icon
@@ -882,7 +924,7 @@ export function LeyaanaScreen() {
                   className="text-primary-foreground"
                 />
                 <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-                  {ar.browseAllBlessings}
+                  {L.browseAllBlessings}
                 </Text>
               </Pressable>
             </Link>
@@ -952,12 +994,7 @@ export function LeyaanaScreen() {
                     { text: item.text, textFemale: item.textFemale },
                     profile,
                   );
-                  const copyLabel =
-                    item.kind === 'verse'
-                      ? 'انسخ الآية'
-                      : item.kind === 'name_of_god'
-                        ? 'انسخ الاسم'
-                        : 'انسخ البركة';
+                  const copyLabel = copyLabelFor(item.kind);
 
                   const onPressCopy = () => {
                     if (item.kind === 'verse') {
@@ -1038,7 +1075,7 @@ export function LeyaanaScreen() {
                             )
                           }
                           accessibilityRole="button"
-                          accessibilityLabel="إزالة من المفضلة"
+                          accessibilityLabel={S.removeFavorite}
                           accessibilityState={{ selected: true }}
                           className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
                         >

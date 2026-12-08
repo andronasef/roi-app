@@ -1,4 +1,3 @@
-import { toArabicDigits } from '@roi/shared';
 import { Bell, BookOpen, Clock, Minus, Plus } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -20,6 +19,8 @@ import {
   setMemorizeToolSettings,
   type MemorizeToolSettings,
 } from './tool-reminders';
+import { localDigits } from '../../lib/i18n/language';
+import { S } from './strings';
 
 const CAP_MIN = 1;
 const CAP_MAX = 20;
@@ -84,14 +85,14 @@ export function MemorizeSettings() {
 
   return (
     <SettingsPage
-      title="إعدادات حفظ الآيات"
+      title={S.memorizeSettingsTitle}
       overlays={
         <ArabicTimePickerModal
           open={timeOpen}
           onOpenChange={setTimeOpen}
           hour={settings.reminderHour}
           minute={settings.reminderMinute}
-          title="ميعاد المراجعة"
+          title={S.reviewTime}
           onConfirm={(reminderHour, reminderMinute) =>
             void apply({ ...settings, reminderHour, reminderMinute })
           }
@@ -101,21 +102,21 @@ export function MemorizeSettings() {
       <SettingsGroup>
         <SettingsRow
           icon={Bell}
-          label="تذكير مراجعة الآيات"
+          label={S.reviewReminder}
           onPress={() => toggle(!settings.reminderEnabled)}
           trailing={
             <ThemedSwitch
               value={settings.reminderEnabled}
               onValueChange={toggle}
               accessibilityRole="switch"
-              accessibilityLabel="تذكير مراجعة الآيات"
+              accessibilityLabel={S.reviewReminder}
               accessibilityState={{ checked: settings.reminderEnabled }}
             />
           }
         />
         <SettingsRow
           icon={Clock}
-          label="ميعاد المراجعة"
+          label={S.reviewTime}
           value={formatArabicTime12h(
             settings.reminderHour,
             settings.reminderMinute,
@@ -135,14 +136,14 @@ export function MemorizeSettings() {
             <Icon as={BookOpen} size={18} className="text-accent" />
           </View>
           <Text className="flex-1 text-start text-base text-foreground">
-            حد الآيات الجديدة يومياً
+            {S.dailyNewCap}
           </Text>
           <View className="flex-row items-center gap-2">
-            {stepButton(-1, Minus, 'إنقاص حد الآيات الجديدة يومياً')}
+            {stepButton(-1, Minus, S.decreaseDailyNewCap)}
             <Text className="min-w-[28px] text-center text-base font-bold text-foreground">
-              {toArabicDigits(settings.dailyNewCap)}
+              {localDigits(settings.dailyNewCap)}
             </Text>
-            {stepButton(1, Plus, 'زيادة حد الآيات الجديدة يومياً')}
+            {stepButton(1, Plus, S.increaseDailyNewCap)}
           </View>
         </View>
       </SettingsGroup>

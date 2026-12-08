@@ -3,6 +3,7 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { SETTINGS_KEYS } from '../../constants/app';
+import { currentLanguage } from '../../lib/i18n/language';
 import { track } from '../../services/telemetry';
 import {
   logPrayed,
@@ -282,7 +283,7 @@ export function listPeopleWithStats(db: SyncDatabase): PersonWithStats[] {
   return Array.from(byKey.values()).sort((a, b) => {
     const cmp = normalizeArabic(a.name).localeCompare(
       normalizeArabic(b.name),
-      'ar',
+      currentLanguage(),
     );
     return cmp !== 0 ? cmp : a.createdAt - b.createdAt;
   });

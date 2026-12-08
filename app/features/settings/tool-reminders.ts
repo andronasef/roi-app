@@ -35,6 +35,13 @@ export const DEFAULT_INTERCESSION_REMINDER: DailyToolReminderSettings = {
   minute: 0,
 };
 
+/** خطة القراية daily reminder: opt-in, morning by default. */
+export const DEFAULT_READING_PLAN_REMINDER: DailyToolReminderSettings = {
+  enabled: false,
+  hour: 8,
+  minute: 0,
+};
+
 export const leyaanaReminderSchema = z.object({
   weeklyEnabled: z.boolean(),
   weeklyHour: z.number().int().min(0).max(23),
@@ -137,6 +144,31 @@ export function setIntercessionReminderSettings(
     db,
     clock,
     SETTINGS_KEYS.INTERCESSION_REMINDER,
+    dailyToolReminderSchema,
+    next,
+  );
+}
+
+export function getReadingPlanReminderSettings(
+  db: SyncDatabase,
+): DailyToolReminderSettings {
+  return readSetting(
+    db,
+    SETTINGS_KEYS.READING_PLAN_REMINDER,
+    dailyToolReminderSchema,
+    DEFAULT_READING_PLAN_REMINDER,
+  );
+}
+
+export function setReadingPlanReminderSettings(
+  db: SyncDatabase,
+  clock: Clock,
+  next: DailyToolReminderSettings,
+): DailyToolReminderSettings {
+  return writeSetting(
+    db,
+    clock,
+    SETTINGS_KEYS.READING_PLAN_REMINDER,
     dailyToolReminderSchema,
     next,
   );

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { matches, NAME_TOKEN, type ContentKind } from '@roi/shared';
+import { matches, NAME_TOKEN, TRANSLATION_LANGUAGES, type ContentKind } from '@roi/shared';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,16 +20,22 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from '@/components/ui/toaster';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { TranslationEditor } from '@/components/editor/TranslationEditor';
 import {
   KIND_CONFIG,
+  arabicFields,
   isContentConflict,
   useAdminCatalog,
   useRestore,
   useSaveContent,
+  useSetTranslation,
   useSoftDelete,
   type CatalogItem,
 } from '@/lib/admin-api';
-import { useI18n } from '@/lib/i18n';
+import { fmt, localizeValidationMessage, useI18n } from '@/lib/i18n';
+import { findTranslation, translationStatus, type TranslationLang } from '@/lib/translations';
 import { ItemEditorPage } from '@/pages/ItemEditorPage';
 
 type Tab = 'active' | 'deleted';
@@ -93,15 +99,30 @@ export function CatalogPage({ kind }: { kind: ContentKind }) {
   const [tab, setTab] = useState<Tab>('active');
   const [query, setQuery] = useState('');
   const [toDelete, setToDelete] = useState<CatalogItem | null>(null);
+  const [missingOnly, setMissingOnly] = useState<TranslationLang | null>(null);
 
   const rows = useMemo(
     () =>
       (catalog.data ?? []).filter(
         (item) =>
           (tab === 'deleted') === (item.deletedAt !== null) &&
-          matches([item.label, item.verseRef, item.text, item.textFemale].filter(Boolean).join(' '), query),
+          (missingOnly === null ||
+            translationStatus(kind, arabicFields(kind, item), findTranslation(item.translations, missingOnly)) !==
+              'complete') &&
+          matches(
+            [
+              item.label,
+              item.verseRef,
+              item.text,
+              item.textFemale,
+              ...item.translations.flatMap((tr) => [tr.title, tr.ref, tr.verseRef, tr.text]),
+            ]
+              .filter(Boolean)
+              .join(' '),
+            query,
+          ),
       ),
-    [catalog.data, tab, query],
+    [catalog.data, tab, query, missingOnly, kind],
   );
 
   const title = { verse: t.nav.verses, name_of_god: t.nav.names, blessing: t.nav.blessings }[kind];
@@ -114,7 +135,7 @@ export function CatalogPage({ kind }: { kind: ContentKind }) {
       await action();
       toast.success(success);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t.errors.networkFailure);
+      toast.error(error instanceof Error ? localizeValidationMessage(error.message, t) : t.errors.networkFailure);
     }
   };
 
@@ -153,6 +174,19 @@ export function CatalogPage({ kind }: { kind: ContentKind }) {
           onChange={(e) => setQuery(e.target.value)}
           className="max-w-sm"
         />
+        {TRANSLATION_LANGUAGES.map((lang) => (
+          <div key={lang} className="flex items-center gap-2">
+            <Switch
+              id={`missing-only-${lang}`}
+              checked={missingOnly === lang}
+              aria-label={fmt(t.translations.missingFilter, t.translations.languageNames[lang])}
+              onCheckedChange={(on) => setMissingOnly(on ? lang : null)}
+            />
+            <Label htmlFor={`missing-only-${lang}`}>
+              {fmt(t.translations.missingFilter, t.translations.languageNames[lang])}
+            </Label>
+          </div>
+        ))}
         <Badge variant="secondary" data-testid="item-count">
           {t.catalog.itemCount}: {formatNumber(rows.length)}
         </Badge>
@@ -194,6 +228,23 @@ export function CatalogPage({ kind }: { kind: ContentKind }) {
                       <Badge variant="accent">{t.catalog.hasNameChip}</Badge>
                     ) : null}
                     {item.textFemale ? <Badge variant="secondary">{t.catalog.dualGender}</Badge> : null}
+                    {TRANSLATION_LANGUAGES.map((lang) => {
+                      const status = translationStatus(
+                        kind,
+                        arabicFields(kind, item),
+                        findTranslation(item.translations, lang),
+                      );
+                      const name = t.translations.languageNames[lang];
+                      return status === 'complete' ? null : (
+                        <Badge
+                          key={lang}
+                          variant={status === 'missing' ? 'warning' : 'secondary'}
+                          data-testid={`translation-${status}-${lang}`}
+                        >
+                          {fmt(status === 'missing' ? t.translations.missingBadge : t.translations.partialBadge, name)}
+                        </Badge>
+                      );
+                    })}
                   </div>
                 </TableCell>
                 <TableCell className="hidden text-sm md:table-cell">{formatTimestamp(item.updatedAt)}</TableCell>
@@ -248,6 +299,7 @@ export function ItemEditorRoute({ kind }: { kind: ContentKind }) {
   const { route } = KIND_CONFIG[kind];
   const catalog = useAdminCatalog(kind);
   const save = useSaveContent(kind);
+  const setTranslation = useSetTranslation(kind);
   const back = () => navigate(`/${route}`);
   // Version the next save is based on: set when the form loads, and rebased only after a conflict was shown to the admin.
   const loaded = useRef<{ id: string; version: number } | null>(null);
@@ -280,6 +332,43 @@ export function ItemEditorRoute({ kind }: { kind: ContentKind }) {
       }
       submitLabel={id ? t.cta.saveChanges : t.cta.publishNew}
       onBack={back}
+      footer={
+        id && item ? (
+          <div className="space-y-4">
+            {TRANSLATION_LANGUAGES.map((lang) => (
+              <TranslationEditor
+                key={lang}
+                kind={kind}
+                lang={lang}
+                arabic={arabicFields(kind, item)}
+                initial={findTranslation(item.translations, lang)}
+                onSave={async (fields) => {
+                  try {
+                    const { version } = await setTranslation.mutateAsync({
+                      id,
+                      lang,
+                      fields,
+                      expectedVersion: loaded.current?.version,
+                    });
+                    // The item moved to a new version: later saves (Arabic or another language) build on it.
+                    loaded.current = { id, version };
+                  } catch (error) {
+                    if (isContentConflict(error)) {
+                      const { data } = await catalog.refetch();
+                      const latest = data?.find((i) => i.id === id);
+                      if (latest) loaded.current = { id, version: latest.version };
+                      throw new Error(t.errors.contentConflict);
+                    }
+                    throw error;
+                  }
+                }}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t.translations.saveFirst}</p>
+        )
+      }
       onSubmitPayload={async (payload) => {
         try {
           await save.mutateAsync({ id, payload, expectedVersion: loaded.current?.version });

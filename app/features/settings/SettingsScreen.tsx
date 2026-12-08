@@ -3,7 +3,9 @@ import { useFocusEffect } from 'expo-router';
 import {
   ExternalLink,
   Heart,
+  BookHeart,
   History,
+  Lightbulb,
   Lock,
   MessageCircle,
   MessageSquarePlus,
@@ -14,13 +16,14 @@ import {
 } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 
+import { ThemedSwitch } from '../../components/ThemedSwitch';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { PRIVACY_POLICY_URL, ROUTES, SUPPORT_URLS } from '../../constants/app';
 import { useThemePreference } from '../../hooks/use-theme-preference';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import { track } from '../../services/telemetry';
-import { db } from '../db/client';
+import { db, deviceClock } from '../db/client';
 import { getGoogleAccountStatus } from '../google/auth';
 import { formatArabicTime12h } from '../gratitude/ArabicPickers';
 import { getGratitudeReminderSettings } from '../gratitude/repository';
@@ -33,8 +36,11 @@ import { useScriptureSize } from '../scripture/scripture';
 import { getLockSettings } from '../security/app-lock';
 import { SharePromptCard } from '../share-prompt/SharePromptCard';
 import { recordCompleted } from '../share-prompt/state';
+import { readTipsEnabled, saveTipsEnabled } from '../tips/repository';
+import { S as TIP_S } from '../tips/strings';
 import { FONT_UI, THEME_OPTIONS_UI } from './options';
 import { SettingsGroup, SettingsPage, SettingsRow } from './SettingsLayout';
+import { S } from './strings';
 import {
   formatAppVersionLabel,
   openSupportUrl,
@@ -43,29 +49,34 @@ import {
 import {
   getLeyaanaReminderSettings,
   getMemorizeToolSettings,
+  getReadingPlanReminderSettings,
 } from './tool-reminders';
 
-const LEYAANA_COUNT_LABELS = ['', 'إشعار واحد', 'إشعارين', '٣ إشعارات'];
+const LEYAANA_COUNT_LABELS = S.leyaanaCountLabels;
 
 function readToolSummaries() {
   const gratitude = getGratitudeReminderSettings(db);
   const memorize = getMemorizeToolSettings(db);
   const leyaana = getLeyaanaReminderSettings(db);
   const sort = getDefaultIntercessionSort(db);
+  const readingPlan = getReadingPlanReminderSettings(db);
   const leyaanaOn = [
     leyaana.weeklyEnabled,
     leyaana.dailyEnabled,
     leyaana.monthlyEnabled,
   ].filter(Boolean).length;
   return {
-    leyaana: leyaanaOn ? LEYAANA_COUNT_LABELS[leyaanaOn] : ar.settingsReminderOff,
+    leyaana: leyaanaOn ? LEYAANA_COUNT_LABELS[leyaanaOn] : L.settingsReminderOff,
     memorize: memorize.reminderEnabled
       ? formatArabicTime12h(memorize.reminderHour, memorize.reminderMinute)
-      : ar.settingsReminderOff,
+      : L.settingsReminderOff,
     sort: PRAYER_SORTS.find((o) => o.id === sort)?.label,
     gratitude: gratitude.enabled
       ? formatArabicTime12h(gratitude.hour, gratitude.minute)
-      : ar.settingsReminderOff,
+      : L.settingsReminderOff,
+    readingPlan: readingPlan.enabled
+      ? formatArabicTime12h(readingPlan.hour, readingPlan.minute)
+      : L.settingsReminderOff,
   };
 }
 
@@ -85,6 +96,12 @@ export function SettingsScreen() {
   const [isRunningSupportAction, setIsRunningSupportAction] = useState(false);
   const supportActionLockRef = useRef(false);
   const [shareOpen, setShareOpen] = useState(false);
+  // «اعرض نصايح»: synced settings row (Drive / .zip), so it follows the user.
+  const [tipsEnabled, setTipsEnabled] = useState(() => readTipsEnabled(db));
+  const toggleTips = useCallback((next: boolean) => {
+    saveTipsEnabled(db, deviceClock, next);
+    setTipsEnabled(next);
+  }, []);
 
   // Summaries change on the sub-pages; re-read them whenever the list is shown.
   useFocusEffect(
@@ -92,6 +109,7 @@ export function SettingsScreen() {
       refreshProfile();
       setTools(readToolSummaries());
       setLockEnabled(getLockSettings().enabled);
+      setTipsEnabled(readTipsEnabled(db));
       let active = true;
       void getGoogleAccountStatus().then((status) => {
         if (active) {
@@ -120,13 +138,13 @@ export function SettingsScreen() {
         } else if (action.type === 'rate') {
           const result = await requestAppReview({ fallbackRateUrl: SUPPORT_URLS.rate });
           if (!result.ok) {
-            setSupportNotice('تعذر فتح صفحة التقييم دلوقتي — تأكد من الاتصال وحاول تاني');
+            setSupportNotice(S.rateOpenError);
           }
         } else if (!(await openSupportUrl(action.url)).ok) {
-          setSupportNotice('تعذر فتح الرابط دلوقتي — تأكد من الاتصال وحاول تاني');
+          setSupportNotice(S.linkOpenError);
         }
       } catch {
-        setSupportNotice('تعذر فتح نافذة المشاركة دلوقتي — جرّب تاني بعد شوية');
+        setSupportNotice(S.shareOpenError);
       } finally {
         supportActionLockRef.current = false;
         setIsRunningSupportAction(false);
@@ -141,7 +159,7 @@ export function SettingsScreen() {
 
   const accountValue = [
     profile.name.trim(),
-    googleConnected ? ar.settingsGoogleConnected : null,
+    googleConnected ? L.settingsGoogleConnected : null,
   ]
     .filter(Boolean)
     .join(' • ');
@@ -172,14 +190,14 @@ export function SettingsScreen() {
     },
     {
       id: 'whatsapp',
-      label: ar.settingsWhatsapp,
+      label: L.settingsWhatsapp,
       icon: MessageCircle,
       action: { type: 'url', url: SUPPORT_URLS.whatsapp } as const,
       external: true,
     },
     {
       id: 'privacy',
-      label: 'سياسة الخصوصية',
+      label: S.privacyPolicy,
       icon: ShieldCheck,
       action: { type: 'url', url: PRIVACY_POLICY_URL } as const,
       external: true,
@@ -188,7 +206,7 @@ export function SettingsScreen() {
 
   return (
     <SettingsPage
-      title={ar.settingsTitle}
+      title={L.settingsTitle}
       isRoot
       overlays={
         <SharePromptCard
@@ -202,16 +220,16 @@ export function SettingsScreen() {
         />
       }
     >
-      <SettingsGroup title={ar.settingsGeneralSection}>
+      <SettingsGroup title={L.settingsGeneralSection}>
         <SettingsRow
           icon={UserRound}
-          label={ar.settingsAccountSection}
+          label={L.settingsAccountSection}
           value={accountValue || undefined}
           href={ROUTES.settingsAccount}
         />
         <SettingsRow
           icon={Palette}
-          label={ar.settingsAppearanceSection}
+          label={L.settingsAppearanceSection}
           value={[themeLabel, fontLabel]
             .filter(Boolean)
             .join(' • ')}
@@ -219,19 +237,34 @@ export function SettingsScreen() {
         />
         <SettingsRow
           icon={Lock}
-          label="قفل التطبيق بالبصمة"
-          value={lockEnabled ? 'مفعّل' : 'مقفول'}
+          label={S.appLock}
+          value={lockEnabled ? S.lockOn : S.lockOff}
           href={ROUTES.settingsSecurity}
+        />
+        <SettingsRow
+          icon={Lightbulb}
+          label={TIP_S.settingLabel}
+          onPress={() => toggleTips(!tipsEnabled)}
+          trailing={
+            <ThemedSwitch
+              value={tipsEnabled}
+              onValueChange={toggleTips}
+              accessibilityRole="switch"
+              accessibilityLabel={TIP_S.settingLabel}
+              accessibilityState={{ checked: tipsEnabled }}
+            />
+          }
         />
       </SettingsGroup>
 
-      <SettingsGroup title={ar.settingsToolsSection}>
+      <SettingsGroup title={L.settingsToolsSection}>
         {(
           [
             ['leyaana', ROUTES.settingsLeyaana, tools.leyaana],
             ['memorize', ROUTES.settingsMemorize, tools.memorize],
             ['intercession', ROUTES.settingsIntercession, tools.sort],
             ['gratitude', ROUTES.settingsGratitude, tools.gratitude],
+            ['readingPlan', ROUTES.settingsReadingPlan, tools.readingPlan],
           ] as const
         ).map(([tool, href, value]) => (
           <SettingsRow
@@ -244,11 +277,16 @@ export function SettingsScreen() {
         ))}
       </SettingsGroup>
 
-      <SettingsGroup title={ar.settingsSupportSection}>
+      <SettingsGroup title={L.settingsSupportSection}>
         <SettingsRow
           icon={History}
-          label="سجل التحديثات"
+          label={S.changelog}
           href={ROUTES.settingsChangelog}
+        />
+        <SettingsRow
+          icon={BookHeart}
+          label={S.story}
+          href={ROUTES.settingsStory}
         />
         {supportRows.map((row) => (
           <SettingsRow

@@ -1,5 +1,4 @@
 import Slider from '@react-native-community/slider';
-import { toArabicDigits } from '@roi/shared';
 import {
   createContext,
   useCallback,
@@ -23,13 +22,17 @@ import {
   SCRIPTURE_STEP_DEFAULT,
   type ScriptureFontCandidate,
 } from '@/constants/theme';
-import ar from '@/locales/ar.json';
+import { isRtlUi, localDigits, pick } from '@/lib/i18n';
+import L from '@/locales';
 import {
   getScriptureFont,
   getScriptureStep,
   setScriptureFont,
   setScriptureStep,
 } from '@/services/storage';
+
+/** Small/large letter at the ends of the text-size slider. */
+const SIZE_GLYPH = pick({ ar: 'أ', en: 'A' });
 
 interface ScriptureSizeContextValue {
   step: number;
@@ -158,7 +161,7 @@ export function Scripture({
           fontFamily,
           fontSize: size,
           lineHeight,
-          writingDirection: 'rtl',
+          writingDirection: isRtlUi() ? 'rtl' : 'ltr',
         },
         style,
       ]}
@@ -173,7 +176,7 @@ export function ScriptureSizeSlider() {
   const { colors } = useAppearance();
   const accentColor = colors.accent;
   const trackColor = colors.border;
-  const accessibilityValueText = `${toArabicDigits(step + 1)} ${ar.scriptureSizeOutOf}`;
+  const accessibilityValueText = `${localDigits(step + 1)} ${L.scriptureSizeOutOf}`;
 
   return (
     <View
@@ -185,7 +188,7 @@ export function ScriptureSizeSlider() {
         className="text-sm text-muted-foreground"
         style={{ fontFamily: font.regular }}
       >
-        أ
+        {SIZE_GLYPH}
       </Text>
       <View className="flex-1 justify-center" style={{ minHeight: MIN_TOUCH }}>
         <Slider
@@ -195,7 +198,7 @@ export function ScriptureSizeSlider() {
           value={step}
           inverted={SCRIPTURE_SLIDER_INVERTED}
           onValueChange={(value) => setStep(Math.round(value))}
-          accessibilityLabel={ar.scriptureSizeLabel}
+          accessibilityLabel={L.scriptureSizeLabel}
           accessibilityValue={{ text: accessibilityValueText }}
           minimumTrackTintColor={accentColor}
           maximumTrackTintColor={trackColor}
@@ -207,7 +210,7 @@ export function ScriptureSizeSlider() {
         className="text-2xl text-foreground"
         style={{ fontFamily: font.bold }}
       >
-        أ
+        {SIZE_GLYPH}
       </Text>
     </View>
   );

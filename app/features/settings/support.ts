@@ -1,11 +1,12 @@
-import { cleanText, toArabicDigits } from '@roi/shared';
+import { cleanText } from '@roi/shared';
 import * as Linking from 'expo-linking';
 import * as StoreReview from 'expo-store-review';
 import { Platform } from 'react-native';
 
 import appConfig from '../../app.json';
 import { SUPPORT_URLS } from '../../constants/app';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
+import { localDigits } from '../../lib/i18n/language';
 import type { Gender, UserProfile } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
 import { markStoreReviewPrompted } from '../share-prompt/rule';
@@ -35,10 +36,10 @@ export type SettingsProfileValidationResult =
   | { valid: true; profile: UserProfile }
   | { valid: false; error: string };
 
-/** Format the About footer string with Arabic-Indic digits (SET-01, D-14). */
+/** Format the About footer string (Arabic-Indic digits in Arabic; SET-01, D-14). */
 export function formatAppVersionLabel(version: string): string {
   const normalized = version.trim() || '0.1.0';
-  return `${ar.settingsAboutPrefix} ${toArabicDigits(normalized)}`;
+  return `${L.settingsAboutPrefix} ${localDigits(normalized)}`;
 }
 
 /** Validate profile name and gender before persisting Settings changes. */

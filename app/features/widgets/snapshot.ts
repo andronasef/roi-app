@@ -2,11 +2,11 @@ import {
   localDateKey,
   monthKey,
   personalize,
-  toArabicDigits,
   weekKey,
 } from '@roi/shared';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
+import { isRtlUi, localDigits } from '../../lib/i18n/language';
 import type { SyncDatabase } from '../db/events';
 import {
   prayerEvents,
@@ -18,7 +18,17 @@ import { dailyPrayerPicks } from '../intercession/models';
 import { pickDailyBlessing, pickDailyNameOfGod } from '../leyaana/catalog';
 import { stripMarkdownForCopy } from '../leyaana/copy';
 import { listDueMemVerses, listMemVerses } from '../memorize/repository';
+import {
+  intercessionPrayerLink,
+  leyaanaItemLink,
+  memorizeVerseLink,
+  readingPlanLink,
+} from './links';
+import { describeToday, planTitle, readingLine } from '../reading-plan/models';
+import { getCurrentPlan } from '../reading-plan/repository';
+import { formatKey, readingStrings } from '../reading-plan/strings';
 import { readUserProfile, type UserProfile } from '../profile/repository';
+import { widgetLocale, widgetStrings } from './strings';
 
 export type LeyaanaPeriodKey =
   | 'daily'
@@ -32,15 +42,33 @@ export interface LeyaanaPeriodVerse {
   label: string;
   text: string;
   ref: string;
+  /** Deep link that opens this exact item in the app (see links.ts). */
+  url: string;
 }
 
-export interface LeyaanaWidgetSnapshot {
+/**
+ * Every widget's labels travel in its snapshot, in the app language (strings.ts):
+ * iOS layouts run in an isolated runtime and can't import anything.
+ * `locale` feeds the iOS `environment('locale', …)`; `rtl` picks direction details
+ * (e.g. which way the "open" arrow points), so layouts never test language codes.
+ */
+interface WidgetChrome {
+  title: string;
+  locale: string;
+  /** Optional: snapshots stored before it existed count as RTL. */
+  rtl?: boolean;
+}
+
+export interface LeyaanaWidgetSnapshot extends WidgetChrome {
   daily: LeyaanaPeriodVerse | null;
   weekly: LeyaanaPeriodVerse | null;
   monthly: LeyaanaPeriodVerse | null;
   name: LeyaanaPeriodVerse | null;
   blessing: LeyaanaPeriodVerse | null;
   emptyText: string;
+  /** Android first-run hint: short (compact widget) and full. */
+  tapHintShort: string;
+  tapHint: string;
 }
 
 export interface MemorizeWidgetVerse {
@@ -48,34 +76,62 @@ export interface MemorizeWidgetVerse {
   ref: string;
   text: string;
   isDue: boolean;
+  /** Deep link that opens this exact verse in the app (see links.ts). */
+  url: string;
 }
 
-export interface MemorizeWidgetSnapshot {
+export interface MemorizeWidgetSnapshot extends WidgetChrome {
   dueCount: number;
+  /** Display digits in the app language (Arabic-Indic only in Arabic). */
   dueCountArabic: string;
   dueLabel: string;
   verses: MemorizeWidgetVerse[];
   emptyText: string;
+  tapHint: string;
 }
 
 export interface IntercessionWidgetPrayer {
   id: string;
   personName: string;
   body: string;
+  /** Deep link that opens this exact prayer in the app (see links.ts). */
+  url: string;
 }
 
-export interface IntercessionWidgetSnapshot {
+export interface IntercessionWidgetSnapshot extends WidgetChrome {
   prayers: IntercessionWidgetPrayer[];
   remainingCount: number;
+  /** Display digits in the app language (Arabic-Indic only in Arabic). */
   remainingCountArabic: string;
+  /** «٥ النهاردة» / «تم ✓». */
+  badgeLabel: string;
   emptyText: string;
 }
 
-export interface GratitudeWidgetSnapshot {
+export interface GratitudeWidgetSnapshot extends WidgetChrome {
   writtenToday: boolean;
   statusLabel: string;
   line: string | null;
   emptyText: string;
+}
+
+export interface ReadingPlanWidgetSnapshot extends WidgetChrome {
+  hasPlan: boolean;
+  /** «العهد الجديد في ٣ شهور». */
+  planTitle: string;
+  /** «٣ إصحاح النهارده» / «خلصت النهارده ✓» / «بتبدأ …». */
+  badgeLabel: string;
+  /** True when nothing is left for today (done today, rest day, or finished). */
+  doneToday: boolean;
+  /** Today's chapters «يوحنا ٣–٤، مزامير ١», or a short status line. */
+  line: string;
+  /** «٢٤٠ من ١١٨٩ إصحاح». */
+  progressLabel: string;
+  /** 0..1 */
+  progress: number;
+  emptyText: string;
+  /** Deep link to the tool (see links.ts). */
+  url: string;
 }
 
 export interface AllWidgetSnapshots {
@@ -83,15 +139,8 @@ export interface AllWidgetSnapshots {
   memorize: MemorizeWidgetSnapshot;
   intercession: IntercessionWidgetSnapshot;
   gratitude: GratitudeWidgetSnapshot;
+  readingPlan: ReadingPlanWidgetSnapshot;
 }
-
-const PERIOD_LABELS: Record<LeyaanaPeriodKey, string> = {
-  name: 'اسم الله النهاردة',
-  blessing: 'بركة النهاردة',
-  daily: 'آية اليوم',
-  weekly: 'آية الأسبوع',
-  monthly: 'آية الشهر',
-};
 
 function shuffleArray<T>(items: readonly T[]): T[] {
   const copy = [...items];
@@ -142,9 +191,10 @@ function readLeyaanaPeriodVerse(
 
   return {
     period,
-    label: PERIOD_LABELS[period],
+    label: widgetStrings().periodLabels[period],
     text: personalize({ text: row.text, textFemale: row.textFemale }, profile),
     ref: row.ref,
+    url: leyaanaItemLink(period),
   };
 }
 
@@ -166,9 +216,10 @@ function articleVerse(
   );
   return {
     period,
-    label: PERIOD_LABELS[period],
+    label: widgetStrings().periodLabels[period],
     text: body,
     ref: [item.title.trim(), item.verseRef?.trim()].filter(Boolean).join(' — '),
+    url: leyaanaItemLink(period),
   };
 }
 
@@ -177,13 +228,19 @@ export function buildLeyaanaWidgetSnapshot(
   now = new Date(),
   profile = readUserProfile(db),
 ): LeyaanaWidgetSnapshot {
+  const S = widgetStrings();
   return {
+    title: S.leyaanaTitle,
+    locale: widgetLocale(),
+    rtl: isRtlUi(),
     daily: readLeyaanaPeriodVerse(db, 'daily', localDateKey(now), profile),
     weekly: readLeyaanaPeriodVerse(db, 'weekly', weekKey(now, 6), profile),
     monthly: readLeyaanaPeriodVerse(db, 'monthly', monthKey(now), profile),
     name: articleVerse('name', pickDailyNameOfGod(db, now), profile),
     blessing: articleVerse('blessing', pickDailyBlessing(db, now), profile),
-    emptyText: 'افتح ليا أنا عشان تقرأ آيتك',
+    emptyText: S.leyaanaEmpty,
+    tapHintShort: S.leyaanaTapHintShort,
+    tapHint: S.leyaanaTapHint,
   };
 }
 
@@ -214,18 +271,22 @@ export async function buildMemorizeWidgetSnapshot(
       profile,
     ),
     isDue: dueIds.has(item.id),
+    url: memorizeVerseLink(item.id),
   }));
 
   const dueCount = dueItems.length;
-  const dueCountArabic = toArabicDigits(dueCount);
+  const S = widgetStrings();
 
   return {
+    title: S.memorizeTitle,
+    locale: widgetLocale(),
+    rtl: isRtlUi(),
     dueCount,
-    dueCountArabic,
-    dueLabel:
-      dueCount > 0 ? `${dueCountArabic} للمراجعة` : 'مفيش مراجعة النهاردة ✓',
+    dueCountArabic: localDigits(dueCount),
+    dueLabel: dueCount > 0 ? S.memorizeDue(dueCount) : S.memorizeNoneDue,
     verses,
-    emptyText: 'ضيف أول آية في حفظ الآيات',
+    emptyText: S.memorizeEmpty,
+    tapHint: S.memorizeTapHint,
   };
 }
 
@@ -264,15 +325,22 @@ export function buildIntercessionWidgetSnapshot(
     id: prayer.id,
     personName: prayer.personName?.trim() ?? '',
     body: prayer.body,
+    url: intercessionPrayerLink(prayer.id),
   }));
 
   const remainingCount = unprayed.length;
+  const S = widgetStrings();
 
   return {
+    title: S.intercessionTitle,
+    locale: widgetLocale(),
+    rtl: isRtlUi(),
     prayers: selected,
     remainingCount,
-    remainingCountArabic: toArabicDigits(remainingCount),
-    emptyText: 'أضف صلاة في تشفع عشان تظهر هنا',
+    remainingCountArabic: localDigits(remainingCount),
+    badgeLabel:
+      remainingCount > 0 ? S.intercessionRemaining(remainingCount) : S.intercessionDone,
+    emptyText: S.intercessionEmpty,
   };
 }
 
@@ -308,17 +376,99 @@ export function buildGratitudeWidgetSnapshot(
 ): GratitudeWidgetSnapshot {
   const todayRow = getGratitudeLineByDate(db, localDateKey(now));
   const writtenToday = todayRow !== null;
+  const S = widgetStrings();
 
   return {
+    title: S.gratitudeTitle,
+    locale: widgetLocale(),
+    rtl: isRtlUi(),
     writtenToday,
-    statusLabel: writtenToday ? 'اتكتب النهاردة ✓' : 'النهاردة',
+    statusLabel: writtenToday ? S.gratitudeWritten : S.gratitudeToday,
     line: todayRow?.body ?? null,
-    emptyText: 'اكتب سطر شكر النهاردة في روعي',
+    emptyText: S.gratitudeEmpty,
   };
 }
 
 /**
- * Build direct-content widget snapshots for all 4 Ro'i home-screen widgets (D-10).
+ * خطة القراية widget: today's chapters of the current plan and overall progress
+ * (the same plan the tool's «النهارده» tab shows).
+ */
+export function buildReadingPlanWidgetSnapshot(
+  db: SyncDatabase,
+  now = new Date(),
+): ReadingPlanWidgetSnapshot {
+  const S = widgetStrings();
+  const chrome = {
+    title: S.readingPlanTitle,
+    locale: widgetLocale(),
+    rtl: isRtlUi(),
+    emptyText: S.readingPlanEmpty,
+    url: readingPlanLink(),
+  };
+  const current = getCurrentPlan(db, now);
+  if (!current) {
+    return {
+      ...chrome,
+      hasPlan: false,
+      planTitle: '',
+      badgeLabel: '',
+      doneToday: false,
+      line: '',
+      progressLabel: '',
+      progress: 0,
+    };
+  }
+  const { plan, info, readKeys } = current;
+  const today = describeToday(info, readKeys);
+  const line = readingLine(today.chapters);
+  const view = (() => {
+    switch (today.kind) {
+      case 'done':
+        return { badge: S.readingPlanDone, line: S.readingPlanDoneLine, done: true };
+      case 'soon':
+        return { badge: S.readingPlanStarts(formatKey(plan.startDate)), line, done: false };
+      case 'over':
+        return { badge: S.readingPlanOver, line: line ? S.readingPlanLeft(line) : '', done: false };
+      case 'rest':
+        return { badge: S.readingPlanRest, line: '', done: true };
+      case 'todayDone':
+        return { badge: S.readingPlanTodayDone, line, done: true };
+      default:
+        return { badge: S.readingPlanToday(today.unread), line, done: false };
+    }
+  })();
+  return {
+    ...chrome,
+    hasPlan: true,
+    planTitle: planTitle(plan),
+    badgeLabel: view.badge,
+    doneToday: view.done,
+    line: view.line,
+    progressLabel: readingProgressLabel(info.read, info.total),
+    progress: info.progress,
+  };
+}
+
+function readingProgressLabel(read: number, total: number): string {
+  // Same wording as the tool (reading-plan/strings.ts), resolved for this build's language.
+  return readingStrings().progress(read, total);
+}
+
+/** iOS can't read the DB: one entry per day (today, then local midnights) so the chapters roll over. */
+export function buildReadingPlanWidgetTimeline(
+  db: SyncDatabase,
+  now = new Date(),
+  days = 7,
+): { date: Date; props: ReadingPlanWidgetSnapshot }[] {
+  return Array.from({ length: days }, (_, i) => {
+    const date =
+      i === 0 ? now : new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    return { date, props: buildReadingPlanWidgetSnapshot(db, date) };
+  });
+}
+
+/**
+ * Build direct-content widget snapshots for all 5 Ro'i home-screen widgets (D-10).
  */
 export async function buildWidgetSnapshots(
   db: SyncDatabase,
@@ -332,5 +482,6 @@ export async function buildWidgetSnapshots(
     memorize,
     intercession: buildIntercessionWidgetSnapshot(db, now),
     gratitude: buildGratitudeWidgetSnapshot(db, now),
+    readingPlan: buildReadingPlanWidgetSnapshot(db, now),
   };
 }

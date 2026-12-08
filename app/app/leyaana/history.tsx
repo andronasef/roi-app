@@ -32,11 +32,12 @@ import {
   formatVerseForCopy,
   needsRecipientPrompt,
 } from '@/features/leyaana/copy';
+import { S } from '@/features/leyaana/strings';
 import { useProfile } from '@/features/profile/context';
 import { uiCopy } from '@/features/profile/ui-copy';
 import { Scripture } from '@/features/scripture/scripture';
 import { useContentVersion } from '@/features/sync/ContentGate';
-import ar from '@/locales/ar.json';
+import L from '@/locales';
 
 /**
  * السجل route (/leyaana/history):
@@ -96,13 +97,13 @@ export default function LeyaanaHistoryRoute() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
       <View className="flex-row items-center gap-3 px-6 py-4">
-        <BackButton fallback={ROUTES.leyaana} label="ارجع لليا أنا" />
+        <BackButton fallback={ROUTES.leyaana} label={S.backToLeyaana} />
         <Text
           accessibilityRole="header"
           maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
           className="text-start text-xl font-bold text-foreground"
         >
-          السجل
+          {S.historyTitle}
         </Text>
       </View>
 
@@ -118,7 +119,7 @@ export default function LeyaanaHistoryRoute() {
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
               className="text-center text-xl font-bold text-foreground"
             >
-              {ar.emptyHistoryTitle}
+              {L.emptyHistoryTitle}
             </Text>
             <Text className="text-center text-base text-muted-foreground">
               {uiCopy('leyaanaEmptyHistoryBody', profile.gender)}
@@ -131,10 +132,10 @@ export default function LeyaanaHistoryRoute() {
           );
           const badge =
             item.periodType === 'daily'
-              ? ar.dailyVerseBadge
+              ? L.dailyVerseBadge
               : item.periodType === 'weekly'
-                ? ar.weeklyVerseBadge
-                : ar.monthlyVerseBadge;
+                ? L.weeklyVerseBadge
+                : L.monthlyVerseBadge;
           const periodRange = formatPeriodBadge(
             item.periodType,
             item.periodKey,
@@ -183,7 +184,7 @@ export default function LeyaanaHistoryRoute() {
                     }}
                     accessibilityRole="button"
                     accessibilityLabel={
-                      isStarred ? 'إزالة من المفضلة' : 'أضف للمفضلة'
+                      isStarred ? S.removeFavorite : S.addFavorite
                     }
                     accessibilityState={{ selected: isStarred }}
                     className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
@@ -201,7 +202,7 @@ export default function LeyaanaHistoryRoute() {
                   <Pressable
                     onPress={() => handleCopy(item)}
                     accessibilityRole="button"
-                    accessibilityLabel="انسخ الآية"
+                    accessibilityLabel={S.copyVerse}
                     className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
                   >
                     <Icon

@@ -1,4 +1,3 @@
-import { formatArabicDate } from '@roi/shared';
 import { useFocusEffect } from 'expo-router';
 import { BarChart3, CheckCircle2 } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -16,7 +15,7 @@ import {
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import {
   getDriveLastSyncAt,
   setDriveInitialSyncDone,
@@ -41,6 +40,7 @@ import { inspectRemoteDriveBackup, runDriveSync } from '../sync/drive-sync';
 import { useRestorePreview } from '../sync/useRestorePreview';
 import { exportZipBackup, pickAndPreviewZipBackup } from '../sync/zip-backup';
 import { SettingsPage } from './SettingsLayout';
+import { S } from './strings';
 import { validateSettingsProfile } from './support';
 
 /** حسابك: name + gender (refreshes the whole app copy) and Google drive.appdata connect. */
@@ -259,7 +259,7 @@ export function AccountSettings() {
     try {
       await exportZipBackup(db as unknown as SyncDatabase);
     } catch {
-      setZipNotice('تعذر تصدير النسخة الاحتياطية دلوقتي — جرّب تاني بعد شوية');
+      setZipNotice(S.zipExportError);
     } finally {
       zipLockRef.current = false;
       setZipAction(null);
@@ -290,7 +290,7 @@ export function AccountSettings() {
 
   return (
     <SettingsPage
-      title={ar.settingsAccountSection}
+      title={L.settingsAccountSection}
       overlays={
         <>
           {restore.dialog}
@@ -298,7 +298,7 @@ export function AccountSettings() {
             <DialogContent>
               <DialogHeader>
                 <DialogTitle className="text-start">
-                  {ar.settingsConnectGoogle}
+                  {L.settingsConnectGoogle}
                 </DialogTitle>
                 <DialogDescription className="text-start">
                   {uiCopy('onboarding3GoogleDialogBody', profile.gender)}
@@ -309,19 +309,19 @@ export function AccountSettings() {
                   onPress={() => setGoogleDialogOpen(false)}
                   disabled={isConnectingGoogle}
                   accessibilityRole="button"
-                  accessibilityLabel="إغلاق النافذة"
+                  accessibilityLabel={S.closeDialog}
                   accessibilityState={{ disabled: isConnectingGoogle }}
                   className="min-h-[44px] items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
                 >
                   <Text className="text-sm font-bold text-foreground">
-                    إغلاق النافذة
+                    {S.closeDialog}
                   </Text>
                 </Pressable>
                 <Pressable
                   onPress={handleConfirmGoogleConnect}
                   disabled={isConnectingGoogle}
                   accessibilityRole="button"
-                  accessibilityLabel="متابعة مع جوجل"
+                  accessibilityLabel={S.proceedWithGoogle}
                   accessibilityState={{ disabled: isConnectingGoogle }}
                   className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3"
                 >
@@ -329,7 +329,7 @@ export function AccountSettings() {
                     <ActivityIndicator size="small" />
                   ) : null}
                   <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-                    متابعة مع جوجل
+                    {S.proceedWithGoogle}
                   </Text>
                 </Pressable>
               </DialogFooter>
@@ -345,7 +345,7 @@ export function AccountSettings() {
 
         <View className="gap-2">
           <Text className="text-start text-sm font-bold text-foreground">
-            {ar.settingsNameLabel}
+            {L.settingsNameLabel}
           </Text>
           <TextInput
             value={nameInput}
@@ -357,7 +357,7 @@ export function AccountSettings() {
             placeholderClassName="text-muted-foreground"
             autoCapitalize="words"
             returnKeyType="done"
-            accessibilityLabel={ar.settingsNameLabel}
+            accessibilityLabel={L.settingsNameLabel}
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="min-h-[44px] rounded-xl border border-input bg-background p-4 text-start text-base text-foreground"
           />
@@ -365,17 +365,17 @@ export function AccountSettings() {
 
         <View className="gap-2">
           <Text className="text-start text-sm font-bold text-foreground">
-            {ar.settingsGenderLabel}
+            {L.settingsGenderLabel}
           </Text>
           <View
             accessibilityRole="radiogroup"
-            accessibilityLabel={ar.settingsGenderLabel}
+            accessibilityLabel={L.settingsGenderLabel}
             className="flex-row gap-4"
           >
             {(
               [
-                { value: 'male', label: ar.settingsGenderMale },
-                { value: 'female', label: ar.settingsGenderFemale },
+                { value: 'male', label: L.settingsGenderMale },
+                { value: 'female', label: L.settingsGenderFemale },
               ] as const
             ).map((option) => {
               const isSelected = genderInput === option.value;
@@ -416,18 +416,18 @@ export function AccountSettings() {
 
         {profileSavedNotice ? (
           <Text className="text-start text-sm font-bold text-accent">
-            تم حفظ التعديلات
+            {S.changesSaved}
           </Text>
         ) : null}
 
         <Pressable
           onPress={handleSaveProfile}
           accessibilityRole="button"
-          accessibilityLabel={ar.settingsSaveChanges}
+          accessibilityLabel={L.settingsSaveChanges}
           className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-4"
         >
           <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-            {ar.settingsSaveChanges}
+            {L.settingsSaveChanges}
           </Text>
         </Pressable>
       </View>
@@ -439,7 +439,7 @@ export function AccountSettings() {
               <Icon as={CheckCircle2} size={20} className="text-accent" />
               <View className="flex-1 gap-1">
                 <Text className="text-start text-sm font-bold text-accent">
-                  {ar.settingsGoogleConnected}
+                  {L.settingsGoogleConnected}
                 </Text>
                 {googleStatus.email ? (
                   <Text className="text-start text-sm text-muted-foreground">
@@ -450,8 +450,8 @@ export function AccountSettings() {
             </View>
             <Text className="text-start text-sm text-muted-foreground">
               {lastSyncAt === null
-                ? 'لسه ما اتعملتش مزامنة'
-                : `آخر مزامنة: ${formatArabicDate(new Date(lastSyncAt))}`}
+                ? S.neverSynced
+                : S.lastSync(new Date(lastSyncAt))}
             </Text>
             <Text className="text-start text-sm text-muted-foreground">
               {uiCopy('drivePrivacyNote', profile.gender)}
@@ -468,7 +468,7 @@ export function AccountSettings() {
               onPress={() => void handleSyncNow()}
               disabled={driveAction !== null}
               accessibilityRole="button"
-              accessibilityLabel="مزامنة دلوقتي"
+              accessibilityLabel={S.syncNow}
               accessibilityState={{ disabled: driveAction !== null }}
               className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3"
             >
@@ -477,17 +477,17 @@ export function AccountSettings() {
               ) : null}
               <Text className="text-sm font-bold text-primary-foreground">
                 {driveAction === 'sync'
-                  ? 'جاري المزامنة...'
+                  ? S.syncing
                   : justSynced
-                    ? 'تمت المزامنة ✓'
-                    : 'مزامنة دلوقتي'}
+                    ? S.synced
+                    : S.syncNow}
               </Text>
             </Pressable>
             <Pressable
               onPress={() => void handleRestoreFromDrive()}
               disabled={driveAction !== null}
               accessibilityRole="button"
-              accessibilityLabel="استعادة من جوجل درايف"
+              accessibilityLabel={S.restoreFromDrive}
               accessibilityState={{ disabled: driveAction !== null }}
               className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-3"
             >
@@ -495,7 +495,7 @@ export function AccountSettings() {
                 <ActivityIndicator size="small" />
               ) : null}
               <Text className="text-sm font-bold text-foreground">
-                استعادة من جوجل درايف
+                {S.restoreFromDrive}
               </Text>
             </Pressable>
           </>
@@ -515,13 +515,13 @@ export function AccountSettings() {
               onPress={handleOpenGoogleDialog}
               disabled={isConnectingGoogle}
               accessibilityRole="button"
-              accessibilityLabel={ar.settingsConnectGoogle}
+              accessibilityLabel={L.settingsConnectGoogle}
               accessibilityState={{ disabled: isConnectingGoogle }}
               className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-3"
             >
               {isConnectingGoogle ? <ActivityIndicator size="small" /> : null}
               <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">
-                {ar.settingsConnectGoogle}
+                {L.settingsConnectGoogle}
               </Text>
             </Pressable>
           </View>
@@ -539,8 +539,8 @@ export function AccountSettings() {
         ) : null}
         {(
           [
-            ['export', 'تصدير نسخة احتياطية (.zip)', handleExportZip],
-            ['import', 'استيراد نسخة احتياطية (.zip)', handleImportZip],
+            ['export', S.exportZip, handleExportZip],
+            ['import', S.importZip, handleImportZip],
           ] as const
         ).map(([action, label, onPress]) => (
           <Pressable
@@ -561,7 +561,7 @@ export function AccountSettings() {
       <Pressable
         onPress={() => void toggleAnalytics(!analyticsOn)}
         accessibilityRole="switch"
-        accessibilityLabel="مشاركة بيانات الاستخدام والأعطال"
+        accessibilityLabel={S.analyticsTitle}
         accessibilityState={{ checked: analyticsOn }}
         className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4 active:bg-muted"
       >
@@ -570,10 +570,10 @@ export function AccountSettings() {
         </View>
         <View className="flex-1 gap-0.5">
           <Text className="text-start text-sm font-bold text-foreground">
-            مشاركة بيانات الاستخدام والأعطال
+            {S.analyticsTitle}
           </Text>
           <Text className="text-start text-xs text-muted-foreground">
-            مجهولة، من غير أي محتوى شخصي
+            {S.analyticsHint}
           </Text>
         </View>
         <ThemedSwitch

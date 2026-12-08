@@ -1,4 +1,4 @@
-import { EGYPTIAN_MONTHS, localDateKey, toArabicDigits } from '@roi/shared';
+import { localDateKey } from '@roi/shared';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -13,6 +13,9 @@ import {
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@/constants/theme';
+import { localDigits, localMonthName } from '@/lib/i18n';
+
+import { PICKER } from './strings';
 
 export interface ArabicDatePickerModalProps {
   open: boolean;
@@ -21,9 +24,9 @@ export interface ArabicDatePickerModalProps {
   initialDate?: string;
   /** Maximum selectable date in YYYY-MM-DD local format. Defaults to today. */
   maxLocalDate?: string;
-  /** Optional modal title. Defaults to 'اختيار التاريخ'. */
+  /** Optional modal title. Defaults to PICKER.dateTitle («اختيار التاريخ»). */
   title?: string;
-  /** Confirm button label. Defaults to 'تأكيد'. */
+  /** Confirm button label. Defaults to PICKER.confirm («تأكيد»). */
   confirmLabel?: string;
   onConfirm: (localDate: string) => void;
 }
@@ -35,7 +38,7 @@ export interface ArabicTimePickerModalProps {
   hour: number;
   /** Minute (0..59). */
   minute: number;
-  /** Optional modal title. Defaults to 'ميعاد التذكير'. */
+  /** Optional modal title. Defaults to PICKER.timeTitle («ميعاد التذكير»). */
   title?: string;
   onConfirm: (hour: number, minute: number) => void;
 }
@@ -85,13 +88,15 @@ function clampToMaxDate(
   return { year, month: clampedMonth, day: clampedDay };
 }
 
-/** Format 24h hour/minute in 12h Egyptian Arabic with Arabic-Indic digits (e.g. '٩:٠٠ مساءً'). */
+/**
+ * Format 24h hour/minute as 12h time in the app language: «٩:٠٠ مساءً» in Arabic
+ * (Arabic-Indic digits), "9:00 PM" in English. (Name kept for existing callers.)
+ */
 export function formatArabicTime12h(hour24: number, minute: number): string {
   const isPm = hour24 >= 12;
   const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
-  const period = isPm ? 'مساءً' : 'صباحاً';
   const mm = String(minute).padStart(2, '0');
-  return `${toArabicDigits(hour12)}:${toArabicDigits(mm)} ${period}`;
+  return PICKER.time12h(hour12, mm, isPm);
 }
 
 interface StepperColumnProps {
@@ -154,16 +159,16 @@ function StepperColumn({
 }
 
 /**
- * Pure-JS RTL date picker modal restricted to dates <= maxLocalDate,
- * rendering Egyptian Arabic months and Arabic-Indic digits.
+ * Pure-JS date picker modal restricted to dates <= maxLocalDate, rendering month
+ * names and digits in the app language (Egyptian Arabic months + Arabic-Indic digits in Arabic).
  */
 export function ArabicDatePickerModal({
   open,
   onOpenChange,
   initialDate,
   maxLocalDate,
-  title = 'اختيار التاريخ',
-  confirmLabel = 'تأكيد',
+  title = PICKER.dateTitle,
+  confirmLabel = PICKER.confirm,
   onConfirm,
 }: ArabicDatePickerModalProps) {
   const todayFallback = useMemo(() => {
@@ -236,7 +241,7 @@ export function ArabicDatePickerModal({
     setSelected(clampToMaxDate(nextYear, selected.month, selected.day, maxParsed));
   }
 
-  const monthName = EGYPTIAN_MONTHS[selected.month - 1] ?? EGYPTIAN_MONTHS[0];
+  const monthName = localMonthName(selected.month - 1);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -249,28 +254,28 @@ export function ArabicDatePickerModal({
 
         <View className="flex-row items-center gap-3 py-2">
           <StepperColumn
-            label="اليوم"
-            valueDisplay={toArabicDigits(selected.day)}
-            incrementLabel="زيادة اليوم"
-            decrementLabel="إنقاص اليوم"
+            label={PICKER.day}
+            valueDisplay={localDigits(selected.day)}
+            incrementLabel={PICKER.dayUp}
+            decrementLabel={PICKER.dayDown}
             canIncrement={canIncrementDay}
             onIncrement={() => stepDay(1)}
             onDecrement={() => stepDay(-1)}
           />
           <StepperColumn
-            label="الشهر"
+            label={PICKER.month}
             valueDisplay={monthName}
-            incrementLabel="الشهر التالي"
-            decrementLabel="الشهر السابق"
+            incrementLabel={PICKER.monthUp}
+            decrementLabel={PICKER.monthDown}
             canIncrement={canIncrementMonth}
             onIncrement={() => stepMonth(1)}
             onDecrement={() => stepMonth(-1)}
           />
           <StepperColumn
-            label="السنة"
-            valueDisplay={toArabicDigits(selected.year)}
-            incrementLabel="السنة التالية"
-            decrementLabel="السنة السابقة"
+            label={PICKER.year}
+            valueDisplay={localDigits(selected.year)}
+            incrementLabel={PICKER.yearUp}
+            decrementLabel={PICKER.yearDown}
             canIncrement={canIncrementYear}
             canDecrement={selected.year > 1970}
             onIncrement={() => stepYear(1)}
@@ -279,13 +284,13 @@ export function ArabicDatePickerModal({
         </View>
 
         <Text className="text-center text-sm text-muted-foreground">
-          {`${toArabicDigits(selected.day)} ${monthName} ${toArabicDigits(selected.year)}`}
+          {`${localDigits(selected.day)} ${monthName} ${localDigits(selected.year)}`}
         </Text>
 
         <DialogFooter className="flex-row justify-end gap-2 pt-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="إغلاق النافذة"
+            accessibilityLabel={PICKER.close}
             onPress={() => onOpenChange(false)}
             className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2 active:opacity-80"
           >
@@ -294,7 +299,7 @@ export function ArabicDatePickerModal({
               ellipsizeMode="clip"
               className="text-sm font-bold text-foreground"
             >
-              إغلاق النافذة
+              {PICKER.close}
             </Text>
           </Pressable>
           <Pressable
@@ -321,15 +326,15 @@ export function ArabicDatePickerModal({
 }
 
 /**
- * Pure-JS RTL time picker modal in 12h Egyptian Arabic format (صباحاً / مساءً)
- * with Arabic-Indic digits.
+ * Pure-JS time picker modal in 12h format: Egyptian Arabic (صباحاً / مساءً, Arabic-Indic
+ * digits) or English (AM / PM, Western digits) per the app language.
  */
 export function ArabicTimePickerModal({
   open,
   onOpenChange,
   hour,
   minute,
-  title = 'ميعاد التذكير',
+  title = PICKER.timeTitle,
   onConfirm,
 }: ArabicTimePickerModalProps) {
   const [hour24, setHour24] = useState(hour);
@@ -375,26 +380,26 @@ export function ArabicTimePickerModal({
 
         <View className="flex-row items-center gap-3 py-2">
           <StepperColumn
-            label="الساعة"
-            valueDisplay={toArabicDigits(hour12)}
-            incrementLabel="زيادة الساعة"
-            decrementLabel="إنقاص الساعة"
+            label={PICKER.hour}
+            valueDisplay={localDigits(hour12)}
+            incrementLabel={PICKER.hourUp}
+            decrementLabel={PICKER.hourDown}
             onIncrement={() => stepHour12(1)}
             onDecrement={() => stepHour12(-1)}
           />
           <StepperColumn
-            label="الدقيقة"
-            valueDisplay={toArabicDigits(String(minuteVal).padStart(2, '0'))}
-            incrementLabel="زيادة الدقائق"
-            decrementLabel="إنقاص الدقائق"
+            label={PICKER.minute}
+            valueDisplay={localDigits(String(minuteVal).padStart(2, '0'))}
+            incrementLabel={PICKER.minuteUp}
+            decrementLabel={PICKER.minuteDown}
             onIncrement={() => stepMinute(5)}
             onDecrement={() => stepMinute(-5)}
           />
           <View className="flex-1 items-center gap-2">
-            <Text className="text-sm text-muted-foreground">الفترة</Text>
+            <Text className="text-sm text-muted-foreground">{PICKER.period}</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="صباحاً"
+              accessibilityLabel={PICKER.am}
               accessibilityState={{ selected: !isPm }}
               onPress={() => togglePeriod(false)}
               className={`min-h-[44px] w-full items-center justify-center rounded-xl border px-3 py-2 ${
@@ -408,12 +413,12 @@ export function ArabicTimePickerModal({
                   !isPm ? 'text-primary-foreground' : 'text-foreground'
                 }`}
               >
-                صباحاً
+                {PICKER.am}
               </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="مساءً"
+              accessibilityLabel={PICKER.pm}
               accessibilityState={{ selected: isPm }}
               onPress={() => togglePeriod(true)}
               className={`min-h-[44px] w-full items-center justify-center rounded-xl border px-3 py-2 ${
@@ -427,7 +432,7 @@ export function ArabicTimePickerModal({
                   isPm ? 'text-primary-foreground' : 'text-foreground'
                 }`}
               >
-                مساءً
+                {PICKER.pm}
               </Text>
             </Pressable>
           </View>
@@ -440,7 +445,7 @@ export function ArabicTimePickerModal({
         <DialogFooter className="flex-row justify-end gap-2 pt-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="إغلاق النافذة"
+            accessibilityLabel={PICKER.close}
             onPress={() => onOpenChange(false)}
             className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2 active:opacity-80"
           >
@@ -449,12 +454,12 @@ export function ArabicTimePickerModal({
               ellipsizeMode="clip"
               className="text-sm font-bold text-foreground"
             >
-              إغلاق النافذة
+              {PICKER.close}
             </Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="حفظ الميعاد"
+            accessibilityLabel={PICKER.saveTime}
             onPress={() => {
               onConfirm(hour24, minuteVal);
               onOpenChange(false);
@@ -466,7 +471,7 @@ export function ArabicTimePickerModal({
               ellipsizeMode="clip"
               className="text-sm font-bold text-primary-foreground"
             >
-              حفظ الميعاد
+              {PICKER.saveTime}
             </Text>
           </Pressable>
         </DialogFooter>

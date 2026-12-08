@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   isToolId,
@@ -9,8 +9,8 @@ import {
 } from '../help-content';
 
 describe('TOOL_HELP_CONTENT', () => {
-  it('defines complete gender-aware help content for all 4 tools', () => {
-    expect(TOOL_IDS).toEqual(['leyaana', 'memorize', 'intercession', 'gratitude']);
+  it('defines complete gender-aware help content for every tool', () => {
+    expect(TOOL_IDS).toEqual(['leyaana', 'memorize', 'intercession', 'gratitude', 'readingPlan']);
 
     for (const id of TOOL_IDS) {
       const entry = TOOL_HELP_CONTENT[id];
@@ -89,6 +89,7 @@ describe('TOOL_HELP_CONTENT', () => {
     expect(isToolId('memorize')).toBe(true);
     expect(isToolId('intercession')).toBe(true);
     expect(isToolId('gratitude')).toBe(true);
+    expect(isToolId('readingPlan')).toBe(true);
 
     expect(isToolId('unknown')).toBe(false);
     expect(isToolId('')).toBe(false);
@@ -99,5 +100,33 @@ describe('TOOL_HELP_CONTENT', () => {
     expect(resolveToolId('memorize')).toBe('memorize');
     expect(resolveToolId('invalid-slug')).toBe('leyaana');
     expect(resolveToolId(undefined)).toBe('leyaana');
+  });
+});
+
+describe('TOOL_HELP_CONTENT in English', () => {
+  it('has the same shape as the Arabic content (same ids, steps, faqs)', async () => {
+    // Fresh module registry: a fresh language module set to English, then the content.
+    vi.resetModules();
+    try {
+      (await import('../../../lib/i18n/language')).setCurrentLanguage('en');
+      const en = (await import('../help-content')).TOOL_HELP_CONTENT;
+      for (const id of TOOL_IDS) {
+        const ar = TOOL_HELP_CONTENT[id];
+        expect(en[id].title).not.toBe(ar.title);
+        expect(en[id].route).toBe(ar.route);
+        expect(en[id].steps.map((s) => s.targetKey)).toEqual(ar.steps.map((s) => s.targetKey));
+        expect(en[id].faqs.map((f) => f.id)).toEqual(ar.faqs.map((f) => f.id));
+        const texts = [
+          en[id].title,
+          en[id].purpose.male,
+          en[id].emptyState.cta,
+          ...en[id].steps.map((s) => resolveGenderedText(s.body, 'female')),
+          ...en[id].faqs.map((f) => resolveGenderedText(f.answer, 'male')),
+        ];
+        for (const text of texts) expect(text).not.toMatch(/[ء-ي]/);
+      }
+    } finally {
+      vi.resetModules();
+    }
   });
 });

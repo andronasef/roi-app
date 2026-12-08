@@ -4,6 +4,7 @@
  */
 
 import { DEV_TOOLS_ENABLED } from '../../constants/app';
+import { onAttentionSessionStart } from '../attention/coordinator';
 
 export const SHARE_PROMPT_FIRST_AFTER = 15;
 /** Extra actions before the card returns after بعدين. */
@@ -54,7 +55,10 @@ export function shouldSharePromptFor(input: {
   return actions - state.lastShownAt >= gap;
 }
 
-// Session flags live in module scope: reset on every cold start = one app session.
+// Session flags live in module scope: reset on every cold start, and on every new
+// attention session (back after a long background, features/attention/coordinator.ts).
+// The coordinator also keeps the share prompt out of any session where another
+// self-appearing prompt (update, What's New, Home intro, tip) showed.
 const session: SharePromptSession = {
   promptedThisSession: false,
   storeReviewThisSession: false,
@@ -76,6 +80,7 @@ export const resetSharePromptSession = () => {
   session.storeReviewThisSession = false;
   session.whatsNewThisSession = false;
 };
+onAttentionSessionStart(resetSharePromptSession);
 
 // Dev-only: skip the decision once on the next Home evaluation. Second line of defense behind
 // the (dev) layout redirect, so both no-op unless dev tools are enabled.

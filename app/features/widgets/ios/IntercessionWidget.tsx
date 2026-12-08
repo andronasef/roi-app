@@ -1,4 +1,4 @@
-import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, Image, Link, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   background,
   containerBackground,
@@ -51,7 +51,8 @@ const IntercessionWidgetLayout = (
       modifiers={[
         containerBackground(bg, 'widget'),
         widgetURL('roi://intercession?from=widget'),
-        environment('locale', 'ar'),
+        // Snapshots stored before English support have no locale/title: Arabic.
+        environment('locale', props.locale ?? 'ar'),
         frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'topLeading' }),
         padding({ all: isSmall ? 12 : 16 }),
       ]}
@@ -65,7 +66,7 @@ const IntercessionWidgetLayout = (
             fixedSize({ horizontal: true, vertical: true }),
           ]}
         >
-          تشفع
+          {props.title ?? 'تشفع'}
         </Text>
         <Spacer />
         <Text
@@ -81,12 +82,19 @@ const IntercessionWidgetLayout = (
             fixedSize({ horizontal: true, vertical: true }),
           ]}
         >
-          {props.remainingCount > 0
-            ? `${props.remainingCountArabic} النهاردة`
-            : 'تم ✓'}
+          {props.badgeLabel ??
+            (props.remainingCount > 0
+              ? `${props.remainingCountArabic} النهاردة`
+              : 'تم ✓')}
         </Text>
         {!isSmall ? (
-          <Image systemName="arrow.up.left.square" size={14} color={accent} />
+          <Image
+            systemName={
+              props.rtl === false ? 'arrow.up.right.square' : 'arrow.up.left.square'
+            }
+            size={14}
+            color={accent}
+          />
         ) : null}
       </HStack>
 
@@ -100,43 +108,46 @@ const IntercessionWidgetLayout = (
           ]}
         >
           {visiblePrayers.map((item) => (
-            <HStack
-              key={item.id}
-              alignment="center"
-              spacing={6}
-              modifiers={[
-                padding({
-                  horizontal: isSmall ? 7 : 10,
-                  vertical: isLarge ? 8 : isSmall ? 5 : 6,
-                }),
-                background(cardBg, shapes.roundedRectangle({ cornerRadius: 10 })),
-                frame({ maxWidth: Infinity, alignment: 'leading' }),
-              ]}
-            >
-              {item.personName ? (
-                <Text
-                  modifiers={[
-                    font({ size: isSmall ? 11 : 12, weight: 'bold' }),
-                    foregroundStyle(accent),
-                    lineLimit(1),
-                    fixedSize({ horizontal: true, vertical: true }),
-                  ]}
-                >
-                  {item.personName}
-                </Text>
-              ) : null}
-              <Text
+            // Each row opens its own prayer (medium/large; the small widget only
+            // supports the whole-widget link, which opens the list).
+            <Link key={item.id} destination={item.url}>
+              <HStack
+                alignment="center"
+                spacing={6}
                 modifiers={[
-                  font({ size: isLarge ? 14 : isSmall ? 11 : 13 }),
-                  foregroundStyle(fg),
-                  lineLimit(isLarge ? 2 : 1),
-                  multilineTextAlignment('leading'),
+                  padding({
+                    horizontal: isSmall ? 7 : 10,
+                    vertical: isLarge ? 8 : isSmall ? 5 : 6,
+                  }),
+                  background(cardBg, shapes.roundedRectangle({ cornerRadius: 10 })),
                   frame({ maxWidth: Infinity, alignment: 'leading' }),
                 ]}
               >
-                {item.body}
-              </Text>
-            </HStack>
+                {item.personName ? (
+                  <Text
+                    modifiers={[
+                      font({ size: isSmall ? 11 : 12, weight: 'bold' }),
+                      foregroundStyle(accent),
+                      lineLimit(1),
+                      fixedSize({ horizontal: true, vertical: true }),
+                    ]}
+                  >
+                    {item.personName}
+                  </Text>
+                ) : null}
+                <Text
+                  modifiers={[
+                    font({ size: isLarge ? 14 : isSmall ? 11 : 13 }),
+                    foregroundStyle(fg),
+                    lineLimit(isLarge ? 2 : 1),
+                    multilineTextAlignment('leading'),
+                    frame({ maxWidth: Infinity, alignment: 'leading' }),
+                  ]}
+                >
+                  {item.body}
+                </Text>
+              </HStack>
+            </Link>
           ))}
         </VStack>
       ) : (

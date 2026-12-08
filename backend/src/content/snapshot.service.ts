@@ -1,5 +1,11 @@
 import { Inject, Injectable, ServiceUnavailableException, type OnModuleInit } from '@nestjs/common';
-import { snapshotTypeSchema, type SnapshotType } from '@roi/shared';
+import {
+  type AppLanguage,
+  DEFAULT_LANGUAGE,
+  SUPPORTED_LANGUAGES,
+  snapshotTypeSchema,
+  type SnapshotType,
+} from '@roi/shared';
 import { eq } from 'drizzle-orm';
 import type { BackendEnv } from '../config/env';
 import { CONTENT_META_SINGLETON_ID, type BackendDatabase } from '../db/client';
@@ -12,9 +18,20 @@ import {
   type SnapshotArtifact,
 } from './snapshot-builder';
 
+type CacheKey = `${AppLanguage}:${SnapshotType}`;
+
+const cacheKey = (lang: AppLanguage, type: SnapshotType): CacheKey => `${lang}:${type}`;
+
+/** Every (language, type) pair a snapshot is pre-built for. */
+function allKeys(): { lang: AppLanguage; type: SnapshotType }[] {
+  return SUPPORTED_LANGUAGES.flatMap((lang) =>
+    snapshotTypeSchema.options.map((type) => ({ lang, type })),
+  );
+}
+
 @Injectable()
 export class SnapshotService implements OnModuleInit {
-  private readonly cache = new Map<SnapshotType, SnapshotArtifact>();
+  private readonly cache = new Map<CacheKey, SnapshotArtifact>();
 
   constructor(
     @Inject(DRIZZLE_DB) private readonly db: BackendDatabase,
@@ -36,43 +53,35 @@ export class SnapshotService implements OnModuleInit {
 
   private loadOrRebuild(): void {
     const dbVersion = this.getDbContentVersion();
-    const loaded: Partial<Record<SnapshotType, SnapshotArtifact>> = {};
-    let needsRebuild = false;
+    const loaded = new Map<CacheKey, SnapshotArtifact>();
 
-    for (const type of snapshotTypeSchema.options) {
+    for (const { lang, type } of allKeys()) {
       let artifact: SnapshotArtifact | null = null;
       try {
-        artifact = readSnapshotFromDisk(this.env.DATA_DIR, type);
+        artifact = readSnapshotFromDisk(this.env.DATA_DIR, type, lang);
       } catch {
         // Snapshots are derived data: a corrupt or schema-incompatible file is rebuilt, not fatal.
       }
       if (!artifact || artifact.contentVersion !== dbVersion) {
-        needsRebuild = true;
-        break;
+        // A missing language file (e.g. first boot after adding a language) also triggers a rebuild.
+        this.refreshCache();
+        return;
       }
-      loaded[type] = artifact;
-    }
-
-    if (needsRebuild) {
-      this.refreshCache();
-      return;
+      loaded.set(cacheKey(lang, type), artifact);
     }
 
     this.cache.clear();
-    for (const type of snapshotTypeSchema.options) {
-      const artifact = loaded[type];
-      if (artifact) {
-        this.cache.set(type, artifact);
-      }
+    for (const [key, artifact] of loaded) {
+      this.cache.set(key, artifact);
     }
   }
 
-  /** Rebuild all `.json.gz` snapshots from SQLite and swap the in-memory cache. */
+  /** Rebuild all `.json.gz` snapshots (every language) from SQLite and swap the in-memory cache. */
   refreshCache(nowMs = Date.now()): RebuildSnapshotsResult {
     const rebuilt = rebuildAllSnapshots(this.db, this.env.DATA_DIR, nowMs);
     this.cache.clear();
-    for (const type of snapshotTypeSchema.options) {
-      this.cache.set(type, rebuilt.snapshots[type]);
+    for (const { lang, type } of allKeys()) {
+      this.cache.set(cacheKey(lang, type), rebuilt.byLanguage[lang][type]);
     }
     return rebuilt;
   }
@@ -83,27 +92,27 @@ export class SnapshotService implements OnModuleInit {
    */
   private refreshIfStale(): void {
     const dbVersion = this.getDbContentVersion();
-    const stale = snapshotTypeSchema.options.some(
-      (type) => this.cache.get(type)?.contentVersion !== dbVersion,
+    const stale = allKeys().some(
+      ({ lang, type }) => this.cache.get(cacheKey(lang, type))?.contentVersion !== dbVersion,
     );
     if (stale) {
       this.refreshCache();
     }
   }
 
-  /** Return the cached pre-built snapshot artifact for the requested type. */
-  getSnapshot(type: SnapshotType): SnapshotArtifact {
+  /** Return the cached pre-built snapshot artifact for the requested type and language. */
+  getSnapshot(type: SnapshotType, lang: AppLanguage = DEFAULT_LANGUAGE): SnapshotArtifact {
     this.refreshIfStale();
-    const cached = this.cache.get(type);
+    const cached = this.cache.get(cacheKey(lang, type));
     if (cached) {
       return cached;
     }
     throw new ServiceUnavailableException(`Snapshot for '${type}' is not ready`);
   }
 
-  /** Return true when all three public content snapshots are cached and ready. */
+  /** Return true when every public content snapshot (all languages) is cached and ready. */
   areSnapshotsReady(): boolean {
     this.refreshIfStale();
-    return snapshotTypeSchema.options.every((type) => this.cache.has(type));
+    return allKeys().every(({ lang, type }) => this.cache.has(cacheKey(lang, type)));
   }
 }

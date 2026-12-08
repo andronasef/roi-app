@@ -1,6 +1,6 @@
-import { formatArabicDate, localDateKey, toArabicDigits } from '@roi/shared';
+import { localDateKey } from '@roi/shared';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowRight, MoreVertical } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, MoreVertical } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from '@/components/SafeAreaView';
@@ -8,6 +8,7 @@ import { SafeAreaView } from '@/components/SafeAreaView';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
+import { formatLocalDate, isRtlUi } from '../../lib/i18n/language';
 import { db, deviceClock } from '../db/client';
 import { useProfile } from '../profile/context';
 import {
@@ -35,10 +36,14 @@ import {
   togglePinPrayer,
   updatePrayer,
 } from './repository';
+import { INTERCESSION_STRINGS as S } from './strings';
+
+// Back points toward the start side (lucide icons don't mirror in RTL).
+const BACK_ICON = isRtlUi() ? ArrowRight : ArrowLeft;
 
 function formatDateKey(dateKey: string | null, fallbackMs: number): string {
   const match = dateKey ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey) : null;
-  return formatArabicDate(
+  return formatLocalDate(
     match
       ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
       : new Date(fallbackMs),
@@ -49,7 +54,7 @@ function formatEventStamp(prayedAt: number): string {
   const date = new Date(prayedAt);
   const hh = String(date.getHours()).padStart(2, '0');
   const mm = String(date.getMinutes()).padStart(2, '0');
-  return `${formatArabicDate(date)} • ${toArabicDigits(`${hh}:${mm}`)}`;
+  return S.eventStamp(formatLocalDate(date), `${hh}:${mm}`);
 }
 
 /**
@@ -95,24 +100,24 @@ export function PrayerDetailScreen() {
           <Pressable
             onPress={() => router.back()}
             accessibilityRole="button"
-            accessibilityLabel="ارجع"
+            accessibilityLabel={S.back}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
-            <Icon as={ArrowRight} size={22} className="text-foreground" />
+            <Icon as={BACK_ICON} size={22} className="text-foreground" />
           </Pressable>
           <Text
             accessibilityRole="header"
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="text-start text-xl font-bold text-foreground"
           >
-            تفاصيل الصلاة
+            {S.prayerDetails}
           </Text>
         </View>
         {prayer ? (
           <Pressable
             onPress={() => setMenuOpen(true)}
             accessibilityRole="button"
-            accessibilityLabel="خيارات الصلاة"
+            accessibilityLabel={S.prayerOptions}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
             <Icon as={MoreVertical} size={20} className="text-foreground" />
@@ -130,7 +135,7 @@ export function PrayerDetailScreen() {
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
               className="text-center text-xl font-bold text-foreground"
             >
-              الصلاة دي مش موجودة
+              {S.prayerNotFound}
             </Text>
           </View>
         ) : (
@@ -144,7 +149,7 @@ export function PrayerDetailScreen() {
                 </View>
                 {prayer.answeredAt !== null ? (
                   <Text className="text-sm font-bold text-accent">
-                    اتستجابت
+                    {S.answered}
                   </Text>
                 ) : null}
               </View>
@@ -152,18 +157,17 @@ export function PrayerDetailScreen() {
                 {prayer.body}
               </Text>
               <Text className="text-start text-sm text-muted-foreground">
-                من {formatDateKey(prayer.sinceLocalDate, prayer.createdAt)} •
-                اتصلت {toArabicDigits(prayer.prayedCount)} مرة
+                {`${S.since(formatDateKey(prayer.sinceLocalDate, prayer.createdAt))} • ${S.prayedCount(prayer.prayedCount)}`}
               </Text>
               {prayer.answeredAt === null ? (
                 <Pressable
                   onPress={() => setPrayOpen(true)}
                   accessibilityRole="button"
-                  accessibilityLabel="صليت"
+                  accessibilityLabel={S.prayed}
                   className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2"
                 >
                   <Text className="text-sm font-bold text-primary-foreground">
-                    صليت
+                    {S.prayed}
                   </Text>
                 </Pressable>
               ) : null}
