@@ -1,7 +1,7 @@
 import { FlexWidget, TextWidget, type WidgetInfo, type WidgetRepresentation } from 'react-native-android-widget';
 
 import { SCHEME } from '../../../constants/app';
-import { FONT_FAMILIES } from '../../../constants/theme';
+import { appFonts } from '../../../constants/theme';
 import { isRtlUi } from '../../../lib/i18n/language';
 import type { IntercessionWidgetSnapshot } from '../snapshot';
 import {
@@ -41,7 +41,7 @@ export function IntercessionWidget({
     <TextWidget
       text={snapshot.title}
       style={{
-        fontFamily: FONT_FAMILIES.ui.regular,
+        fontFamily: appFonts().ui.regular,
         fontSize: m.titleFontSize,
         fontWeight: 'bold',
         color: fg,
@@ -53,7 +53,7 @@ export function IntercessionWidget({
     <TextWidget
       text="↗"
       style={{
-        fontFamily: FONT_FAMILIES.ui.regular,
+        fontFamily: appFonts().ui.regular,
         fontSize: m.titleFontSize - 1,
         color: accent,
         ...(rtl ? { marginRight: 6 } : { marginLeft: 6 }),
@@ -99,7 +99,7 @@ export function IntercessionWidget({
           <TextWidget
             text={badgeLabel}
             style={{
-              fontFamily: FONT_FAMILIES.ui.regular,
+              fontFamily: appFonts().ui.regular,
               fontSize: m.badgeFontSize,
               fontWeight: 'bold',
               color: accent,
@@ -148,7 +148,7 @@ export function IntercessionWidget({
                   maxLines={1}
                   truncate="END"
                   style={{
-                    fontFamily: FONT_FAMILIES.ui.regular,
+                    fontFamily: appFonts().ui.regular,
                     fontSize: m.prayerMetaFontSize,
                     fontWeight: 'bold',
                     color: accent,
@@ -168,7 +168,7 @@ export function IntercessionWidget({
                   truncate="END"
                   style={{
                     width: 'match_parent',
-                    fontFamily: FONT_FAMILIES.ui.regular,
+                    fontFamily: appFonts().ui.regular,
                     fontSize: m.prayerFontSize,
                     color: fg,
                     textAlign,
@@ -181,7 +181,7 @@ export function IntercessionWidget({
                   maxLines={1}
                   truncate="END"
                   style={{
-                    fontFamily: FONT_FAMILIES.ui.regular,
+                    fontFamily: appFonts().ui.regular,
                     fontSize: m.prayerMetaFontSize,
                     fontWeight: 'bold',
                     color: accent,
@@ -205,7 +205,7 @@ export function IntercessionWidget({
             text={snapshot.emptyText}
             style={{
               width: 'match_parent',
-              fontFamily: FONT_FAMILIES.ui.regular,
+              fontFamily: appFonts().ui.regular,
               fontSize: m.titleFontSize,
               color: mutedFg,
               textAlign: 'center',

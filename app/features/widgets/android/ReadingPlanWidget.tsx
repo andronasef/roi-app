@@ -1,7 +1,7 @@
 import { FlexWidget, TextWidget, type WidgetInfo, type WidgetRepresentation } from 'react-native-android-widget';
 
 import { SCHEME } from '../../../constants/app';
-import { FONT_FAMILIES } from '../../../constants/theme';
+import { appFonts } from '../../../constants/theme';
 import { isRtlUi } from '../../../lib/i18n/language';
 import type { ReadingPlanWidgetSnapshot } from '../snapshot';
 import {
@@ -40,7 +40,7 @@ export function ReadingPlanWidget({
     <TextWidget
       text={snapshot.title}
       style={{
-        fontFamily: FONT_FAMILIES.ui.regular,
+        fontFamily: appFonts().ui.regular,
         fontSize: m.titleFontSize,
         fontWeight: 'bold',
         color: fg,
@@ -52,7 +52,7 @@ export function ReadingPlanWidget({
     <TextWidget
       text="↗"
       style={{
-        fontFamily: FONT_FAMILIES.ui.regular,
+        fontFamily: appFonts().ui.regular,
         fontSize: m.titleFontSize - 1,
         color: accent,
         ...(rtl ? { marginRight: 6 } : { marginLeft: 6 }),
@@ -65,7 +65,7 @@ export function ReadingPlanWidget({
       maxLines={1}
       truncate="END"
       style={{
-        fontFamily: FONT_FAMILIES.ui.regular,
+        fontFamily: appFonts().ui.regular,
         fontSize: m.badgeFontSize,
         fontWeight: 'bold',
         color: accent,
@@ -141,7 +141,7 @@ export function ReadingPlanWidget({
               truncate="END"
               style={{
                 width: 'match_parent',
-                fontFamily: FONT_FAMILIES.ui.regular,
+                fontFamily: appFonts().ui.regular,
                 fontSize: m.refFontSize,
                 color: m.compact ? accent : mutedFg,
                 textAlign,
@@ -155,7 +155,7 @@ export function ReadingPlanWidget({
                 style={{
                   width: 'match_parent',
                   marginTop: 4,
-                  fontFamily: FONT_FAMILIES.ui.regular,
+                  fontFamily: appFonts().ui.regular,
                   fontSize: m.prayerFontSize + 1,
                   fontWeight: 'bold',
                   color: snapshot.doneToday ? mutedFg : fg,
@@ -183,7 +183,7 @@ export function ReadingPlanWidget({
               style={{
                 width: 'match_parent',
                 marginTop: 4,
-                fontFamily: FONT_FAMILIES.ui.regular,
+                fontFamily: appFonts().ui.regular,
                 fontSize: m.hintFontSize,
                 color: mutedFg,
                 textAlign,
@@ -204,7 +204,7 @@ export function ReadingPlanWidget({
             text={snapshot.emptyText}
             style={{
               width: 'match_parent',
-              fontFamily: FONT_FAMILIES.ui.regular,
+              fontFamily: appFonts().ui.regular,
               fontSize: m.titleFontSize,
               color: mutedFg,
               textAlign: 'center',

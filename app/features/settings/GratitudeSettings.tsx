@@ -18,6 +18,7 @@ import { syncGratitudeReminderSchedule } from '../notifications/scheduler';
 import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
 import { SettingsGroup, SettingsPage, SettingsRow } from './SettingsLayout';
+import { AddWidgetRow } from './WidgetsScreen';
 import { S } from './strings';
 
 /** دفتر الشكر: nightly reminder on/off + time (D-11, D-12). */
@@ -85,6 +86,9 @@ export function GratitudeSettings() {
           {uiCopy('notificationDeniedError', profile.gender)}
         </Text>
       ) : null}
+      <SettingsGroup>
+        <AddWidgetRow tool="gratitude" />
+      </SettingsGroup>
     </SettingsPage>
   );
 }

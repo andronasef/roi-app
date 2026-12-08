@@ -47,6 +47,8 @@ export const MOCKUP_STRINGS = pick({
     readingPlanDay: 'اليوم ١٢ من ٣٦٥',
     readingPlanBook: 'تكوين ٣٤–٣٦',
     readingPlanProgress: '٣٩ من ١١٨٩ إصحاح',
+    widgetsTitle: 'ويدجتات الصفحة الرئيسية',
+    widgetsAdd: 'إضافة',
   },
   en: {
     verseRef: 'Psalm 23:1',
@@ -68,5 +70,7 @@ export const MOCKUP_STRINGS = pick({
     readingPlanDay: 'Day 12 of 365',
     readingPlanBook: 'Genesis 34–36',
     readingPlanProgress: '39 of 1189 chapters',
+    widgetsTitle: 'Home screen widgets',
+    widgetsAdd: 'Add',
   },
 });

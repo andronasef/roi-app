@@ -16,6 +16,7 @@ import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
 import { S as R } from '../reading-plan/strings';
 import { SettingsGroup, SettingsPage, SettingsRow } from './SettingsLayout';
+import { AddWidgetRow } from './WidgetsScreen';
 import {
   getReadingPlanReminderSettings,
   setReadingPlanReminderSettings,
@@ -86,6 +87,9 @@ export function ReadingPlanSettings() {
           {uiCopy('notificationDeniedError', profile.gender)}
         </Text>
       ) : null}
+      <SettingsGroup>
+        <AddWidgetRow tool="readingPlan" />
+      </SettingsGroup>
     </SettingsPage>
   );
 }

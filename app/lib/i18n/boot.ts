@@ -1,9 +1,14 @@
 import { isRtlLanguage } from '@roi/shared';
 import { reloadAppAsync } from 'expo';
+import { getLocales } from 'expo-localization';
 import { I18nManager } from 'react-native';
 
-import { getAppLanguage } from '../../services/storage';
-import { setCurrentLanguage } from './language';
+import {
+  getOnboardingCompleted,
+  getSavedAppLanguage,
+  setAppLanguage,
+} from '../../services/storage';
+import { firstLaunchLanguage, setCurrentLanguage } from './language';
 
 /**
  * Runs first (imported at the top of `index.ts`, before expo-router and the
@@ -18,8 +23,19 @@ import { setCurrentLanguage } from './language';
  * has the other direction, or right after a language change) restart once.
  * Installs that had `forcesRTL` keep the persisted RTL flag, so Arabic users do
  * not restart.
+ *
+ * First launch (no saved language): a fresh install follows the phone language
+ * when it is a supported one, else Arabic, and the choice is saved so later
+ * launches stay the same. Installs that already onboarded stay Arabic.
  */
-const lang = getAppLanguage();
+let lang = getSavedAppLanguage();
+if (lang === null) {
+  lang = firstLaunchLanguage(
+    getOnboardingCompleted(),
+    getLocales().map((l) => l.languageCode),
+  );
+  setAppLanguage(lang);
+}
 setCurrentLanguage(lang);
 
 const wantRtl = isRtlLanguage(lang);

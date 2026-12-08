@@ -13,7 +13,7 @@ import Animated, {
 
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
-import { FONT_FAMILIES } from '../../constants/theme';
+import { appFonts } from '../../constants/theme';
 import L from '../../locales';
 import {
   Scripture,
@@ -126,7 +126,7 @@ function FontCarousel() {
                 <View key={i} className="flex-row gap-2" style={{ width }}>
                   {options.map((option) => {
                     const isSelected = fontCandidate === option.value;
-                    const family = FONT_FAMILIES.scripture[option.value];
+                    const family = appFonts().scripture[option.value];
                     const tone = isSelected
                       ? 'text-primary-foreground'
                       : 'text-foreground';

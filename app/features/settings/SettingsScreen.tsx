@@ -5,7 +5,7 @@ import {
   Heart,
   BookHeart,
   History,
-  Lightbulb,
+  LayoutGrid,
   Lock,
   MessageCircle,
   MessageSquarePlus,
@@ -13,17 +13,17 @@ import {
   Share2,
   ShieldCheck,
   UserRound,
+  Wrench,
 } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 
-import { ThemedSwitch } from '../../components/ThemedSwitch';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
-import { PRIVACY_POLICY_URL, ROUTES, SUPPORT_URLS } from '../../constants/app';
+import { DEV_TOOLS_ENABLED, PRIVACY_POLICY_URL, ROUTES, SUPPORT_URLS } from '../../constants/app';
 import { useThemePreference } from '../../hooks/use-theme-preference';
 import L from '../../locales';
 import { track } from '../../services/telemetry';
-import { db, deviceClock } from '../db/client';
+import { db } from '../db/client';
 import { getGoogleAccountStatus } from '../google/auth';
 import { formatArabicTime12h } from '../gratitude/ArabicPickers';
 import { getGratitudeReminderSettings } from '../gratitude/repository';
@@ -36,8 +36,6 @@ import { useScriptureSize } from '../scripture/scripture';
 import { getLockSettings } from '../security/app-lock';
 import { SharePromptCard } from '../share-prompt/SharePromptCard';
 import { recordCompleted } from '../share-prompt/state';
-import { readTipsEnabled, saveTipsEnabled } from '../tips/repository';
-import { S as TIP_S } from '../tips/strings';
 import { FONT_UI, THEME_OPTIONS_UI } from './options';
 import { SettingsGroup, SettingsPage, SettingsRow } from './SettingsLayout';
 import { S } from './strings';
@@ -96,12 +94,6 @@ export function SettingsScreen() {
   const [isRunningSupportAction, setIsRunningSupportAction] = useState(false);
   const supportActionLockRef = useRef(false);
   const [shareOpen, setShareOpen] = useState(false);
-  // «اعرض نصايح»: synced settings row (Drive / .zip), so it follows the user.
-  const [tipsEnabled, setTipsEnabled] = useState(() => readTipsEnabled(db));
-  const toggleTips = useCallback((next: boolean) => {
-    saveTipsEnabled(db, deviceClock, next);
-    setTipsEnabled(next);
-  }, []);
 
   // Summaries change on the sub-pages; re-read them whenever the list is shown.
   useFocusEffect(
@@ -109,7 +101,6 @@ export function SettingsScreen() {
       refreshProfile();
       setTools(readToolSummaries());
       setLockEnabled(getLockSettings().enabled);
-      setTipsEnabled(readTipsEnabled(db));
       let active = true;
       void getGoogleAccountStatus().then((status) => {
         if (active) {
@@ -242,18 +233,9 @@ export function SettingsScreen() {
           href={ROUTES.settingsSecurity}
         />
         <SettingsRow
-          icon={Lightbulb}
-          label={TIP_S.settingLabel}
-          onPress={() => toggleTips(!tipsEnabled)}
-          trailing={
-            <ThemedSwitch
-              value={tipsEnabled}
-              onValueChange={toggleTips}
-              accessibilityRole="switch"
-              accessibilityLabel={TIP_S.settingLabel}
-              accessibilityState={{ checked: tipsEnabled }}
-            />
-          }
+          icon={LayoutGrid}
+          label={S.addWidgets(profile.gender ?? 'male')}
+          href={ROUTES.settingsWidgets}
         />
       </SettingsGroup>
 
@@ -312,6 +294,12 @@ export function SettingsScreen() {
         <Text className="text-start text-sm text-destructive">
           {supportNotice}
         </Text>
+      ) : null}
+
+      {DEV_TOOLS_ENABLED ? (
+        <SettingsGroup>
+          <SettingsRow icon={Wrench} label={S.devTools} href={ROUTES.devTools} />
+        </SettingsGroup>
       ) : null}
 
       <Text className="pt-2 text-center text-sm text-muted-foreground">

@@ -40,6 +40,9 @@
  *     wait, so render/effect order can't let a lower prompt win
  *     (e.g. the Home intro renders before Index's focus effect pushes What's New).
  *
+ * Dev tools (`devForceAttention`): starts a fresh session already owned by one
+ * kind, so QA can force-show any prompt; the prompt's own `wanted` still decides.
+ *
  * Also here: tool-screen tours (`setTourShowing`), so a tool's reminder prompt
  * card stays hidden while that screen's first-run tour is up.
  *
@@ -208,6 +211,25 @@ export function startAttentionSession(now: number = Date.now()): void {
   for (const l of [...sessionStartListeners]) l();
 }
 
+let devForcedKind: AttentionKind | null = null;
+
+/**
+ * Dev tools only: start a fresh session owned by `kind`, skipping the priority
+ * and update-check rules. Every other kind is denied for the session.
+ */
+export function devForceAttention(kind: AttentionKind): void {
+  startAttentionSession();
+  devForcedKind = kind;
+  update({ owner: kind, updateSettled: true });
+}
+
+/** True once for the kind a dev-tools button forced, for prompts that must also skip their own check. */
+export function consumeDevForcedAttention(kind: AttentionKind): boolean {
+  if (devForcedKind !== kind) return false;
+  devForcedKind = null;
+  return true;
+}
+
 /**
  * Feed AppState changes here (root layout). Going to the background remembers
  * the time; coming back after LONG_BACKGROUND_MS starts a new session.
@@ -245,5 +267,6 @@ export function resetAttentionForTests(now: number = Date.now()): void {
   sessionStartedAt = now;
   updateCheckStartedAt = null;
   backgroundAt = null;
+  devForcedKind = null;
   probes.clear();
 }

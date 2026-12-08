@@ -21,8 +21,6 @@ export const SETTINGS_KEYS = {
   READING_PLAN_REMINDER: 'reading_plan_reminder',
   /** The plan shown on the reading plan's «النهارده» tab, Home and widgets. */
   READING_PLAN_CURRENT: 'reading_plan_current',
-  /** «اعرض نصايح» switch ('true' / 'false'; missing = on). Handled tips are `tip.done.<id>` rows. */
-  TIPS_ENABLED: 'tips_enabled',
 } as const;
 
 export const ROUTES = {
@@ -38,6 +36,7 @@ export const ROUTES = {
   settingsReadingPlan: '/settings/reading-plan',
   settingsChangelog: '/settings/changelog',
   settingsStory: '/settings/story',
+  settingsWidgets: '/settings/widgets',
   leyaana: '/leyaana',
   leyaanaHistory: '/leyaana/history',
   leyaanaBrowse: '/leyaana/browse',
@@ -57,6 +56,8 @@ export const ROUTES = {
   help: '/help',
   torture: '/torture',
   spike: '/spike',
+  devTools: '/tools',
+  devSharePrompt: '/share-prompt',
 } as const;
 
 export const PRIVACY_POLICY_URL =

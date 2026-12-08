@@ -3,6 +3,7 @@ import {
   DEFAULT_LANGUAGE,
   digitsFor,
   formatDateFor,
+  isAppLanguage,
   isRtlLanguage,
   LANGUAGE_META,
 } from '@roi/shared';
@@ -30,6 +31,19 @@ export function currentLanguage(): AppLanguage {
   return current;
 }
 
+/**
+ * Language for an install that never saved one: the first supported language
+ * in the phone's language list, else Arabic. Installs that already finished
+ * onboarding (they ran before this existed) stay Arabic.
+ */
+export function firstLaunchLanguage(
+  onboarded: boolean,
+  deviceLanguageCodes: readonly (string | null | undefined)[],
+): AppLanguage {
+  if (onboarded) return DEFAULT_LANGUAGE;
+  return deviceLanguageCodes.find(isAppLanguage) ?? DEFAULT_LANGUAGE;
+}
+
 /** Only for boot.ts and tests. Screens must use `changeAppLanguage`. */
 export function setCurrentLanguage(lang: AppLanguage): void {
   current = lang;
@@ -42,6 +56,11 @@ export function isArabicUi(): boolean {
 
 export function isRtlUi(): boolean {
   return isRtlLanguage(current);
+}
+
+/** True when the UI language is written in Latin script (uses the Latin font set). */
+export function isLatinUi(): boolean {
+  return LANGUAGE_META[current].script === 'latin';
 }
 
 /**

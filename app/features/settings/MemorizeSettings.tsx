@@ -14,6 +14,7 @@ import { syncMemorizeReminderSchedule } from '../notifications/scheduler';
 import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
 import { SettingsGroup, SettingsPage, SettingsRow } from './SettingsLayout';
+import { AddWidgetRow } from './WidgetsScreen';
 import {
   getMemorizeToolSettings,
   setMemorizeToolSettings,
@@ -146,6 +147,9 @@ export function MemorizeSettings() {
             {stepButton(1, Plus, S.increaseDailyNewCap)}
           </View>
         </View>
+      </SettingsGroup>
+      <SettingsGroup>
+        <AddWidgetRow tool="memorize" />
       </SettingsGroup>
     </SettingsPage>
   );

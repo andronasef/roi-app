@@ -336,14 +336,14 @@ export function setWhatsNewSeen(version: string): void {
 }
 
 /**
- * UI + content language chosen by the user (device-local). Arabic when never
- * set, so existing installs keep their language. Read once at startup by
- * `lib/i18n/boot.ts`; changing it goes through `changeAppLanguage`, which
- * restarts the app.
+ * UI + content language chosen by the user (device-local), or null when never
+ * saved (first launch: `lib/i18n/boot.ts` resolves it from the phone language
+ * and saves it). Read once at startup; changing it goes through
+ * `changeAppLanguage`, which restarts the app.
  */
-export function getAppLanguage(): AppLanguage {
+export function getSavedAppLanguage(): AppLanguage | null {
   const v = storage.getString(STORAGE_KEYS.APP_LANGUAGE);
-  return isAppLanguage(v) ? v : DEFAULT_LANGUAGE;
+  return isAppLanguage(v) ? v : null;
 }
 
 export function setAppLanguage(lang: AppLanguage): void {

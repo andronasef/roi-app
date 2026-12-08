@@ -123,7 +123,24 @@
             "./assets/fonts/Almarai-Regular.ttf",
             "./assets/fonts/Almarai-Bold.ttf",
             "./assets/fonts/MarkaziText-Regular.ttf",
-            "./assets/fonts/MarkaziText-Bold.ttf"
+            "./assets/fonts/MarkaziText-Bold.ttf",
+            "./assets/fonts/IBMPlexSans-Regular.ttf",
+            "./assets/fonts/IBMPlexSans-Medium.ttf",
+            "./assets/fonts/IBMPlexSans-Bold.ttf",
+            "./assets/fonts/Lora-Regular.ttf",
+            "./assets/fonts/Lora-Bold.ttf",
+            "./assets/fonts/EBGaramond-Regular.ttf",
+            "./assets/fonts/EBGaramond-Bold.ttf",
+            "./assets/fonts/NotoSerif-Regular.ttf",
+            "./assets/fonts/NotoSerif-Bold.ttf",
+            "./assets/fonts/Inter-Regular.ttf",
+            "./assets/fonts/Inter-Bold.ttf",
+            "./assets/fonts/Poppins-Regular.ttf",
+            "./assets/fonts/Poppins-Bold.ttf",
+            "./assets/fonts/Nunito-Regular.ttf",
+            "./assets/fonts/Nunito-Bold.ttf",
+            "./assets/fonts/Merriweather-Regular.ttf",
+            "./assets/fonts/Merriweather-Bold.ttf"
           ]
         }
       ],
@@ -218,7 +235,9 @@
         {
           "fonts": [
             "./assets/fonts/Amiri-Regular.ttf",
-            "./assets/fonts/IBMPlexSansArabic-Regular.ttf"
+            "./assets/fonts/IBMPlexSansArabic-Regular.ttf",
+            "./assets/fonts/Lora-Regular.ttf",
+            "./assets/fonts/IBMPlexSans-Regular.ttf"
           ],
           "widgets": [
             {

@@ -1,5 +1,6 @@
 import {
   Check,
+  LayoutGrid,
   MessageCircle,
   Mic,
   Moon,
@@ -272,6 +273,36 @@ export function ReadingPlanMockup() {
           <View className="w-1/12 rounded-full bg-accent" />
         </View>
         <Text className="text-start text-xs text-muted-foreground">{M.readingPlanProgress}</Text>
+      </View>
+    </MockupFrame>
+  );
+}
+
+const WIDGET_TOOLS = ['leyaana', 'memorize', 'intercession', 'gratitude'] as const;
+
+export function WidgetsMockup() {
+  return (
+    <MockupFrame>
+      <View className="w-full gap-3 rounded-2xl border border-border bg-background p-3">
+        <View className="flex-row items-center gap-2">
+          <Icon as={LayoutGrid} size={18} className="text-accent" />
+          <Text numberOfLines={1} className="flex-1 text-start text-sm font-bold text-foreground">
+            {M.widgetsTitle}
+          </Text>
+        </View>
+        <View className="flex-row gap-2">
+          {WIDGET_TOOLS.map((tool) => (
+            <View
+              key={tool}
+              className="h-14 flex-1 items-center justify-center rounded-xl border border-border bg-card"
+            >
+              <Icon as={HOME_REGISTRY[tool].icon} size={20} className="text-accent" />
+            </View>
+          ))}
+        </View>
+        <View className="items-center rounded-full bg-primary px-4 py-1.5">
+          <Text className="text-xs font-bold text-primary-foreground">{M.widgetsAdd}</Text>
+        </View>
       </View>
     </MockupFrame>
   );
