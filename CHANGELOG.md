@@ -83,9 +83,6 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 - **Save prompt:** pressing back while editing Home with unsaved changes asks to save or discard.
 
 ### Changed
-- **Tips are always on:** the «اعرض نصايح» switch is gone, and a saved "off" no longer hides tips.
-- **First launch follows the phone language:** a fresh install starts in English if the phone's first supported language is English, otherwise in Arabic, and keeps that choice. Existing installs are unchanged (Arabic until changed in Settings).
-- **Fuller reading plan copy:** What's New, the help page purpose and empty state (Arabic and English) now explain what to read, days and start date, the even split, today's reading, a missed day waiting without guilt, editing or stopping, and the daily reminder. Two new help FAQs: how chapters are split, and the daily reminder.
 - Content tiles shrink to 2×1 and clamp their text to the tile size, with a smaller font in compact tiles.
 - Gradual hide keeps the verse hidden until a level is picked.
 - Widgets refresh on theme change; widget preview images added.
