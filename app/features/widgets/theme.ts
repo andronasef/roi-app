@@ -7,6 +7,7 @@ import {
   type HexColor,
 } from '../../constants/appearance';
 import {
+  appFonts,
   FONT_FAMILIES,
   SCRIPTURE_FONT_DEFAULT,
   THEME_DEFAULT,
@@ -69,10 +70,11 @@ const DEFAULT_APPEARANCE: WidgetAppearance = {
 };
 
 function resolveScriptureFontFamily(candidate?: string): string {
-  if (candidate && candidate in FONT_FAMILIES.scripture) {
-    return FONT_FAMILIES.scripture[candidate as ScriptureFontCandidate].regular;
+  const { scripture } = appFonts();
+  if (candidate && candidate in scripture) {
+    return scripture[candidate as ScriptureFontCandidate].regular;
   }
-  return FONT_FAMILIES.scripture[SCRIPTURE_FONT_DEFAULT].regular;
+  return scripture[SCRIPTURE_FONT_DEFAULT].regular;
 }
 
 /** Read current user appearance from MMKV, falling back safely in headless/test contexts. */

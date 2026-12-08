@@ -1,7 +1,7 @@
 import { FlexWidget, TextWidget, type WidgetInfo, type WidgetRepresentation } from 'react-native-android-widget';
 
 import { SCHEME } from '../../../constants/app';
-import { FONT_FAMILIES } from '../../../constants/theme';
+import { appFonts } from '../../../constants/theme';
 import { isRtlUi } from '../../../lib/i18n/language';
 import type { GratitudeWidgetSnapshot } from '../snapshot';
 import {
@@ -38,7 +38,7 @@ export function GratitudeWidget({
     <TextWidget
       text={snapshot.title}
       style={{
-        fontFamily: FONT_FAMILIES.ui.regular,
+        fontFamily: appFonts().ui.regular,
         fontSize: m.titleFontSize,
         fontWeight: 'bold',
         color: fg,
@@ -50,7 +50,7 @@ export function GratitudeWidget({
     <TextWidget
       text="↗"
       style={{
-        fontFamily: FONT_FAMILIES.ui.regular,
+        fontFamily: appFonts().ui.regular,
         fontSize: m.titleFontSize - 1,
         color: accent,
         ...(rtl ? { marginRight: 6 } : { marginLeft: 6 }),
@@ -96,7 +96,7 @@ export function GratitudeWidget({
           <TextWidget
             text={snapshot.statusLabel}
             style={{
-              fontFamily: FONT_FAMILIES.ui.regular,
+              fontFamily: appFonts().ui.regular,
               fontSize: m.badgeFontSize,
               fontWeight: 'bold',
               color: accent,
@@ -127,7 +127,7 @@ export function GratitudeWidget({
             truncate="END"
             style={{
               width: 'match_parent',
-              fontFamily: FONT_FAMILIES.ui.regular,
+              fontFamily: appFonts().ui.regular,
               fontSize: m.verseFontSize,
               color: fg,
               textAlign,
@@ -147,7 +147,7 @@ export function GratitudeWidget({
             text={snapshot.emptyText}
             style={{
               width: 'match_parent',
-              fontFamily: FONT_FAMILIES.ui.regular,
+              fontFamily: appFonts().ui.regular,
               fontSize: m.titleFontSize,
               color: mutedFg,
               textAlign: 'center',

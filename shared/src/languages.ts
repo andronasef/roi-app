@@ -36,6 +36,8 @@ export interface LanguageMeta {
   /** The language's name in itself, so anyone can find theirs in a picker. */
   nativeName: string;
   dir: 'rtl' | 'ltr';
+  /** Writing system: picks the app's font set (Arabic fonts vs Latin fonts). */
+  script: 'arabic' | 'latin';
   /** BCP-47 tag for Intl / toLocaleString and the iOS widget locale. */
   localeTag: string;
   /** Digit shapes used for display ('arabic-indic' = ٠١٢…). */
@@ -56,6 +58,7 @@ export const LANGUAGE_META: Record<AppLanguage, LanguageMeta> = {
   ar: {
     nativeName: 'العربية',
     dir: 'rtl',
+    script: 'arabic',
     localeTag: 'ar-EG',
     digits: 'arabic-indic',
     decimalSeparator: '٫',
@@ -68,6 +71,7 @@ export const LANGUAGE_META: Record<AppLanguage, LanguageMeta> = {
   en: {
     nativeName: 'English',
     dir: 'ltr',
+    script: 'latin',
     localeTag: 'en-US',
     digits: 'latin',
     decimalSeparator: '.',

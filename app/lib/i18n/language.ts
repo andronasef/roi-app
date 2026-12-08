@@ -58,6 +58,11 @@ export function isRtlUi(): boolean {
   return isRtlLanguage(current);
 }
 
+/** True when the UI language is written in Latin script (uses the Latin font set). */
+export function isLatinUi(): boolean {
+  return LANGUAGE_META[current].script === 'latin';
+}
+
 /**
  * One dictionary per supported language: Arabic is the source, and every other
  * language in SUPPORTED_LANGUAGES must have the same keys and types. Adding a

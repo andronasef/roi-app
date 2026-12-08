@@ -5,6 +5,7 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 ## [Unreleased]
 
 ### Added
+- **Latin fonts for English:** the English UI no longer uses the Latin letters inside the Arabic fonts. Each font choice has a Latin counterpart (Plex Sans Arabic → IBM Plex Sans, Amiri → Lora, Scheherazade → EB Garamond, Noto Naskh → Noto Serif, Cairo → Inter, Tajawal → Poppins, Almarai → Nunito, Markazi → Merriweather), also on Android widgets. The font set follows the language's script (`LANGUAGE_META.script`).
 - **«قصة روعي»** (Settings › الدعم): why Ro'i exists, in the owner's own words (Arabic follows the reader's gender; English too).
 - **Widgets page** (Settings › عام › «ضيف ويدجتات للصفحة الرئيسية» / "Add widgets to Home screen"): all 5 home-screen widgets with preview, title and description. On Android a tap opens the launcher's own pin prompt; on iPhone, and on launchers that can't pin, a dialog explains the steps. Each tool's settings page also ends with an add-widget row for that tool's widget. The widgets tip's «وريني» opens the page, and What's New 1.1.0 announces it.
 - **Developer tools** screen (dev builds only: Settings › أدوات المطور / "Developer tools"): force-show What's New, the update dialog, the Home intro, any tip, the share prompt, each tool's tour and reminder card, reset all prompt state, restart onboarding, and open the other dev screens.

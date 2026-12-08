@@ -11,7 +11,7 @@ import { Text, View, type TextProps } from 'react-native';
 
 import { useAppearance } from '@/hooks/use-appearance';
 import {
-  FONT_FAMILIES,
+  appFonts,
   MAX_FONT_SIZE_MULTIPLIER,
   MIN_TOUCH,
   SCRIPTURE_FONT_DEFAULT,
@@ -123,7 +123,7 @@ export function useScriptureSize(): ScriptureSizeContextValue {
 /** App-wide font (the chosen Amiri/Scheherazade); falls back to the default (Plex) outside the provider. */
 export function useAppFont() {
   const ctx = useContext(ScriptureSizeContext);
-  return FONT_FAMILIES.scripture[ctx?.fontCandidate ?? SCRIPTURE_FONT_DEFAULT];
+  return appFonts().scripture[ctx?.fontCandidate ?? SCRIPTURE_FONT_DEFAULT];
 }
 
 /**
@@ -149,7 +149,7 @@ export function Scripture({
 }: ScriptureProps) {
   const { size, lineHeight, fontCandidate } = useScriptureSize();
   const activeCandidate = candidate ?? fontCandidate;
-  const familySet = FONT_FAMILIES.scripture[activeCandidate];
+  const familySet = appFonts().scripture[activeCandidate];
   const fontFamily = bold ? familySet.bold : familySet.regular;
 
   return (
