@@ -43,6 +43,7 @@
 
 ## Gotchas (learned the hard way)
 
+- **Self-appearing prompts (one per session):** any new card/popup/dialog that appears on its own (not opened by the user) must go through the attention coordinator (`features/attention/coordinator.ts`: add a kind in priority order, `claimAttention`/`useAttention` before showing), so it never shows together with the update prompt, What's New, the Home intro, tips or the share prompt.
 - **Android dev build target:** `npx expo run:android --device <AVD name>` (e.g. `Pixel_9`), not the adb serial (`emulator-5554` is rejected). With `--no-bundler`, run `adb reverse tcp:8081 tcp:8081` so the app reaches Metro.
 - **Local Expo modules** live in `app/modules/<name>/` (autolinked via `expo-module.config.json`). Their `android/build/` is gitignored; never commit it. Import native helpers from `'expo'` (`requireOptionalNativeModule`), not `expo-modules-core` (not resolvable from app code).
 - **Layout direction (RTL/LTR) follows the app language**, set in `app/lib/i18n/boot.ts` (first import in `app/index.ts`) with `I18nManager.forceRTL` + one restart when it differs. Don't re-add `forcesRTL`/`supportsRTL` to the `expo-localization` plugin: native would re-force RTL on every launch and English would never be LTR. Changing language goes through `changeAppLanguage` (restarts the app), so strings are plain module-level values.

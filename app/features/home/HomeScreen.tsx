@@ -1,5 +1,5 @@
 import { localDateKey } from '@roi/shared';
-import { Link, useFocusEffect } from 'expo-router';
+import { type Href, Link, useFocusEffect, useRouter } from 'expo-router';
 import { Pencil, Settings } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -39,6 +39,7 @@ import {
   setHomeIntroDismissed,
   setHomeToolsSeen,
 } from '../../services/storage';
+import { useAttention } from '../attention/useAttention';
 import { db, deviceClock } from '../db/client';
 import { getGratitudeLineByDate } from '../gratitude/repository';
 import { countedPrayers } from '../intercession/models';
@@ -60,6 +61,9 @@ import {
 import { uiCopy } from '../profile/ui-copy';
 import { getCurrentPlan } from '../reading-plan/repository';
 import { useContentVersion } from '../sync/ContentGate';
+import { TipCard } from '../tips/TipCard';
+import type { TipDef } from '../tips/tips';
+import { useHomeTip } from '../tips/useHomeTip';
 import { buildHomePeeks } from './daily';
 import { gridMetrics, GRID_GAP, rectStyle, rows } from './grid';
 import { fitTiles, HomeEditor } from './HomeEditor';
@@ -96,7 +100,9 @@ function loadSyncDailyCounts(
 /**
  * Personalized أدواتك Home screen (HOME-03, HOME-05, D-05..D-07):
  * - Gender-aware personalized greeting and settings gear
- * - One-time dismissible MMKV intro card
+ * - One-time dismissible MMKV intro card, then the «نصايح» tips card; both are
+ *   self-appearing prompts, so they go through the attention coordinator
+ *   (features/attention): at most one prompt per session, intro first
  * - Compact weekly verse peek synced on focus and silent 6h delta updates
  * - أدواتك grid (Phase 4 renders ليا أنا only) with inline تعديل الأدوات edit mode
  */
@@ -116,6 +122,10 @@ export function HomeScreen() {
   const [introDismissed, setIntroDismissed] = useState<boolean>(() =>
     getHomeIntroDismissed(),
   );
+  // Onboarding card: every session until dismissed, unless a higher prompt
+  // (update, What's New) owns this session; then it waits for the next one.
+  const introAllowed = useAttention('homeIntro', !introDismissed);
+  const router = useRouter();
   // Tools added since the user last closed the editor (dot + «جديد» badges).
   const [newTools, setNewTools] = useState(() =>
     getNewHomeTools(IMPLEMENTED_HOME_TOOLS),
@@ -181,6 +191,8 @@ export function HomeScreen() {
     setIntroDismissed(true);
   }, []);
 
+  const { tip, handle: handleTip } = useHomeTip(peekTick);
+
   const startEditing = () => {
     const start = tiles.filter((tile) => IMPLEMENTED_HOME_TOOLS.has(tile.id));
     draftStartRef.current = JSON.stringify(start);
@@ -203,6 +215,13 @@ export function HomeScreen() {
     },
     [draft, setLayout, tiles],
   );
+
+  // «وريني»: counts as handled (it never comes back), then opens the place.
+  const showTip = (t: TipDef) => {
+    handleTip(t);
+    if (t.target?.kind === 'homeEdit') startEditing();
+    else if (t.target?.kind === 'route') router.push(t.target.href as Href);
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -356,7 +375,7 @@ export function HomeScreen() {
           )}
         </View>
 
-        <AnimatedCollapse visible={!introDismissed} collapseGap={24}>
+        <AnimatedCollapse visible={!introDismissed && introAllowed} collapseGap={24}>
           <View className="gap-4 rounded-2xl border border-border bg-card p-4">
             <Text
               accessibilityRole="header"
@@ -380,6 +399,13 @@ export function HomeScreen() {
             </Pressable>
           </View>
         </AnimatedCollapse>
+
+        <TipCard
+          tip={isEditing ? null : tip}
+          gender={profile.gender}
+          onGotIt={handleTip}
+          onShowMe={showTip}
+        />
 
         {draft ? (
           <View className="gap-3">

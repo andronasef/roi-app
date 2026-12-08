@@ -3,6 +3,7 @@ import { type RefObject, useEffect, useState } from 'react';
 import { InteractionManager, type View } from 'react-native';
 
 import { useProfile } from '@/features/profile/context';
+import { setTourShowing } from '@/features/attention/coordinator';
 import { getTourSeen, setTourSeen } from '@/services/storage';
 import { TOOL_HELP_CONTENT, type ToolId } from './help-content';
 import { SpotlightTour } from './SpotlightTour';
@@ -16,7 +17,8 @@ interface ToolTourProps {
 /**
  * First-visit coach marks for a tool screen (HELP-01, D-05). Opens once after
  * layout settles (MMKV `tour_seen_<tool>`), or on `?replayTour=1` from /help/[tool];
- * both «تخطي» and «تمام، فهمت» mark the tour as seen.
+ * both «تخطي» and «تمام، فهمت» mark the tour as seen. While it is due or
+ * showing, the tool's ReminderPromptCard stays hidden (one thing at a time).
  */
 export function ToolTour({ tool, targetRefs }: ToolTourProps) {
   const { profile } = useProfile();
@@ -27,6 +29,9 @@ export function ToolTour({ tool, targetRefs }: ToolTourProps) {
     if (replayTour !== '1' && getTourSeen(tool)) {
       return;
     }
+    // Marked from now (not only once visible), so this tool's reminder prompt
+    // card stays hidden until the tour ends (features/attention).
+    setTourShowing(tool, true);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const task = InteractionManager.runAfterInteractions(() => {
       timer = setTimeout(() => setVisible(true), 400);
@@ -34,6 +39,7 @@ export function ToolTour({ tool, targetRefs }: ToolTourProps) {
     return () => {
       task.cancel();
       if (timer) clearTimeout(timer);
+      setTourShowing(tool, false);
     };
   }, [tool, replayTour]);
 
@@ -46,6 +52,7 @@ export function ToolTour({ tool, targetRefs }: ToolTourProps) {
       onClose={() => {
         setTourSeen(tool, true);
         setVisible(false);
+        setTourShowing(tool, false);
       }}
     />
   );

@@ -51,6 +51,7 @@ import {
   setDriveInitialSyncDone,
   setHomeToolsSeen,
   setOnboardingCompleted,
+  setOnboardingCompletedAt,
 } from '../../services/storage';
 import { track } from '../../services/telemetry';
 import { db } from '../db/client';
@@ -182,6 +183,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   const completeOnboarding = useCallback(() => {
     setOnboardingCompleted(true);
+    // Starts Home tips' 2-day quiet period (features/tips/rule.ts).
+    setOnboardingCompletedAt(Date.now());
     setHomeToolsSeen(IMPLEMENTED_HOME_TOOLS);
     try {
       track('onboarding_completed');

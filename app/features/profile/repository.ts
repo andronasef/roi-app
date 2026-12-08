@@ -187,7 +187,8 @@ export type ToggleHomeTileResult =
       tiles: HomeTileConfig[];
     };
 
-function readSettingValue(db: SyncDatabase, key: string): string | null {
+/** Live (not tombstoned) value of a synced settings row, or null. */
+export function readSettingValue(db: SyncDatabase, key: string): string | null {
   const row = db
     .select({ value: settings.value })
     .from(settings)
@@ -196,7 +197,11 @@ function readSettingValue(db: SyncDatabase, key: string): string | null {
   return row?.value ?? null;
 }
 
-function upsertSettingValue(
+/**
+ * Write one synced settings row (insert or update, clears a tombstone). Each row
+ * merges on its own with last-write-wins in Drive sync / .zip restore.
+ */
+export function upsertSettingValue(
   db: SyncDatabase,
   clock: Clock,
   key: string,

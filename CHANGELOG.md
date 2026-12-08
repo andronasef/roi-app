@@ -5,6 +5,12 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 ## [Unreleased]
 
 ### Added
+- **Home tips «نصايح»:** a card on Home (under the greeting, above the tools) with one short tip at a time: a title, one or two lines, «فهمت», and «وريني» for tips that point to a place (opens it and counts the tip as done).
+  - 11 tips, in a fixed order: home-screen widgets, arranging Home, adding new tools from the Home editor, daily reminders, Google Drive, recording a verse in حفظ الآيات, «صليت» and answered prayers in تشفع, favorites in ليا أنا, colour/font/size, app lock, and خطة القراية.
+  - «فهمت» hides a tip for good; the next time a tip appears it is the next one not handled yet. When all are handled, the card never shows.
+  - Shows in about 30% of app sessions (decided once per session, so it never flickers while navigating), never in the first 2 days after onboarding, and never in a session with What's New or another prompt.
+  - Handled tips sync through Google Drive and the .zip backup (one settings row per tip, so two devices never overwrite each other).
+  - New switch «اعرض نصايح» in Settings › عام (on by default, synced).
 - **خطة القراية (Reading Plan)**, a new tool for reading the Bible over a chosen time:
   - Pick the whole Bible, the Old or New Testament, or any books, then the number of days and a start date. Chapters are spread evenly by verse count.
   - «النهارده» shows today's chapters to tick off (one by one or all at once), anything left from earlier days (worded gently, never "late"), and tomorrow. «المحاولات» lists every attempt: show, edit (read marks are kept), stop/resume, start again, delete.
@@ -30,6 +36,10 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
   - How-to and examples in `backend/docs/API.md`.
 
 ### Changed
+- **Only one pop-up per session («مفيش حاجة تتعرض مع حاجة تانية»):** the store update prompt, What's New, the Home intro card, the tips card and the share prompt never appear together. At most one of them shows per session (a cold start, or coming back after 30 minutes or more in the background), in this order of priority: update › What's New › Home intro › tip › share. The others wait for a later session. Things you open yourself are not limited.
+  - Tips and the share prompt wait until the store update check has finished, so an update prompt never lands on top of them.
+  - The store update check now runs again for each new session, not only on a cold start.
+- On tool screens, the «فعّل التذكير» reminder card stays hidden while that screen's first-run tour is showing, and appears after the tour ends.
 - **New tools no longer appear on Home by themselves.** After an update, a new tool starts hidden; What's New announces it, and the Home editor (تعديل الأدوات) lists it with a «جديد» badge so you add it if you want. New installs still start with every tool on Home.
 - Public content API: `GET /snapshots/:type?lang=en` and `contentDelta(sinceVersion, lang)` return content in that language. Without `lang` they return Arabic exactly as before, so older app versions keep working.
 

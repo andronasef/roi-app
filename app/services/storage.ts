@@ -24,6 +24,8 @@ export const STORAGE_KEYS = {
   LAST_BOOT: 'diag.last_boot',
   TELEMETRY_CONSENT: 'pref.telemetry_consent',
   ONBOARDING_COMPLETED: 'pref.onboarding_completed',
+  /** ms timestamp of onboarding completion (missing on installs from before it existed). */
+  ONBOARDING_COMPLETED_AT: 'pref.onboarding_completed_at',
   HOME_INTRO_DISMISSED: 'pref.home_intro_dismissed_v2',
   HOME_TOOLS_SEEN: 'pref.home_tools_seen',
   /** Legacy surface preset; read and removed only by the getAccent migration. */
@@ -107,6 +109,20 @@ export function getOnboardingCompleted(): boolean {
 
 export function setOnboardingCompleted(completed: boolean): void {
   storage.set(STORAGE_KEYS.ONBOARDING_COMPLETED, completed);
+}
+
+/**
+ * When onboarding finished on this device (ms), or null for installs that
+ * onboarded before this was recorded: callers treat those as long past it
+ * (e.g. Home tips' 2-day quiet period).
+ */
+export function getOnboardingCompletedAt(): number | null {
+  const v = storage.getNumber(STORAGE_KEYS.ONBOARDING_COMPLETED_AT);
+  return v !== undefined && Number.isFinite(v) ? v : null;
+}
+
+export function setOnboardingCompletedAt(timestampMs: number): void {
+  storage.set(STORAGE_KEYS.ONBOARDING_COMPLETED_AT, timestampMs);
 }
 
 export function getSuggestExplainerSeen(): boolean {

@@ -22,6 +22,8 @@ import { ProfileProvider } from '@/features/profile/context';
 import { ScriptureSizeProvider } from '@/features/scripture/scripture';
 import { AppLockGate } from '@/features/security/AppLockGate';
 import { AppUpdatePrompt } from '@/features/app-update/AppUpdatePrompt';
+import { noteAppState } from '@/features/attention/coordinator';
+import { registerDefaultAttentionProbes } from '@/features/attention/probes';
 import { SharePromptHost } from '@/features/share-prompt/SharePromptHost';
 import { ContentGate } from '@/features/sync/ContentGate';
 import { registerDailyDriveSyncTask } from '@/features/sync/background-sync';
@@ -40,6 +42,9 @@ void setTelemetryConsent(getTelemetryConsent()).catch(() => {});
 // Apply the saved light/dark/system choice before the first render (not in an effect).
 colorScheme.set(getThemePreference());
 setAppNightMode(getThemePreference());
+// Before any screen renders: lets lower-priority self-appearing prompts wait for
+// What's New / the Home intro / the session's tip (features/attention/coordinator.ts).
+registerDefaultAttentionProbes();
 
 /**
  * Silent pull -> merge -> push Drive sync on app open and every foreground (SYNC-03/SYNC-06).
@@ -88,6 +93,18 @@ function DriveSyncEffects() {
     return () => subscription.remove();
   }, []);
 
+  return null;
+}
+
+/**
+ * Attention sessions: coming back after a long background starts a new session,
+ * so prompts that waited (one self-appearing prompt per session) get their turn.
+ */
+function AttentionSessionEffect() {
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => noteAppState(state));
+    return () => sub.remove();
+  }, []);
   return null;
 }
 
@@ -177,6 +194,7 @@ export default function RootLayout() {
                 </ThemeProvider>
               </AppLockGate>
               <DriveSyncEffects />
+              <AttentionSessionEffect />
               <ReminderLanguageEffect />
             </ProfileProvider>
           </ContentGate>
