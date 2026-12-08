@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
     memorize: vi.fn(async () => ({ ok: true })),
     intercession: vi.fn(async () => ({ ok: true })),
     leyaana: vi.fn(async () => ({ ok: true })),
+    readingPlan: vi.fn(async () => ({ ok: true })),
   },
 }));
 
@@ -32,12 +33,14 @@ vi.mock('../../memorize/repository', () => ({
 vi.mock('../../settings/tool-reminders', () => ({
   getIntercessionReminderSettings: () => ({ enabled: false, hour: 20, minute: 0 }),
   getLeyaanaReminderSettings: () => ({ weeklyEnabled: true, dailyEnabled: false, monthlyEnabled: false }),
+  getReadingPlanReminderSettings: () => ({ enabled: true, hour: 8, minute: 0 }),
 }));
 vi.mock('../scheduler', () => ({
   syncGratitudeReminderSchedule: mocks.sync.gratitude,
   syncMemorizeReminderSchedule: mocks.sync.memorize,
   syncIntercessionReminderSchedule: mocks.sync.intercession,
   syncLeyaanaReminderSchedules: mocks.sync.leyaana,
+  syncReadingPlanReminderSchedule: mocks.sync.readingPlan,
 }));
 
 import { setCurrentLanguage } from '../../../lib/i18n/language';
@@ -69,6 +72,7 @@ describe('refreshRemindersForLanguage', () => {
     expect(mocks.sync.memorize).toHaveBeenCalledWith({ enabled: true, hour: 19, minute: 30 });
     expect(mocks.sync.intercession).toHaveBeenCalledTimes(1);
     expect(mocks.sync.leyaana).toHaveBeenCalledTimes(1);
+    expect(mocks.sync.readingPlan).toHaveBeenCalledWith({ enabled: true, hour: 8, minute: 0 });
     expect(mocks.kv.get('notif.language')).toBe('en');
 
     vi.clearAllMocks();

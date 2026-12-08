@@ -167,7 +167,7 @@ describe('widget wiring and scheme invariants', () => {
     expect(extractExportedFnParams(iosUpdate, 'pushAllWidgets')).toHaveLength(1);
   });
 
-  it('ships all 4 iOS and 4 Android warm-paper widgets with deep-links and click whitelisting', () => {
+  it('ships all 5 iOS and 5 Android warm-paper widgets with deep-links and click whitelisting', () => {
     const appJson = JSON.parse(
       fs.readFileSync(path.join(APP_ROOT, 'app.json'), 'utf8'),
     ) as { expo: { scheme: string } };
@@ -176,7 +176,17 @@ describe('widget wiring and scheme invariants', () => {
       ['MemorizeWidget', 'memorize'],
       ['IntercessionWidget', 'intercession'],
       ['GratitudeWidget', 'gratitude'],
+      ['ReadingPlanWidget', 'reading-plan'],
     ] as const;
+    const config = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'app.json'), 'utf8')) as {
+      expo: { plugins: unknown[] };
+    };
+    const pluginWidgets = (name: string) =>
+      (
+        config.expo.plugins.find(
+          (p) => Array.isArray(p) && p[0] === name,
+        ) as [string, { widgets: { name: string; previewImage?: string }[] }]
+      )[1].widgets;
 
     for (const [widgetName, route] of tools) {
       const iosSrc = fs.readFileSync(
@@ -195,6 +205,11 @@ describe('widget wiring and scheme invariants', () => {
       expect(androidSrc).toContain('computeWidgetMetrics');
       expect(androidSrc).toContain('${SCHEME}://' + `${route}?from=widget`);
       expect(androidSrc).toContain('OPEN_URI');
+      expect(androidSrc).toContain('isRtlUi');
+      expect(pluginWidgets('expo-widgets').map((w) => w.name)).toContain(widgetName);
+      const android = pluginWidgets('react-native-android-widget').find((w) => w.name === widgetName);
+      expect(android).toBeDefined();
+      expect(fs.existsSync(path.join(APP_ROOT, android!.previewImage!))).toBe(true);
     }
 
     const taskHandlerSrc = fs.readFileSync(
@@ -206,6 +221,9 @@ describe('widget wiring and scheme invariants', () => {
     expect(taskHandlerSrc).toContain('markWidgetTapHintSeen');
     expect(taskHandlerSrc).toContain('useNewConnection: true');
     expect(taskHandlerSrc).toContain('closeAsync');
+    for (const [widgetName] of tools) {
+      expect(taskHandlerSrc).toContain(`'${widgetName}'`);
+    }
   });
 });
 

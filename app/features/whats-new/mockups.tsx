@@ -1,4 +1,5 @@
 import {
+  Check,
   MessageCircle,
   Mic,
   Moon,
@@ -16,6 +17,7 @@ import { View } from 'react-native';
 
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
+import { localDigits } from '../../lib/i18n/language';
 import { TILE_CARD } from '../home/HomeTile';
 import { HOME_REGISTRY } from '../home/registry';
 import { MOCKUP_STRINGS as M } from './strings';
@@ -224,6 +226,52 @@ export function ThemesMockup() {
             <View key={c} className={`h-8 w-8 rounded-full border border-border ${c}`} />
           ))}
         </View>
+      </View>
+    </MockupFrame>
+  );
+}
+
+const READING_CHAPTERS = [
+  { c: 34, read: true },
+  { c: 35, read: true },
+  { c: 36, read: false },
+];
+
+export function ReadingPlanMockup() {
+  return (
+    <MockupFrame>
+      <View className="w-full gap-2 rounded-2xl border border-border bg-background p-3">
+        <View className="flex-row items-center gap-2">
+          <Icon as={HOME_REGISTRY.readingPlan.icon} size={18} className="text-accent" />
+          <Text numberOfLines={1} className="flex-1 text-start text-sm font-bold text-foreground">
+            {M.readingPlanTitle}
+          </Text>
+          <Text numberOfLines={1} className="text-xs font-bold text-accent">
+            {M.readingPlanDay}
+          </Text>
+        </View>
+        <Text className="text-start text-sm font-bold text-foreground">{M.readingPlanBook}</Text>
+        <View className="flex-row gap-2">
+          {READING_CHAPTERS.map((ch) => (
+            <View
+              key={ch.c}
+              className={`h-9 min-w-[44px] flex-row items-center justify-center gap-1 rounded-xl border px-2 ${
+                ch.read ? 'border-primary bg-primary' : 'border-border bg-card'
+              }`}
+            >
+              {ch.read ? <Icon as={Check} size={12} className="text-primary-foreground" /> : null}
+              <Text
+                className={`text-xs font-bold ${ch.read ? 'text-primary-foreground' : 'text-foreground'}`}
+              >
+                {localDigits(ch.c)}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <View className="h-1.5 flex-row overflow-hidden rounded-full bg-muted">
+          <View className="w-1/12 rounded-full bg-accent" />
+        </View>
+        <Text className="text-start text-xs text-muted-foreground">{M.readingPlanProgress}</Text>
       </View>
     </MockupFrame>
   );

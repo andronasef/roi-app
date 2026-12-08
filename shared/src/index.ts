@@ -66,6 +66,8 @@ export {
   backupVerseAssignmentRowSchema,
   backupFavoriteRowSchema,
   backupPersonalItemRowSchema,
+  backupReadingPlanRowSchema,
+  backupReadingMarkRowSchema,
   backupSnapshotV1Schema,
   countBackupItems,
   mergeBackupSnapshots,
@@ -80,6 +82,8 @@ export {
   type BackupVerseAssignmentRow,
   type BackupFavoriteRow,
   type BackupPersonalItemRow,
+  type BackupReadingPlanRow,
+  type BackupReadingMarkRow,
   type BackupSnapshotV1,
   type BackupItemCounts,
 } from './backup';

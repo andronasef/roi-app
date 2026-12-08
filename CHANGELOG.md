@@ -5,6 +5,14 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 ## [Unreleased]
 
 ### Added
+- **خطة القراية (Reading Plan)**, a new tool for reading the Bible over a chosen time:
+  - Pick the whole Bible, the Old or New Testament, or any books, then the number of days and a start date. Chapters are spread evenly by verse count.
+  - «النهارده» shows today's chapters to tick off (one by one or all at once), anything left from earlier days (worded gently, never "late"), and tomorrow. «المحاولات» lists every attempt: show, edit (read marks are kept), stop/resume, start again, delete.
+  - Full day-by-day schedule, and an optional chapter reader (Van Dyck in Arabic, KJV in English, fetched on demand).
+  - Opt-in daily reminder at a chosen time (Settings › خطة القراية).
+  - Home tile with today's reading and progress (added from the Home editor), plus iOS and Android home-screen widgets.
+  - Plans and read marks are included in Google Drive sync, the .zip backup and the restore preview.
+  - Announced in What's New (1.1.0).
 - **English language** for the whole app, next to Arabic:
   - Pick it in Settings › المظهر والقراءة › اللغة, or on the first onboarding screen. The app restarts in the chosen language.
   - The layout follows the language: right-to-left in Arabic, left-to-right in English, with arrows and icons pointing the right way.

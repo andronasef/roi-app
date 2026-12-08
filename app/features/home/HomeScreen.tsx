@@ -58,6 +58,7 @@ import {
   type HomeTileConfig,
 } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
+import { getCurrentPlan } from '../reading-plan/repository';
 import { useContentVersion } from '../sync/ContentGate';
 import { buildHomePeeks } from './daily';
 import { gridMetrics, GRID_GAP, rectStyle, rows } from './grid';
@@ -254,6 +255,7 @@ export function HomeScreen() {
         blessing: pickDailyBlessing(db, now),
         name: pickDailyNameOfGod(db, now),
         prayers: listPrayersWithStats(db),
+        readingPlan: getCurrentPlan(db, now),
       },
       profile,
       localDateKey(now),

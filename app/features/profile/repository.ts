@@ -40,11 +40,12 @@ export const HOME_TOOL_IDS = [
   'dailyBlessing',
   'dailyName',
   'prayToday',
+  'readingPlan',
 ] as const;
 
 export type HomeToolId = (typeof HOME_TOOL_IDS)[number];
 
-/** Phase 6 enables all four tools: ليا أنا, حفظ الآيات, تشفع, and دفتر الشكر (D-03). */
+/** Every Home tool that renders (Phase 6 tools plus خطة القراية). */
 export const IMPLEMENTED_HOME_TOOLS: ReadonlySet<HomeToolId> =
   new Set<HomeToolId>([
     'dailyVerse',
@@ -56,6 +57,7 @@ export const IMPLEMENTED_HOME_TOOLS: ReadonlySet<HomeToolId> =
     'dailyBlessing',
     'dailyName',
     'prayToday',
+    'readingPlan',
   ]);
 
 export const HOME_TILE_SIZES = ['S', 'M', 'L'] as const;
@@ -71,6 +73,7 @@ export const DEFAULT_TILE_SIZE: Record<HomeToolId, HomeTileSize> = {
   dailyBlessing: 'M',
   dailyName: 'M',
   prayToday: 'L',
+  readingPlan: 'M',
 };
 
 export const LAST_VISIBLE_TOOL_ERROR = pick({
@@ -101,6 +104,7 @@ const CONTENT_TOOLS: ReadonlySet<HomeToolId> = new Set([
   'dailyBlessing',
   'dailyName',
   'prayToday',
+  'readingPlan',
 ]);
 
 /** Smallest grid size a tile may shrink to (content tiles keep room for a title + a line). */

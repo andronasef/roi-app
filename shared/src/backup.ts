@@ -92,6 +92,20 @@ export const backupPersonalItemRowSchema = syncRowSchema.extend({
   verseRef: z.string().nullable(),
 });
 
+export const backupReadingPlanRowSchema = syncRowSchema.extend({
+  booksJson: z.string(),
+  days: z.number().int(),
+  startDate: z.string(),
+  failedAt: epochMsSchema.nullable(),
+});
+
+export const backupReadingMarkRowSchema = syncRowSchema.extend({
+  planId: z.string(),
+  book: z.number().int(),
+  chapter: z.number().int(),
+  readAt: epochMsSchema,
+});
+
 export type BackupSettingRow = z.infer<typeof backupSettingRowSchema>;
 export type BackupIntercessionPersonRow = z.infer<typeof backupIntercessionPersonRowSchema>;
 export type BackupPrayerRow = z.infer<typeof backupPrayerRowSchema>;
@@ -102,6 +116,8 @@ export type BackupGratitudeLineRow = z.infer<typeof backupGratitudeLineRowSchema
 export type BackupVerseAssignmentRow = z.infer<typeof backupVerseAssignmentRowSchema>;
 export type BackupFavoriteRow = z.infer<typeof backupFavoriteRowSchema>;
 export type BackupPersonalItemRow = z.infer<typeof backupPersonalItemRowSchema>;
+export type BackupReadingPlanRow = z.infer<typeof backupReadingPlanRowSchema>;
+export type BackupReadingMarkRow = z.infer<typeof backupReadingMarkRowSchema>;
 
 export const backupSnapshotV1Schema = z.object({
   version: z.literal(BACKUP_SCHEMA_VERSION),
@@ -117,6 +133,10 @@ export const backupSnapshotV1Schema = z.object({
     verseAssignments: z.array(backupVerseAssignmentRowSchema),
     favorites: z.array(backupFavoriteRowSchema),
     personalItems: z.array(backupPersonalItemRowSchema),
+    // Added with the reading plan (app 1.1.0). Optional on input so backups made
+    // by older app versions (without these tables) still parse.
+    readingPlans: z.array(backupReadingPlanRowSchema).default([]),
+    readingMarks: z.array(backupReadingMarkRowSchema).default([]),
   }),
 });
 
@@ -127,6 +147,7 @@ export interface BackupItemCounts {
   prayers: number;
   gratitudeLines: number;
   recordings: number;
+  readingPlans: number;
 }
 
 /** Count live (non-tombstoned) user items and unique live recitation recordings in a snapshot. */
@@ -144,10 +165,11 @@ export function countBackupItems(snapshot: BackupSnapshotV1): BackupItemCounts {
     prayers: snapshot.tables.prayers.filter((row) => row.deletedAt === null).length,
     gratitudeLines: snapshot.tables.gratitudeLines.filter((row) => row.deletedAt === null).length,
     recordings: recordingIds.size,
+    readingPlans: snapshot.tables.readingPlans.filter((row) => row.deletedAt === null).length,
   };
 }
 
-/** Merge two BackupSnapshotV1 payloads using per-record LWW + tombstone tie-breaks across all 10 user tables. */
+/** Merge two BackupSnapshotV1 payloads using per-record LWW + tombstone tie-breaks across all 12 user tables. */
 export function mergeBackupSnapshots(
   local: BackupSnapshotV1,
   remote: BackupSnapshotV1,
@@ -179,6 +201,8 @@ export function mergeBackupSnapshots(
       ),
       favorites: mergeRecords(local.tables.favorites, remote.tables.favorites, now),
       personalItems: mergeRecords(local.tables.personalItems, remote.tables.personalItems, now),
+      readingPlans: mergeRecords(local.tables.readingPlans, remote.tables.readingPlans, now),
+      readingMarks: mergeRecords(local.tables.readingMarks, remote.tables.readingMarks, now),
     },
   };
 }

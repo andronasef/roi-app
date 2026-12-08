@@ -5,8 +5,13 @@ import GratitudeWidget from './ios/GratitudeWidget';
 import IntercessionWidget from './ios/IntercessionWidget';
 import LeyaanaWidget from './ios/LeyaanaWidget';
 import MemorizeWidget from './ios/MemorizeWidget';
+import ReadingPlanWidget from './ios/ReadingPlanWidget';
 import RoiSpike from './ios/RoiSpike';
-import { buildIntercessionWidgetTimeline, buildWidgetSnapshots } from './snapshot';
+import {
+  buildIntercessionWidgetTimeline,
+  buildReadingPlanWidgetTimeline,
+  buildWidgetSnapshots,
+} from './snapshot';
 import { readWidgetAppearance, resolveWidgetPalette } from './theme';
 
 const PS23_1 =
@@ -26,7 +31,7 @@ const dropNulls = <T extends object>(o: T): T =>
   JSON.parse(JSON.stringify(o, (_k, v) => (v === null ? undefined : v)));
 
 /**
- * Push fresh direct-content snapshots to all 4 iOS Home-Screen Widgets (WDG-04, D-10, D-11).
+ * Push fresh direct-content snapshots to all 5 iOS Home-Screen Widgets (WDG-04, D-10, D-11).
  * Never opens roi.db from the WidgetKit extension (T-06-09).
  */
 export async function pushAllWidgets(db: SyncDatabase): Promise<void> {
@@ -45,4 +50,11 @@ export async function pushAllWidgets(db: SyncDatabase): Promise<void> {
     })),
   );
   GratitudeWidget.updateSnapshot(dropNulls({ ...snapshots.gratitude, ...palettes }));
+  // A timeline so "today" rolls over at midnight without the app running.
+  ReadingPlanWidget.updateTimeline(
+    buildReadingPlanWidgetTimeline(db).map(({ date, props }) => ({
+      date,
+      props: dropNulls({ ...props, ...palettes }),
+    })),
+  );
 }

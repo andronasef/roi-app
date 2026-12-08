@@ -35,14 +35,14 @@ interface RawVerse {
   text: string;
 }
 
-/** Flatten the biblesupersearch `passage` response into plain ref/text pairs. */
-export function parseBibleSearch(
+/** Every verse of a biblesupersearch `passage` response, in order, tags stripped. */
+function flattenPassage(
   json: unknown,
-  module: BibleSearchModule = bibleModuleFor(),
-): BibleSearchResult[] {
+  module: BibleSearchModule,
+): { book: string; chapter: number; verse: number; text: string }[] {
   const results = (json as { results?: unknown })?.results;
   if (!Array.isArray(results)) return [];
-  const out: BibleSearchResult[] = [];
+  const out: { book: string; chapter: number; verse: number; text: string }[] = [];
   for (const r of results) {
     const book = String(r?.book_name ?? '').trim();
     const chapters = r?.verses?.[module] as
@@ -53,11 +53,60 @@ export function parseBibleSearch(
       for (const v of Object.values(chapter)) {
         const text = String(v?.text ?? '').replace(/<[^>]*>/g, '').trim();
         if (!text) continue;
-        out.push({ ref: formatRef(book, v.chapter, v.verse, module), text });
+        out.push({ book, chapter: Number(v.chapter), verse: Number(v.verse), text });
       }
     }
   }
-  return out.slice(0, MAX_RESULTS);
+  return out;
+}
+
+/** Flatten the biblesupersearch `passage` response into plain ref/text pairs. */
+export function parseBibleSearch(
+  json: unknown,
+  module: BibleSearchModule = bibleModuleFor(),
+): BibleSearchResult[] {
+  return flattenPassage(json, module)
+    .slice(0, MAX_RESULTS)
+    .map((v) => ({ ref: formatRef(v.book, v.chapter, v.verse, module), text: v.text }));
+}
+
+export interface ChapterVerse {
+  verse: number;
+  text: string;
+}
+
+/** Verses of one chapter from a `passage` response (no result cap). */
+export function parseBibleChapter(
+  json: unknown,
+  module: BibleSearchModule = bibleModuleFor(),
+): ChapterVerse[] {
+  return flattenPassage(json, module).map(({ verse, text }) => ({ verse, text }));
+}
+
+/**
+ * One whole chapter for خطة القراية's reader. User-initiated only; sends nothing but
+ * the reference (English book name + chapter, e.g. "John 3") to the same third party
+ * as the verse search. No identifiers.
+ */
+export async function fetchBibleChapter(
+  englishBook: string,
+  chapter: number,
+  fetchImpl: typeof fetch = fetch,
+  module: BibleSearchModule = bibleModuleFor(),
+): Promise<ChapterVerse[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const reference = encodeURIComponent(`${englishBook} ${chapter}`);
+    const url = `${API_URL}?bible=${module}&reference=${reference}&data_format=passage`;
+    const res = await fetchImpl(url, { signal: controller.signal });
+    if (!res.ok) throw new Error(`bible chapter failed: ${res.status}`);
+    const verses = parseBibleChapter(await res.json(), module);
+    if (verses.length === 0) throw new Error('bible chapter empty');
+    return verses;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**

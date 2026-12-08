@@ -11,6 +11,7 @@ import { renderGratitudeWidget } from './GratitudeWidget';
 import { renderIntercessionWidget } from './IntercessionWidget';
 import { type LeyaanaPeriod, renderLeyaanaWidget } from './LeyaanaWidget';
 import { renderMemorizeWidget } from './MemorizeWidget';
+import { renderReadingPlanWidget } from './ReadingPlanWidget';
 import { SpikeWidget } from './SpikeWidget';
 
 const KNOWN_WIDGET_NAMES = new Set([
@@ -19,6 +20,7 @@ const KNOWN_WIDGET_NAMES = new Set([
   'MemorizeWidget',
   'IntercessionWidget',
   'GratitudeWidget',
+  'ReadingPlanWidget',
 ]);
 
 const KNOWN_CLICK_ACTIONS = new Set(['CYCLE_LEYAANA', 'CYCLE_MEMORIZE']);
@@ -161,6 +163,10 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps): Promise<
       }
       case 'GratitudeWidget': {
         renderWidget(renderGratitudeWidget(snapshots.gratitude, { widgetInfo }));
+        break;
+      }
+      case 'ReadingPlanWidget': {
+        renderWidget(renderReadingPlanWidget(snapshots.readingPlan, { widgetInfo }));
         break;
       }
       default:

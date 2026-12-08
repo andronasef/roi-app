@@ -370,4 +370,62 @@ describe('backup-snapshot', () => {
       sqlite.close();
     }
   });
+  it('round-trips reading plans and read marks (tombstones included) through export and apply', async () => {
+    const source = openTestDb();
+    const target = openTestDb();
+    try {
+      expect(await countLocalUserRecords(source.db)).toBe(0);
+      await source.db.insert(schema.readingPlans).values({
+        id: 'plan-1',
+        createdAt: NOW,
+        updatedAt: NOW,
+        deletedAt: null,
+        booksJson: '[42]',
+        days: 30,
+        startDate: '2026-12-01',
+        failedAt: null,
+      });
+      await source.db.insert(schema.readingMarks).values([
+        {
+          id: schema.readingMarkId('plan-1', 42, 1),
+          createdAt: NOW,
+          updatedAt: NOW,
+          deletedAt: null,
+          planId: 'plan-1',
+          book: 42,
+          chapter: 1,
+          readAt: NOW,
+        },
+        {
+          id: schema.readingMarkId('plan-1', 42, 2),
+          createdAt: NOW,
+          updatedAt: NOW + 1,
+          deletedAt: NOW + 1,
+          planId: 'plan-1',
+          book: 42,
+          chapter: 2,
+          readAt: NOW,
+        },
+      ]);
+      expect(await countLocalUserRecords(source.db)).toBeGreaterThan(0);
+
+      const snapshot = await exportLocalBackupSnapshot(source.db, NOW + 10);
+      expect(snapshot.tables.readingPlans.map((p) => p.id)).toEqual(['plan-1']);
+      expect(snapshot.tables.readingMarks.map((m) => [m.chapter, m.deletedAt])).toEqual([
+        [1, null],
+        [2, NOW + 1],
+      ]);
+
+      await applyMergedBackupSnapshot(target.db, snapshot, (f) => `file:///voices/${f}`);
+      expect(await target.db.select().from(schema.readingPlans)).toHaveLength(1);
+      const marks = await target.db.select().from(schema.readingMarks);
+      expect(marks.map((m) => [m.chapter, m.deletedAt]).sort()).toEqual([
+        [1, null],
+        [2, NOW + 1],
+      ]);
+    } finally {
+      source.sqlite.close();
+      target.sqlite.close();
+    }
+  });
 });

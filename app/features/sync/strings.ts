@@ -9,6 +9,7 @@ export const S = pick({
     countPrayers: (n: number) => `${localDigits(n)} صلاة`,
     countGratitudeLines: (n: number) => `${localDigits(n)} سطر شكر`,
     countRecordings: (n: number) => `${localDigits(n)} تسجيل صوتي`,
+    countReadingPlans: (n: number) => `${localDigits(n)} خطة قراية`,
     previewTitle: 'معاينة النسخة الاحتياطية',
     previewSubtitle: (source: string, exportedAt: Date) =>
       `${source} · تاريخ النسخة: ${formatLocalDate(exportedAt)}`,
@@ -26,6 +27,7 @@ export const S = pick({
     countPrayers: (n) => `${n} ${n === 1 ? 'prayer' : 'prayers'}`,
     countGratitudeLines: (n) => `${n} gratitude ${n === 1 ? 'line' : 'lines'}`,
     countRecordings: (n) => `${n} voice ${n === 1 ? 'recording' : 'recordings'}`,
+    countReadingPlans: (n) => `${n} reading ${n === 1 ? 'plan' : 'plans'}`,
     previewTitle: 'Backup preview',
     previewSubtitle: (source, exportedAt) =>
       `${source} · Backup date: ${formatLocalDate(exportedAt)}`,

@@ -12,12 +12,14 @@ import { getMemorizeSettings } from '../memorize/repository';
 import {
   getIntercessionReminderSettings,
   getLeyaanaReminderSettings,
+  getReadingPlanReminderSettings,
 } from '../settings/tool-reminders';
 import {
   syncGratitudeReminderSchedule,
   syncIntercessionReminderSchedule,
   syncLeyaanaReminderSchedules,
   syncMemorizeReminderSchedule,
+  syncReadingPlanReminderSchedule,
 } from './scheduler';
 
 /** Language the scheduled reminders' text is in. Missing = Arabic (scheduled before English existed). */
@@ -26,7 +28,16 @@ const REMINDERS_LANGUAGE_KEY = 'notif.language';
 function hasScheduledReminders(): boolean {
   return (
     getGratitudeNotificationId() !== null ||
-    (['memorize', 'intercession', 'leyaana_weekly', 'leyaana_daily', 'leyaana_monthly'] as const).some(
+    (
+      [
+        'memorize',
+        'intercession',
+        'leyaana_weekly',
+        'leyaana_daily',
+        'leyaana_monthly',
+        'reading_plan',
+      ] as const
+    ).some(
       (key) => getNotificationId(key) !== null,
     )
   );
@@ -61,5 +72,6 @@ export async function refreshRemindersForLanguage(db: SyncDatabase): Promise<voi
   });
   await syncIntercessionReminderSchedule(getIntercessionReminderSettings(db));
   await syncLeyaanaReminderSchedules(getLeyaanaReminderSettings(db));
+  await syncReadingPlanReminderSchedule(getReadingPlanReminderSettings(db));
   storage.set(REMINDERS_LANGUAGE_KEY, lang);
 }

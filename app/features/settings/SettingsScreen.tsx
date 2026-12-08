@@ -44,6 +44,7 @@ import {
 import {
   getLeyaanaReminderSettings,
   getMemorizeToolSettings,
+  getReadingPlanReminderSettings,
 } from './tool-reminders';
 
 const LEYAANA_COUNT_LABELS = S.leyaanaCountLabels;
@@ -53,6 +54,7 @@ function readToolSummaries() {
   const memorize = getMemorizeToolSettings(db);
   const leyaana = getLeyaanaReminderSettings(db);
   const sort = getDefaultIntercessionSort(db);
+  const readingPlan = getReadingPlanReminderSettings(db);
   const leyaanaOn = [
     leyaana.weeklyEnabled,
     leyaana.dailyEnabled,
@@ -66,6 +68,9 @@ function readToolSummaries() {
     sort: PRAYER_SORTS.find((o) => o.id === sort)?.label,
     gratitude: gratitude.enabled
       ? formatArabicTime12h(gratitude.hour, gratitude.minute)
+      : L.settingsReminderOff,
+    readingPlan: readingPlan.enabled
+      ? formatArabicTime12h(readingPlan.hour, readingPlan.minute)
       : L.settingsReminderOff,
   };
 }
@@ -233,6 +238,7 @@ export function SettingsScreen() {
             ['memorize', ROUTES.settingsMemorize, tools.memorize],
             ['intercession', ROUTES.settingsIntercession, tools.sort],
             ['gratitude', ROUTES.settingsGratitude, tools.gratitude],
+            ['readingPlan', ROUTES.settingsReadingPlan, tools.readingPlan],
           ] as const
         ).map(([tool, href, value]) => (
           <SettingsRow

@@ -42,3 +42,8 @@ export function leyaanaItemLink(period: LeyaanaPeriodKey): string {
       return deepLink(ROUTES.leyaana, { tab: 'verses', focus: period });
   }
 }
+
+/** خطة القراية: the tool's «النهارده» tab (today's chapters). */
+export function readingPlanLink(): string {
+  return deepLink(ROUTES.readingPlan, {});
+}

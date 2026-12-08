@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  BookOpenCheck,
   CalendarDays,
   Crown,
   Gift,
@@ -25,6 +26,8 @@ export interface HomeItemDef {
   params?: { tab: 'names' | 'blessings' };
   /** 'verse' renders the verse itself, 'peek' today's article/list (see daily.ts), 'tool' an icon card. */
   kind: 'tool' | 'verse' | 'peek';
+  /** 'peek' only: show the icon card while there is no peek (e.g. no reading plan yet). */
+  emptyAsTool?: boolean;
 }
 
 /**
@@ -96,5 +99,13 @@ export const HOME_REGISTRY: Record<HomeToolId, HomeItemDef> = {
     icon: HandHeart,
     route: ROUTES.intercession,
     kind: 'peek',
+  },
+  readingPlan: {
+    title: S.registry.readingPlanTitle,
+    subtitle: S.registry.readingPlanSubtitle,
+    icon: BookOpenCheck,
+    route: ROUTES.readingPlan,
+    kind: 'peek',
+    emptyAsTool: true,
   },
 };

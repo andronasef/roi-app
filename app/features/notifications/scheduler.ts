@@ -25,6 +25,7 @@ export const REMINDER_COPY = pick({
     memorizeBody: 'وقت هادي لمراجعة آياتك في روعي',
     intercessionBody: 'لحظة صلاة هادية — افتكر اللي بتصلي عشانهم',
     leyaanaBody: 'آيتك الجديدة في ليا أنا مستنياك',
+    readingPlanBody: 'وقت هادي لقراية النهارده من خطتك',
   },
   en: {
     title: "Ro'i",
@@ -32,6 +33,7 @@ export const REMINDER_COPY = pick({
     memorizeBody: "A quiet moment to review your verses in Ro'i",
     intercessionBody: 'A quiet moment of prayer. Remember the people you pray for',
     leyaanaBody: 'Your new verse is waiting for you in For Me',
+    readingPlanBody: "A quiet moment for today's reading from your plan",
   },
 });
 
@@ -153,7 +155,7 @@ export interface DailyToolReminderSettings {
 }
 
 async function syncDailyToolReminder(
-  key: 'memorize' | 'intercession',
+  key: 'memorize' | 'intercession' | 'reading_plan',
   body: string,
   next: DailyToolReminderSettings,
 ): Promise<NotificationSyncResult> {
@@ -199,6 +201,20 @@ export async function syncIntercessionReminderSchedule(
   return syncDailyToolReminder(
     'intercession',
     REMINDER_COPY.intercessionBody,
+    next,
+  );
+}
+
+/**
+ * Sync the daily **خطة القراية** reminder (default 08:00, opt-in). Static text: a
+ * scheduled notification cannot know today's chapters.
+ */
+export async function syncReadingPlanReminderSchedule(
+  next: DailyToolReminderSettings,
+): Promise<NotificationSyncResult> {
+  return syncDailyToolReminder(
+    'reading_plan',
+    REMINDER_COPY.readingPlanBody,
     next,
   );
 }

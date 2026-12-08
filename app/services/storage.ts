@@ -37,16 +37,19 @@ export const STORAGE_KEYS = {
   LEYAANA_WEEKLY_NOTIFICATION_ID: 'notif.leyaana_weekly_id',
   LEYAANA_DAILY_NOTIFICATION_ID: 'notif.leyaana_daily_id',
   LEYAANA_MONTHLY_NOTIFICATION_ID: 'notif.leyaana_monthly_id',
+  READING_PLAN_NOTIFICATION_ID: 'notif.reading_plan_id',
   PROMPT_DISMISSED_MEMORIZE: 'pref.prompt_dismissed.memorize',
   PROMPT_DISMISSED_INTERCESSION: 'pref.prompt_dismissed.intercession',
   PROMPT_DISMISSED_LEYAANA: 'pref.prompt_dismissed.leyaana',
   PROMPT_DISMISSED_GRATITUDE: 'pref.prompt_dismissed.gratitude',
+  PROMPT_DISMISSED_READING_PLAN: 'pref.prompt_dismissed.reading_plan',
   WIDGET_LEYAANA_TAP_HINT_SEEN: 'widget.leyaana_tap_hint_seen',
   WIDGET_MEMORIZE_TAP_HINT_SEEN: 'widget.memorize_tap_hint_seen',
   TOUR_SEEN_LEYAANA: 'help.tour_seen.leyaana',
   TOUR_SEEN_MEMORIZE: 'help.tour_seen.memorize',
   TOUR_SEEN_INTERCESSION: 'help.tour_seen.intercession',
   TOUR_SEEN_GRATITUDE: 'help.tour_seen.gratitude',
+  TOUR_SEEN_READING_PLAN: 'help.tour_seen.reading_plan',
   LOCK_ENABLED: 'security.lock_enabled',
   LOCK_TIMEOUT_SEC: 'security.lock_timeout_sec',
   LAST_BACKGROUND_AT: 'security.last_background_at',
@@ -145,7 +148,8 @@ export type NotificationIdKey =
   | 'intercession'
   | 'leyaana_weekly'
   | 'leyaana_daily'
-  | 'leyaana_monthly';
+  | 'leyaana_monthly'
+  | 'reading_plan';
 
 const NOTIFICATION_ID_STORAGE_KEY: Record<NotificationIdKey, string> = {
   gratitude: STORAGE_KEYS.GRATITUDE_NOTIFICATION_ID,
@@ -154,6 +158,7 @@ const NOTIFICATION_ID_STORAGE_KEY: Record<NotificationIdKey, string> = {
   leyaana_weekly: STORAGE_KEYS.LEYAANA_WEEKLY_NOTIFICATION_ID,
   leyaana_daily: STORAGE_KEYS.LEYAANA_DAILY_NOTIFICATION_ID,
   leyaana_monthly: STORAGE_KEYS.LEYAANA_MONTHLY_NOTIFICATION_ID,
+  reading_plan: STORAGE_KEYS.READING_PLAN_NOTIFICATION_ID,
 };
 
 export function getNotificationId(key: NotificationIdKey): string | null {
@@ -177,13 +182,19 @@ export function setGratitudeNotificationId(id: string | null): void {
   setNotificationId('gratitude', id);
 }
 
-export type ReminderToolKey = 'memorize' | 'intercession' | 'leyaana' | 'gratitude';
+export type ReminderToolKey =
+  | 'memorize'
+  | 'intercession'
+  | 'leyaana'
+  | 'gratitude'
+  | 'readingPlan';
 
 const PROMPT_DISMISSED_STORAGE_KEY: Record<ReminderToolKey, string> = {
   memorize: STORAGE_KEYS.PROMPT_DISMISSED_MEMORIZE,
   intercession: STORAGE_KEYS.PROMPT_DISMISSED_INTERCESSION,
   leyaana: STORAGE_KEYS.PROMPT_DISMISSED_LEYAANA,
   gratitude: STORAGE_KEYS.PROMPT_DISMISSED_GRATITUDE,
+  readingPlan: STORAGE_KEYS.PROMPT_DISMISSED_READING_PLAN,
 };
 
 export function getReminderPromptDismissed(tool: ReminderToolKey): boolean {
@@ -222,13 +233,19 @@ export function getAccentCustom(): string {
   return v && /^\d+ \d+% \d+%$/.test(v) ? v : CUSTOM_ACCENT_DEFAULT;
 }
 
-export type TourToolKey = 'leyaana' | 'memorize' | 'intercession' | 'gratitude';
+export type TourToolKey =
+  | 'leyaana'
+  | 'memorize'
+  | 'intercession'
+  | 'gratitude'
+  | 'readingPlan';
 
 const TOUR_SEEN_STORAGE_KEY: Record<TourToolKey, string> = {
   leyaana: STORAGE_KEYS.TOUR_SEEN_LEYAANA,
   memorize: STORAGE_KEYS.TOUR_SEEN_MEMORIZE,
   intercession: STORAGE_KEYS.TOUR_SEEN_INTERCESSION,
   gratitude: STORAGE_KEYS.TOUR_SEEN_GRATITUDE,
+  readingPlan: STORAGE_KEYS.TOUR_SEEN_READING_PLAN,
 };
 
 export function getTourSeen(tool: TourToolKey): boolean {

@@ -102,7 +102,9 @@ export function HomeTileBody({
   const w = tile.w ?? 4;
   const h = tile.h ?? 1;
 
-  if (meta.kind !== 'tool') {
+  // A peek tile with nothing to show yet (e.g. no reading plan) falls back to the icon card.
+  const asTool = meta.kind === 'tool' || (meta.kind === 'peek' && !peek && meta.emptyAsTool);
+  if (!asTool) {
     return (
       <ContentTileBody tile={tile} verse={verse} profile={profile} peek={peek} />
     );
@@ -263,6 +265,23 @@ function ContentTileBody({
       <View className="flex-1 overflow-hidden" onLayout={onLayout}>
         {body}
       </View>
+      {peek?.progress ? (
+        <View className="gap-1">
+          <View className="h-1.5 flex-row overflow-hidden rounded-full bg-muted">
+            <View
+              className="rounded-full bg-accent"
+              style={{
+                width: `${Math.round(Math.max(0, Math.min(1, peek.progress.value)) * 100)}%`,
+              }}
+            />
+          </View>
+          {compact ? null : (
+            <Text numberOfLines={1} className="text-start text-xs text-muted-foreground">
+              {peek.progress.label}
+            </Text>
+          )}
+        </View>
+      ) : null}
       {meta.kind === 'verse' && verse ? (
         <Text numberOfLines={1} className="text-start text-sm text-muted-foreground">
           {verse.ref}

@@ -106,6 +106,7 @@ describe("profile repository & gender-aware personalization", () => {
         ["dailyBlessing", true, 6],
         ["dailyName", true, 7],
         ["prayToday", true, 8],
+        ["readingPlan", true, 9],
       ]);
 
       // Phase 5 enables leyaana, intercession, and gratitude; turning off the last visible tool is blocked
@@ -119,6 +120,7 @@ describe("profile repository & gender-aware personalization", () => {
         "dailyBlessing",
         "dailyName",
         "prayToday",
+        "readingPlan",
       ]);
       const singleImplemented = new Set<HomeToolId>(["leyaana"]);
       const blocked = toggleHomeTileVisibility(
@@ -170,6 +172,7 @@ describe("profile repository & gender-aware personalization", () => {
         "dailyBlessing",
         "dailyName",
         "prayToday",
+        "readingPlan",
       ]);
       expect(readHomeTiles(db).map((t) => [t.id, t.order])).toEqual([
         ["dailyVerse", 0],
@@ -181,6 +184,7 @@ describe("profile repository & gender-aware personalization", () => {
         ["dailyBlessing", 6],
         ["dailyName", 7],
         ["prayToday", 8],
+        ["readingPlan", 9],
       ]);
 
       // Explicit saveHomeTiles persists and creates/reuses verse seed
@@ -242,6 +246,7 @@ describe("profile repository & gender-aware personalization", () => {
       expect(rect("dailyBlessing")).toEqual([0, 12, 4, 2]);
       expect(rect("dailyName")).toEqual([0, 14, 4, 2]);
       expect(rect("prayToday")).toEqual([0, 16, 4, 3]);
+      expect(rect("readingPlan")).toEqual([0, 19, 4, 2]);
     } finally {
       sqlite.close();
     }

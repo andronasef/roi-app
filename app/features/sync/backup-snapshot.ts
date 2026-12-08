@@ -17,6 +17,8 @@ import {
   personalItems,
   prayerEvents,
   prayers,
+  readingMarks,
+  readingPlans,
   reviewEvents,
   settings,
   verseAssignments,
@@ -96,7 +98,7 @@ function parsePortableRecordings(recordingsJson: string | null): PortableRecordi
 }
 
 /**
- * Export all 10 user tables from local SQLite into a portable `BackupSnapshotV1`.
+ * Export all 12 user tables from local SQLite into a portable `BackupSnapshotV1`.
  * Excludes the device-local `SPIKE_WIDGET` row and normalizes recording URIs to filenames.
  */
 export async function exportLocalBackupSnapshot(
@@ -144,6 +146,8 @@ export async function exportLocalBackupSnapshot(
       verseAssignments: db.select().from(verseAssignments).all(),
       favorites: db.select().from(favorites).all(),
       personalItems: db.select().from(personalItems).all(),
+      readingPlans: db.select().from(readingPlans).all(),
+      readingMarks: db.select().from(readingMarks).all(),
     },
   };
 }
@@ -380,6 +384,42 @@ export async function applyMergedBackupSnapshot(
         })
         .run();
     }
+
+    for (const row of data.tables.readingPlans) {
+      tx.insert(readingPlans)
+        .values(row)
+        .onConflictDoUpdate({
+          target: readingPlans.id,
+          set: {
+            createdAt: row.createdAt,
+            updatedAt: row.updatedAt,
+            deletedAt: row.deletedAt,
+            booksJson: row.booksJson,
+            days: row.days,
+            startDate: row.startDate,
+            failedAt: row.failedAt,
+          },
+        })
+        .run();
+    }
+
+    for (const row of data.tables.readingMarks) {
+      tx.insert(readingMarks)
+        .values(row)
+        .onConflictDoUpdate({
+          target: readingMarks.id,
+          set: {
+            createdAt: row.createdAt,
+            updatedAt: row.updatedAt,
+            deletedAt: row.deletedAt,
+            planId: row.planId,
+            book: row.book,
+            chapter: row.chapter,
+            readAt: row.readAt,
+          },
+        })
+        .run();
+    }
   });
 }
 
@@ -437,6 +477,8 @@ export async function countLocalUserRecords(db: SyncDatabase): Promise<number> {
     db.select({ value: count() }).from(verseAssignments).where(isNull(verseAssignments.deletedAt)).get()?.value ?? 0,
     db.select({ value: count() }).from(favorites).where(isNull(favorites.deletedAt)).get()?.value ?? 0,
     db.select({ value: count() }).from(personalItems).where(isNull(personalItems.deletedAt)).get()?.value ?? 0,
+    db.select({ value: count() }).from(readingPlans).where(isNull(readingPlans.deletedAt)).get()?.value ?? 0,
+    db.select({ value: count() }).from(readingMarks).where(isNull(readingMarks.deletedAt)).get()?.value ?? 0,
   ];
 
   return customSettingsCount + tableCounts.reduce((acc, n) => acc + n, 0);

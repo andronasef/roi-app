@@ -24,12 +24,40 @@ function makeEmptySnapshot(exportedAt = NOW): BackupSnapshotV1 {
       verseAssignments: [],
       favorites: [],
       personalItems: [],
+      readingPlans: [],
+      readingMarks: [],
     },
   };
 }
 
+function plan(id: string, updatedAt: number, deletedAt: number | null = null) {
+  return {
+    id,
+    createdAt: NOW - 1000,
+    updatedAt,
+    deletedAt,
+    booksJson: '[42]',
+    days: 30,
+    startDate: '2026-12-01',
+    failedAt: null,
+  };
+}
+
+function mark(planId: string, chapter: number, updatedAt: number, deletedAt: number | null = null) {
+  return {
+    id: `read:${planId}:42:${chapter}`,
+    createdAt: NOW - 1000,
+    updatedAt,
+    deletedAt,
+    planId,
+    book: 42,
+    chapter,
+    readAt: updatedAt,
+  };
+}
+
 describe('backupSnapshotV1Schema', () => {
-  it('accepts a valid snapshot containing all 10 user tables', () => {
+  it('accepts a valid snapshot containing all 12 user tables', () => {
     const valid: BackupSnapshotV1 = {
       version: BACKUP_SCHEMA_VERSION,
       exportedAt: NOW,
@@ -165,11 +193,22 @@ describe('backupSnapshotV1Schema', () => {
             verseRef: null,
           },
         ],
+        readingPlans: [plan('plan-1', NOW - 500)],
+        readingMarks: [mark('plan-1', 3, NOW - 400)],
       },
     };
 
     const parsed = backupSnapshotV1Schema.safeParse(valid);
     expect(parsed.success).toBe(true);
+  });
+
+  it('parses a backup from before reading plans with empty plan tables', () => {
+    const old = makeEmptySnapshot() as { tables: Record<string, unknown> };
+    delete old.tables.readingPlans;
+    delete old.tables.readingMarks;
+    const parsed = backupSnapshotV1Schema.parse(old);
+    expect(parsed.tables.readingPlans).toEqual([]);
+    expect(parsed.tables.readingMarks).toEqual([]);
   });
 
   it('rejects malformed version, missing sync columns, or unsafe recording filenames', () => {
@@ -328,17 +367,20 @@ describe('countBackupItems', () => {
       },
     ];
 
+    snap.tables.readingPlans = [plan('plan-live', NOW), plan('plan-dead', NOW, NOW)];
+
     expect(countBackupItems(snap)).toEqual({
       verses: 2,
       prayers: 1,
       gratitudeLines: 2,
       recordings: 2,
+      readingPlans: 1,
     });
   });
 });
 
 describe('mergeBackupSnapshots', () => {
-  it('merges all 10 tables via LWW, preserves tombstones, and keeps append-only events', () => {
+  it('merges all 12 tables via LWW, preserves tombstones, and keeps append-only events', () => {
     const local = makeEmptySnapshot(NOW - 500);
     const remote = makeEmptySnapshot(NOW - 200);
 
@@ -432,7 +474,17 @@ describe('mergeBackupSnapshots', () => {
       localDate: '2026-11-26',
     });
 
+    // Reading plan edited on one device, chapters marked on both; an unmark (tombstone) wins when newer
+    local.tables.readingPlans.push(plan('plan-1', NOW - 600));
+    remote.tables.readingPlans.push({ ...plan('plan-1', NOW - 100), days: 60 });
+    local.tables.readingMarks.push(mark('plan-1', 1, NOW - 400), mark('plan-1', 2, NOW - 50, NOW - 50));
+    remote.tables.readingMarks.push(mark('plan-1', 2, NOW - 300), mark('plan-1', 3, NOW - 200));
+
     const merged = mergeBackupSnapshots(local, remote, NOW);
+    expect(merged.tables.readingPlans).toHaveLength(1);
+    expect(merged.tables.readingPlans[0]?.days).toBe(60);
+    const marks = Object.fromEntries(merged.tables.readingMarks.map((m) => [m.chapter, m.deletedAt]));
+    expect(marks).toEqual({ 1: null, 2: NOW - 50, 3: null });
     expect(merged.version).toBe(BACKUP_SCHEMA_VERSION);
     expect(merged.exportedAt).toBe(NOW);
     expect(merged.tables.prayers).toHaveLength(1);

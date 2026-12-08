@@ -22,7 +22,11 @@ import {
   intercessionPrayerLink,
   leyaanaItemLink,
   memorizeVerseLink,
+  readingPlanLink,
 } from './links';
+import { describeToday, planTitle, readingLine } from '../reading-plan/models';
+import { getCurrentPlan } from '../reading-plan/repository';
+import { formatKey, readingStrings } from '../reading-plan/strings';
 import { readUserProfile, type UserProfile } from '../profile/repository';
 import { widgetLocale, widgetStrings } from './strings';
 
@@ -108,11 +112,31 @@ export interface GratitudeWidgetSnapshot extends WidgetChrome {
   emptyText: string;
 }
 
+export interface ReadingPlanWidgetSnapshot extends WidgetChrome {
+  hasPlan: boolean;
+  /** «العهد الجديد في ٣ شهور». */
+  planTitle: string;
+  /** «٣ إصحاح النهارده» / «خلصت النهارده ✓» / «بتبدأ …». */
+  badgeLabel: string;
+  /** True when nothing is left for today (done today, rest day, or finished). */
+  doneToday: boolean;
+  /** Today's chapters «يوحنا ٣–٤، مزامير ١», or a short status line. */
+  line: string;
+  /** «٢٤٠ من ١١٨٩ إصحاح». */
+  progressLabel: string;
+  /** 0..1 */
+  progress: number;
+  emptyText: string;
+  /** Deep link to the tool (see links.ts). */
+  url: string;
+}
+
 export interface AllWidgetSnapshots {
   leyaana: LeyaanaWidgetSnapshot;
   memorize: MemorizeWidgetSnapshot;
   intercession: IntercessionWidgetSnapshot;
   gratitude: GratitudeWidgetSnapshot;
+  readingPlan: ReadingPlanWidgetSnapshot;
 }
 
 function shuffleArray<T>(items: readonly T[]): T[] {
@@ -359,7 +383,84 @@ export function buildGratitudeWidgetSnapshot(
 }
 
 /**
- * Build direct-content widget snapshots for all 4 Ro'i home-screen widgets (D-10).
+ * خطة القراية widget: today's chapters of the current plan and overall progress
+ * (the same plan the tool's «النهارده» tab shows).
+ */
+export function buildReadingPlanWidgetSnapshot(
+  db: SyncDatabase,
+  now = new Date(),
+): ReadingPlanWidgetSnapshot {
+  const S = widgetStrings();
+  const chrome = {
+    title: S.readingPlanTitle,
+    locale: widgetLocale(),
+    emptyText: S.readingPlanEmpty,
+    url: readingPlanLink(),
+  };
+  const current = getCurrentPlan(db, now);
+  if (!current) {
+    return {
+      ...chrome,
+      hasPlan: false,
+      planTitle: '',
+      badgeLabel: '',
+      doneToday: false,
+      line: '',
+      progressLabel: '',
+      progress: 0,
+    };
+  }
+  const { plan, info, readKeys } = current;
+  const today = describeToday(info, readKeys);
+  const line = readingLine(today.chapters);
+  const view = (() => {
+    switch (today.kind) {
+      case 'done':
+        return { badge: S.readingPlanDone, line: S.readingPlanDoneLine, done: true };
+      case 'soon':
+        return { badge: S.readingPlanStarts(formatKey(plan.startDate)), line, done: false };
+      case 'over':
+        return { badge: S.readingPlanOver, line: line ? S.readingPlanLeft(line) : '', done: false };
+      case 'rest':
+        return { badge: S.readingPlanRest, line: '', done: true };
+      case 'todayDone':
+        return { badge: S.readingPlanTodayDone, line, done: true };
+      default:
+        return { badge: S.readingPlanToday(today.unread), line, done: false };
+    }
+  })();
+  return {
+    ...chrome,
+    hasPlan: true,
+    planTitle: planTitle(plan),
+    badgeLabel: view.badge,
+    doneToday: view.done,
+    line: view.line,
+    progressLabel: readingProgressLabel(info.read, info.total),
+    progress: info.progress,
+  };
+}
+
+function readingProgressLabel(read: number, total: number): string {
+  // Same wording as the tool (reading-plan/strings.ts), resolved for this build's language.
+  return readingStrings().progress(read, total);
+}
+
+/** iOS can't read the DB: one entry per day (today, then local midnights) so the chapters roll over. */
+export function buildReadingPlanWidgetTimeline(
+  db: SyncDatabase,
+  now = new Date(),
+  days = 7,
+): { date: Date; props: ReadingPlanWidgetSnapshot }[] {
+  return Array.from({ length: days }, (_, i) => {
+    const date =
+      i === 0 ? now : new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    return { date, props: buildReadingPlanWidgetSnapshot(db, date) };
+  });
+}
+
+/**
+ * Build direct-content widget snapshots for all 5 Ro'i home-screen widgets (D-10).
  */
 export async function buildWidgetSnapshots(
   db: SyncDatabase,
@@ -373,5 +474,6 @@ export async function buildWidgetSnapshots(
     memorize,
     intercession: buildIntercessionWidgetSnapshot(db, now),
     gratitude: buildGratitudeWidgetSnapshot(db, now),
+    readingPlan: buildReadingPlanWidgetSnapshot(db, now),
   };
 }

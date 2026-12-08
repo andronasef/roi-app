@@ -48,6 +48,7 @@ export function RestorePreviewDialog({
     S.countPrayers(counts.prayers),
     S.countGratitudeLines(counts.gratitudeLines),
     S.countRecordings(counts.recordings),
+    S.countReadingPlans(counts.readingPlans),
   ];
 
   return (

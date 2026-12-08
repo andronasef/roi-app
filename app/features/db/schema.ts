@@ -1,6 +1,10 @@
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
-import { GRATITUDE_ID_PREFIX, SYNC_COLUMNS } from '../../constants/db';
+import {
+  GRATITUDE_ID_PREFIX,
+  READING_MARK_ID_PREFIX,
+  SYNC_COLUMNS,
+} from '../../constants/db';
 
 const [ID_COL, CREATED_AT_COL, UPDATED_AT_COL, DELETED_AT_COL] = SYNC_COLUMNS;
 
@@ -197,3 +201,41 @@ export const personalItems = sqliteTable(
     index('personal_items_kind_live_idx').on(t.kind, t.deletedAt, t.createdAt),
   ],
 );
+
+/**
+ * خطة القراية: one row per reading-plan attempt. `booksJson` is the chosen book
+ * indexes (0..65, canon order) as a JSON array; the day-by-day split is derived
+ * from books + days (features/reading-plan/schedule.ts), never stored.
+ */
+export const readingPlans = sqliteTable('reading_plans', {
+  ...syncCols(),
+  booksJson: text('books_json').notNull(),
+  days: integer('days').notNull(),
+  /** Local 'YYYY-MM-DD' of day 1. */
+  startDate: text('start_date').notNull(),
+  /** Set when the user stops the attempt ("failed"); null while it is live. */
+  failedAt: integer('failed_at'),
+});
+
+/**
+ * One row per chapter read in a plan, keyed `read:<planId>:<book>:<chapter>`
+ * (readingMarkId) so two devices marking the same chapter merge into one row.
+ * Unmarking tombstones the row; marking again revives it. Marks are per chapter,
+ * not per day, so editing a plan's dates, days or books never loses progress.
+ */
+export const readingMarks = sqliteTable(
+  'reading_marks',
+  {
+    ...syncCols(),
+    planId: text('plan_id').notNull(),
+    book: integer('book').notNull(),
+    chapter: integer('chapter').notNull(),
+    readAt: integer('read_at').notNull(),
+  },
+  (t) => [index('reading_marks_plan_idx').on(t.planId, t.deletedAt)],
+);
+
+/** Deterministic natural-key ID for a chapter read mark. */
+export function readingMarkId(planId: string, book: number, chapter: number): string {
+  return `${READING_MARK_ID_PREFIX}${planId}:${book}:${chapter}`;
+}

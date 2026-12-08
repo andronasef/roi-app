@@ -166,7 +166,7 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
         { id: "intercession", visible: true, order: 3 },
       ];
       const saved = saveHomeTiles(db, clock, customTiles);
-      expect(saved).toHaveLength(9);
+      expect(saved).toHaveLength(10);
       const toolIds = (tiles: readonly HomeTileConfig[]) =>
         tiles.map((t) => t.id).filter((id) => !id.endsWith("Verse"));
       expect(toolIds(readHomeTiles(db))).toEqual([
@@ -177,6 +177,7 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
         "dailyBlessing",
         "dailyName",
         "prayToday",
+        "readingPlan",
       ]);
 
       // memorize stays hidden as saved; tools missing from the saved layout arrive hidden too
@@ -232,6 +233,7 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
         ["dailyBlessing", 6],
         ["dailyName", 7],
         ["prayToday", 8],
+        ["readingPlan", 9],
       ]);
       expect(readHomeTiles(db)).toEqual(reordered);
     } finally {

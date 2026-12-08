@@ -43,6 +43,10 @@ export const MOCKUP_STRINGS = pick({
     light: 'فاتح',
     dark: 'غامق',
     system: 'حسب الجهاز',
+    readingPlanTitle: 'الكتاب كله في سنة',
+    readingPlanDay: 'اليوم ١٢ من ٣٦٥',
+    readingPlanBook: 'تكوين ٣٤–٣٦',
+    readingPlanProgress: '٣٩ من ١١٨٩ إصحاح',
   },
   en: {
     verseRef: 'Psalm 23:1',
@@ -60,5 +64,9 @@ export const MOCKUP_STRINGS = pick({
     light: 'Light',
     dark: 'Dark',
     system: 'Match device',
+    readingPlanTitle: 'The whole Bible in a year',
+    readingPlanDay: 'Day 12 of 365',
+    readingPlanBook: 'Genesis 34–36',
+    readingPlanProgress: '39 of 1189 chapters',
   },
 });

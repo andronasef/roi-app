@@ -18,6 +18,9 @@ export const SETTINGS_KEYS = {
   MEMORIZE_SETTINGS: 'memorize_settings',
   INTERCESSION_REMINDER: 'intercession_reminder',
   LEYAANA_REMINDER: 'leyaana_reminder',
+  READING_PLAN_REMINDER: 'reading_plan_reminder',
+  /** The plan shown on the reading plan's «النهارده» tab, Home and widgets. */
+  READING_PLAN_CURRENT: 'reading_plan_current',
 } as const;
 
 export const ROUTES = {
@@ -30,6 +33,7 @@ export const ROUTES = {
   settingsMemorize: '/settings/memorize',
   settingsIntercession: '/settings/intercession',
   settingsGratitude: '/settings/gratitude',
+  settingsReadingPlan: '/settings/reading-plan',
   settingsChangelog: '/settings/changelog',
   leyaana: '/leyaana',
   leyaanaHistory: '/leyaana/history',
@@ -42,6 +46,10 @@ export const ROUTES = {
   intercessionPrayer: '/intercession/prayer',
   intercessionAnswered: '/intercession/answered',
   gratitude: '/gratitude',
+  readingPlan: '/reading-plan',
+  readingPlanEdit: '/reading-plan/edit',
+  readingPlanSchedule: '/reading-plan/schedule',
+  readingPlanChapter: '/reading-plan/chapter',
   whatsNew: '/whats-new',
   help: '/help',
   torture: '/torture',

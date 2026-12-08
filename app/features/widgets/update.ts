@@ -15,7 +15,7 @@ export async function pushSpikeWidget(count: number): Promise<void> {
 }
 
 /**
- * Push fresh direct-content snapshots to all 4 Android Home-Screen Widgets (WDG-04, D-10, D-11).
+ * Push fresh direct-content snapshots to all 5 Android Home-Screen Widgets (WDG-04, D-10, D-11).
  */
 export async function pushAllWidgets(db: SyncDatabase): Promise<void> {
   const [
@@ -25,6 +25,7 @@ export async function pushAllWidgets(db: SyncDatabase): Promise<void> {
     { renderMemorizeWidget },
     { renderIntercessionWidget },
     { renderGratitudeWidget },
+    { renderReadingPlanWidget },
   ] = await Promise.all([
     import('./snapshot'),
     import('react-native-android-widget'),
@@ -32,6 +33,7 @@ export async function pushAllWidgets(db: SyncDatabase): Promise<void> {
     import('./android/MemorizeWidget'),
     import('./android/IntercessionWidget'),
     import('./android/GratitudeWidget'),
+    import('./android/ReadingPlanWidget'),
   ]);
   const snapshots = await buildWidgetSnapshots(db);
   await Promise.all([
@@ -54,6 +56,11 @@ export async function pushAllWidgets(db: SyncDatabase): Promise<void> {
       widgetName: 'GratitudeWidget',
       renderWidget: (widgetInfo) =>
         renderGratitudeWidget(snapshots.gratitude, { widgetInfo }),
+    }),
+    requestWidgetUpdate({
+      widgetName: 'ReadingPlanWidget',
+      renderWidget: (widgetInfo) =>
+        renderReadingPlanWidget(snapshots.readingPlan, { widgetInfo }),
     }),
   ]);
 }

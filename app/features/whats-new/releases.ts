@@ -12,6 +12,7 @@ import {
   GradualHideMockup,
   HomeToolsMockup,
   PlayModesMockup,
+  ReadingPlanMockup,
   ShareMockup,
   ThemesMockup,
   VersePlayMockup,
@@ -41,6 +42,27 @@ export interface Release {
  * Settings › سجل التحديثات.
  */
 export const RELEASES: readonly Release[] = [
+  {
+    version: '1.1.0',
+    slides: [
+      {
+        id: 'reading-plan',
+        ...pick({
+          ar: {
+            title: 'خطة القراية',
+            body: 'اختار تقرا إيه من الكتاب وفي قد إيه، وكل يوم هتلاقي قرايتك جاهزة. ولو فاتك يوم، اللي فاضل بيستناك بهدوء.',
+            where: 'الرئيسية › زرار القلم (تعديل) › إضافة',
+          },
+          en: {
+            title: 'Reading Plan',
+            body: "Choose what to read in the Bible and over how long, and each day your reading is ready. Miss a day, and what's left waits quietly.",
+            where: 'Home › Pencil button (Edit) › Add',
+          },
+        }),
+        Mockup: ReadingPlanMockup,
+      },
+    ],
+  },
   {
     version: '1.0.0',
     slides: [

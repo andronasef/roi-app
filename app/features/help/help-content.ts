@@ -7,6 +7,7 @@ export const TOOL_IDS = [
   'memorize',
   'intercession',
   'gratitude',
+  'readingPlan',
 ] as const;
 
 export type ToolId = (typeof TOOL_IDS)[number];
@@ -387,6 +388,96 @@ const AR_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
       },
     ],
   },
+  readingPlan: {
+    id: 'readingPlan',
+    title: 'خطة القراية',
+    route: ROUTES.readingPlan,
+    purpose: {
+      male: 'اختار تقرا إيه من الكتاب وفي قد إيه، وروعي يقسّم الإصحاحات على الأيام بالتساوي ويقولك تقرا إيه كل يوم.',
+      female:
+        'اختاري تقري إيه من الكتاب وفي قد إيه، وروعي يقسّم الإصحاحات على الأيام بالتساوي ويقولك تقري إيه كل يوم.',
+    },
+    steps: [
+      {
+        targetKey: 'reading-new',
+        title: 'محاولة جديدة',
+        body: {
+          male: 'اختار الكتاب كله أو العهد القديم أو الجديد أو أسفار معينة، وحدد عدد الأيام وتاريخ البداية.',
+          female:
+            'اختاري الكتاب كله أو العهد القديم أو الجديد أو أسفار معينة، وحددي عدد الأيام وتاريخ البداية.',
+        },
+      },
+      {
+        targetKey: 'reading-today',
+        title: 'قراية النهارده',
+        body: {
+          male: 'دوس على أي إصحاح لما تخلّصه، أو علّم الكل مرة واحدة. ولو فاتك يوم، هتلاقي اللي فاضل تحت بهدوء.',
+          female:
+            'دوسي على أي إصحاح لما تخلّصيه، أو علّمي الكل مرة واحدة. ولو فاتك يوم، هتلاقي اللي فاضل تحت بهدوء.',
+        },
+      },
+      {
+        targetKey: 'reading-plans',
+        title: 'كل المحاولات',
+        body: {
+          male: 'في «المحاولات» تشوف كل خططك، تعدّلها، توقفها، أو تبدأها من جديد.',
+          female:
+            'في «المحاولات» تشوفي كل خططك، تعدّليها، توقفيها، أو تبدأيها من جديد.',
+        },
+      },
+    ],
+    emptyState: {
+      heading: 'لسه مفيش خطة قراية',
+      body: {
+        male: 'اختار تقرا إيه وفي قد إيه، وروعي هيقولك كل يوم تقرا إيه من غير ما تحسب حاجة.',
+        female:
+          'اختاري تقري إيه وفي قد إيه، وروعي هيقولك كل يوم تقري إيه من غير ما تحسبي حاجة.',
+      },
+      cta: 'ابدأ محاولة جديدة',
+    },
+    faqs: [
+      {
+        id: 'reading-missed',
+        chipLabel: 'لو فاتني يوم',
+        question: 'إيه اللي بيحصل لو فاتني يوم؟',
+        answer: {
+          male: 'ولا حاجة. الإصحاحات اللي فاتت بتفضل في قسم «من الأيام اللي فاتت» لحد ما تقراها في الوقت اللي يناسبك.',
+          female:
+            'ولا حاجة. الإصحاحات اللي فاتت بتفضل في قسم «من الأيام اللي فاتت» لحد ما تقريها في الوقت اللي يناسبك.',
+        },
+      },
+      {
+        id: 'reading-edit',
+        chipLabel: 'تعديل الخطة',
+        question: 'لو غيّرت المدة أو الأسفار، هخسر اللي قريته؟',
+        answer: {
+          male: 'لأ. كل إصحاح قريته بيفضل متعلّم، والجدول بيتقسم من جديد على المدة الجديدة.',
+          female:
+            'لأ. كل إصحاح قريتيه بيفضل متعلّم، والجدول بيتقسم من جديد على المدة الجديدة.',
+        },
+      },
+      {
+        id: 'reading-stop',
+        chipLabel: 'وقّف أو ابدأ من جديد',
+        question: 'ينفع أوقف محاولة وأبدأ تاني؟',
+        answer: {
+          male: 'أيوه. من «المحاولات» تقدر توقف محاولة وترجعها بعدين، أو تبدأ محاولة جديدة بنفس الإعدادات.',
+          female:
+            'أيوه. من «المحاولات» تقدري توقفي محاولة وترجعيها بعدين، أو تبدأي محاولة جديدة بنفس الإعدادات.',
+        },
+      },
+      {
+        id: 'reading-backup',
+        chipLabel: 'النسخ الاحتياطي',
+        question: 'تقدمي بيتحفظ لو غيرت الموبايل؟',
+        answer: {
+          male: 'لو فعّلت مزامنة جوجل درايف أو صدّرت ملف .zip من الإعدادات، خططك وكل إصحاح قريته بيتنقلوا معاك.',
+          female:
+            'لو فعّلتي مزامنة جوجل درايف أو صدّرتي ملف .zip من الإعدادات، خططك وكل إصحاح قريتيه بيتنقلوا معاكي.',
+        },
+      },
+    ],
+  },
 };
 
 /** English copy uses the same wording for both genders. */
@@ -609,6 +700,67 @@ const EN_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
         question: 'Are my lines of thanks kept if I change phones?',
         answer:
           'If you turn on Google Drive sync or export a .zip file from Settings, all your lines of thanks move with you safely.',
+      },
+    ],
+  },
+  readingPlan: {
+    id: 'readingPlan',
+    title: 'Reading Plan',
+    route: ROUTES.readingPlan,
+    purpose: both(
+      "Choose what to read in the Bible and over how long, and Ro'i spreads the chapters evenly across the days and tells you what to read each day.",
+    ),
+    steps: [
+      {
+        targetKey: 'reading-new',
+        title: 'A new attempt',
+        body: 'Pick the whole Bible, the Old or New Testament, or specific books, then set the number of days and the start date.',
+      },
+      {
+        targetKey: 'reading-today',
+        title: "Today's reading",
+        body: "Tap a chapter when you finish it, or mark them all at once. If you miss a day, what's left waits quietly below.",
+      },
+      {
+        targetKey: 'reading-plans',
+        title: 'All attempts',
+        body: 'In "Attempts" you see all your plans and can edit, stop, or start one again.',
+      },
+    ],
+    emptyState: {
+      heading: 'No reading plan yet',
+      body: both(
+        "Choose what to read and over how long, and Ro'i will tell you each day what to read, with no counting on your part.",
+      ),
+      cta: 'Start a new attempt',
+    },
+    faqs: [
+      {
+        id: 'reading-missed',
+        chipLabel: 'If I miss a day',
+        question: 'What happens if I miss a day?',
+        answer:
+          'Nothing bad. The chapters you missed stay in "From earlier days" until you read them whenever it suits you.',
+      },
+      {
+        id: 'reading-edit',
+        chipLabel: 'Editing a plan',
+        question: 'If I change the length or the books, do I lose what I read?',
+        answer: 'No. Every chapter you read stays marked, and the schedule is spread again over the new length.',
+      },
+      {
+        id: 'reading-stop',
+        chipLabel: 'Stop or start again',
+        question: 'Can I stop an attempt and start again?',
+        answer:
+          'Yes. From "Attempts" you can stop an attempt and resume it later, or start a new attempt with the same settings.',
+      },
+      {
+        id: 'reading-backup',
+        chipLabel: 'Backup',
+        question: 'Is my progress kept if I change phones?',
+        answer:
+          'If you turn on Google Drive sync or export a .zip file from Settings, your plans and every chapter you read move with you.',
       },
     ],
   },
