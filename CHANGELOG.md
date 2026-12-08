@@ -4,7 +4,28 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 
 ## [Unreleased]
 
+### Added
+- **English language** for the whole app, next to Arabic:
+  - Pick it in Settings › المظهر والقراءة › اللغة, or on the first onboarding screen. The app restarts in the chosen language.
+  - The layout follows the language: right-to-left in Arabic, left-to-right in English, with arrows and icons pointing the right way.
+  - Every screen, dialog, reminder, widget, the help pages and What's New are translated. Numbers and dates follow the language (Western digits, English month names, AM/PM in English).
+  - Bible search uses the KJV in English.
+  - Typing recall in English ignores letter case, accents and curly quotes.
+- **Content in the user's language:** verses, names of God and blessings download in the app language. Changing the language re-downloads the library quietly in the background. Until that finishes, or for items not yet translated, the Arabic text stays.
+- **Dashboard translations:**
+  - The item editor has an English section for every verse, name and blessing.
+  - The catalog shows which items are missing English, with a "Missing English only" filter.
+  - Each translation change is versioned and recorded in the audit log, like Arabic edits.
+- **Dashboard API keys:**
+  - New API Keys page: create a key (shown once), see when it was last used, revoke it.
+  - With a key, scripts can list items, list missing translations, and save translations in bulk (up to 200 per call) or edit items.
+  - How-to and examples in `backend/docs/API.md`.
+
+### Changed
+- Public content API: `GET /snapshots/:type?lang=en` and `contentDelta(sinceVersion, lang)` return content in that language. Without `lang` they return Arabic exactly as before, so older app versions keep working.
+
 ### Fixed
+- «ابحث في الكتاب المقدس» in the add-personal-item dialog (ليا أنا) did nothing: on Android the search opened behind the dialog. It now opens on top of it.
 - **Widgets open the exact item they show**, not the tool's main screen:
   - حفظ الآيات: the verse on the widget opens its practice screen.
   - ليا أنا: the verse, name or blessing on the widget opens its tab; the weekly or monthly verse scrolls to its card.
