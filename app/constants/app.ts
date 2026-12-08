@@ -56,6 +56,8 @@ export const ROUTES = {
   help: '/help',
   torture: '/torture',
   spike: '/spike',
+  devTools: '/tools',
+  devSharePrompt: '/share-prompt',
 } as const;
 
 export const PRIVACY_POLICY_URL =

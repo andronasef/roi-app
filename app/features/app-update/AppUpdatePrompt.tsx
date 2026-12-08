@@ -14,6 +14,7 @@ import { pick } from '../../lib/i18n/language';
 import {
   beginUpdateCheck,
   claimAttention,
+  consumeDevForcedAttention,
   getAttentionSnapshot,
   settleUpdateCheck,
 } from '../attention/coordinator';
@@ -56,6 +57,12 @@ export function AppUpdatePrompt() {
   useEffect(() => {
     if (checkedSessionId === sessionId) return;
     checkedSessionId = sessionId;
+    // Dev tools: show our dialog without asking the store (Play's overlay can't be forced).
+    if (consumeDevForcedAttention('appUpdate')) {
+      settleUpdateCheck(sessionId);
+      setOpen(true);
+      return;
+    }
     if (__DEV__) {
       settleUpdateCheck(sessionId);
       return;

@@ -13,12 +13,13 @@ import {
   Share2,
   ShieldCheck,
   UserRound,
+  Wrench,
 } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
-import { PRIVACY_POLICY_URL, ROUTES, SUPPORT_URLS } from '../../constants/app';
+import { DEV_TOOLS_ENABLED, PRIVACY_POLICY_URL, ROUTES, SUPPORT_URLS } from '../../constants/app';
 import { useThemePreference } from '../../hooks/use-theme-preference';
 import L from '../../locales';
 import { track } from '../../services/telemetry';
@@ -293,6 +294,12 @@ export function SettingsScreen() {
         <Text className="text-start text-sm text-destructive">
           {supportNotice}
         </Text>
+      ) : null}
+
+      {DEV_TOOLS_ENABLED ? (
+        <SettingsGroup>
+          <SettingsRow icon={Wrench} label={S.devTools} href={ROUTES.devTools} />
+        </SettingsGroup>
       ) : null}
 
       <Text className="pt-2 text-center text-sm text-muted-foreground">

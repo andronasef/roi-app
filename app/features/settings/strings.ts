@@ -15,6 +15,7 @@ export const S = pick({
     lockOff: 'مقفول',
     changelog: 'سجل التحديثات',
     story: 'قصة روعي',
+    devTools: 'أدوات المطور',
     addWidgets: (g: 'male' | 'female') =>
       byGender(g, 'ضيف ويدجتات للصفحة الرئيسية', 'ضيفي ويدجتات للصفحة الرئيسية'),
     // Leyaana
@@ -70,6 +71,7 @@ export const S = pick({
     changelog: "What's New",
     story: "Ro'i's Story",
     addWidgets: () => 'Add widgets to Home screen',
+    devTools: 'Developer tools',
     leyaanaSettingsTitle: (toolTitle) => `${toolTitle} settings`,
     weeklyReminder: 'Verse of the Week notification (Saturday)',
     weeklyReminderTime: 'Weekly notification time',

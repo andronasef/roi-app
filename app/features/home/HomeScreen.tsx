@@ -171,6 +171,7 @@ export function HomeScreen() {
     useCallback(() => {
       if (focusedOnce.current) {
         refreshProfile();
+        setIntroDismissed(getHomeIntroDismissed());
         setVerses(loadVerses());
         setPeekTick((n) => n + 1);
         void refreshDailyCounts();

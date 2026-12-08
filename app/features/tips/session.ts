@@ -35,6 +35,11 @@ export function markSessionTipHandled(): void {
   if (current) current.handled = true;
 }
 
+/** Dev tools: this session's tip is `tipId` (call right after `devForceAttention('tip')`). */
+export function armDevTip(tipId: string): void {
+  current = { sessionId: getAttentionSnapshot().sessionId, tipId, handled: false };
+}
+
 /** Coordinator probe: this session rolled a tip that hasn't been handled yet. */
 export function isSessionTipPending(
   sessionId: number = getAttentionSnapshot().sessionId,
