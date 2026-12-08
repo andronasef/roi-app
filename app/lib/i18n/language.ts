@@ -3,6 +3,7 @@ import {
   DEFAULT_LANGUAGE,
   digitsFor,
   formatDateFor,
+  isAppLanguage,
   isRtlLanguage,
   LANGUAGE_META,
 } from '@roi/shared';
@@ -28,6 +29,19 @@ let current: AppLanguage = DEFAULT_LANGUAGE;
 
 export function currentLanguage(): AppLanguage {
   return current;
+}
+
+/**
+ * Language for an install that never saved one: the first supported language
+ * in the phone's language list, else Arabic. Installs that already finished
+ * onboarding (they ran before this existed) stay Arabic.
+ */
+export function firstLaunchLanguage(
+  onboarded: boolean,
+  deviceLanguageCodes: readonly (string | null | undefined)[],
+): AppLanguage {
+  if (onboarded) return DEFAULT_LANGUAGE;
+  return deviceLanguageCodes.find(isAppLanguage) ?? DEFAULT_LANGUAGE;
 }
 
 /** Only for boot.ts and tests. Screens must use `changeAppLanguage`. */

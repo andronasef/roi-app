@@ -21,8 +21,6 @@ export const SETTINGS_KEYS = {
   READING_PLAN_REMINDER: 'reading_plan_reminder',
   /** The plan shown on the reading plan's «النهارده» tab, Home and widgets. */
   READING_PLAN_CURRENT: 'reading_plan_current',
-  /** «اعرض نصايح» switch ('true' / 'false'; missing = on). Handled tips are `tip.done.<id>` rows. */
-  TIPS_ENABLED: 'tips_enabled',
 } as const;
 
 export const ROUTES = {

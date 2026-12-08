@@ -50,12 +50,12 @@ export const RELEASES: readonly Release[] = [
         ...pick({
           ar: {
             title: 'خطة القراية',
-            body: 'اختار تقرا إيه من الكتاب وفي قد إيه، وكل يوم هتلاقي قرايتك جاهزة. ولو فاتك يوم، اللي فاضل بيستناك بهدوء.',
+            body: 'خطة قراية للكتاب كله، أو العهد القديم أو الجديد، أو أسفار بعينها، على عدد الأيام وتاريخ البداية اللي يناسبوك. روعي بيقسّم الإصحاحات على الأيام بالتساوي، وكل يوم قراية النهارده بتبقى جاهزة: علامة على كل إصحاح، أو على الكل مرة واحدة. ولو فات يوم، اللي فاضل بيستنى بهدوء من غير لوم، والخطة تتعدل أو تتوقف في أي وقت، وفيه تذكير يومي من إعداداتها.',
             where: 'الرئيسية › زرار القلم (تعديل) › إضافة',
           },
           en: {
             title: 'Reading Plan',
-            body: "Choose what to read in the Bible and over how long, and each day your reading is ready. Miss a day, and what's left waits quietly.",
+            body: "A plan for the whole Bible, the Old or New Testament, or specific books, over the number of days and start date that suit you. Ro'i spreads the chapters evenly across the days, and each day's reading is ready: mark each chapter, or all at once. Miss a day and what's left waits quietly, no guilt. Edit or stop the plan anytime, and a daily reminder is in its settings.",
             where: 'Home › Pencil button (Edit) › Add',
           },
         }),

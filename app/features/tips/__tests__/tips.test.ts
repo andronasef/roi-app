@@ -22,10 +22,9 @@ import {
   exportLocalBackupSnapshot,
 } from '../../sync/backup-snapshot';
 import {
+  clearHandledTips,
   markTipHandled,
   readHandledTipIds,
-  readTipsEnabled,
-  saveTipsEnabled,
   tipDoneKey,
 } from '../repository';
 import {
@@ -67,7 +66,6 @@ const ids = TIPS.map((t) => t.id);
 const baseInput = {
   tips: TIPS,
   handled: new Set<string>(),
-  enabled: true,
   onboardingCompletedAt: null as number | null,
   now: NOW,
   random: () => 0,
@@ -171,13 +169,9 @@ describe('session decision', () => {
     expect(isPastTipGrace(NOW - 2 * DAY + 1, NOW)).toBe(false);
   });
 
-  it('respects the «اعرض نصايح» switch', () => {
-    expect(decideSessionTip({ ...baseInput, enabled: false })).toBeNull();
-  });
-
   it('does not roll the dice when the tip could not show anyway', () => {
     const random = vi.fn(() => 0);
-    decideSessionTip({ ...baseInput, enabled: false, random });
+    decideSessionTip({ ...baseInput, handled: new Set(ids), random });
     decideSessionTip({ ...baseInput, onboardingCompletedAt: NOW, random });
     expect(random).not.toHaveBeenCalled();
   });
@@ -234,27 +228,30 @@ describe('storage and sync', () => {
     expect(rows).toEqual(expect.arrayContaining(['tip.done.widget', 'tip.done.reminders']));
   });
 
-  it('the switch is on by default and can be turned off', () => {
+  it('clearHandledTips un-handles the given tips, or all of them', () => {
     const db = openTestDb();
-    expect(readTipsEnabled(db)).toBe(true);
-    saveTipsEnabled(db, clockAt(NOW), false);
-    expect(readTipsEnabled(db)).toBe(false);
-    saveTipsEnabled(db, clockAt(NOW + DAY), true);
-    expect(readTipsEnabled(db)).toBe(true);
+    markTipHandled(db, clockAt(NOW), 'widget');
+    markTipHandled(db, clockAt(NOW), 'reminders');
+    clearHandledTips(db, clockAt(NOW + DAY), ['widget']);
+    expect(readHandledTipIds(db)).toEqual(new Set(['reminders']));
+    expect(nextTip(TIPS, readHandledTipIds(db))?.id).toBe('widget');
+    clearHandledTips(db, clockAt(NOW + 2 * DAY));
+    expect(readHandledTipIds(db)).toEqual(new Set());
+    // A tip can be handled again after being cleared.
+    markTipHandled(db, clockAt(NOW + 3 * DAY), 'widget');
+    expect(readHandledTipIds(db)).toEqual(new Set(['widget']));
   });
 
-  it('handled tips and the switch survive backup export -> restore on a new device', async () => {
+  it('handled tips survive backup export -> restore on a new device', async () => {
     const oldPhone = openTestDb();
     markTipHandled(oldPhone, clockAt(NOW), 'widget');
     markTipHandled(oldPhone, clockAt(NOW), 'home-arrange');
-    saveTipsEnabled(oldPhone, clockAt(NOW), false);
 
     const snapshot = await exportLocalBackupSnapshot(oldPhone, NOW + 5000);
     const newPhone = openTestDb();
     await applyMergedBackupSnapshot(newPhone, snapshot, (f) => `file:///voices/${f}`);
 
     expect(readHandledTipIds(newPhone)).toEqual(new Set(['widget', 'home-arrange']));
-    expect(readTipsEnabled(newPhone)).toBe(false);
     expect(nextTip(TIPS, readHandledTipIds(newPhone))?.id).toBe('home-add-tools');
   });
 
@@ -262,9 +259,7 @@ describe('storage and sync', () => {
     const phone = openTestDb();
     const tablet = openTestDb();
     markTipHandled(phone, clockAt(NOW), 'widget');
-    saveTipsEnabled(phone, clockAt(NOW), false);
     markTipHandled(tablet, clockAt(NOW + DAY), 'home-arrange');
-    saveTipsEnabled(tablet, clockAt(NOW + DAY), true); // later write wins
 
     const merged = mergeBackupSnapshots(
       await exportLocalBackupSnapshot(phone, NOW + 2 * DAY),
@@ -276,7 +271,6 @@ describe('storage and sync', () => {
 
     for (const db of [phone, tablet]) {
       expect(readHandledTipIds(db)).toEqual(new Set(['widget', 'home-arrange']));
-      expect(readTipsEnabled(db)).toBe(true);
     }
   });
 });

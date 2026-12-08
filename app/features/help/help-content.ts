@@ -393,9 +393,9 @@ const AR_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
     title: 'خطة القراية',
     route: ROUTES.readingPlan,
     purpose: {
-      male: 'اختار تقرا إيه من الكتاب وفي قد إيه، وروعي يقسّم الإصحاحات على الأيام بالتساوي ويقولك تقرا إيه كل يوم.',
+      male: 'اختار تقرا إيه: الكتاب كله، أو العهد القديم أو الجديد، أو أسفار معينة، وحدد عدد الأيام وتاريخ البداية. روعي بيقسّم الإصحاحات على الأيام بالتساوي، وكل يوم قراية النهارده بتبقى جاهزة: دوس على كل إصحاح لما تخلّصه، أو علّم الكل مرة واحدة. ولو فاتك يوم، اللي فاضل بيستنى بهدوء من غير لوم، وتقدر تعدّل الخطة أو توقفها في أي وقت، وتفعّل تذكير يومي من إعدادات خطة القراية.',
       female:
-        'اختاري تقري إيه من الكتاب وفي قد إيه، وروعي يقسّم الإصحاحات على الأيام بالتساوي ويقولك تقري إيه كل يوم.',
+        'اختاري تقري إيه: الكتاب كله، أو العهد القديم أو الجديد، أو أسفار معينة، وحددي عدد الأيام وتاريخ البداية. روعي بيقسّم الإصحاحات على الأيام بالتساوي، وكل يوم قراية النهارده بتبقى جاهزة: دوسي على كل إصحاح لما تخلّصيه، أو علّمي الكل مرة واحدة. ولو فاتك يوم، اللي فاضل بيستنى بهدوء من غير لوم، وتقدري تعدّلي الخطة أو توقفيها في أي وقت، وتفعّلي تذكير يومي من إعدادات خطة القراية.',
     },
     steps: [
       {
@@ -429,9 +429,9 @@ const AR_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
     emptyState: {
       heading: 'لسه مفيش خطة قراية',
       body: {
-        male: 'اختار تقرا إيه وفي قد إيه، وروعي هيقولك كل يوم تقرا إيه من غير ما تحسب حاجة.',
+        male: 'اختار تقرا إيه وفي قد إيه، وروعي هيقسّم الإصحاحات ويجهّز لك قراية كل يوم من غير ما تحسب حاجة. ولو فاتك يوم، اللي فاضل بيستناك بهدوء من غير لوم.',
         female:
-          'اختاري تقري إيه وفي قد إيه، وروعي هيقولك كل يوم تقري إيه من غير ما تحسبي حاجة.',
+          'اختاري تقري إيه وفي قد إيه، وروعي هيقسّم الإصحاحات ويجهّز لك قراية كل يوم من غير ما تحسبي حاجة. ولو فاتك يوم، اللي فاضل بيستناكي بهدوء من غير لوم.',
       },
       cta: 'ابدأ محاولة جديدة',
     },
@@ -464,6 +464,26 @@ const AR_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
           male: 'أيوه. من «المحاولات» تقدر توقف محاولة وترجعها بعدين، أو تبدأ محاولة جديدة بنفس الإعدادات.',
           female:
             'أيوه. من «المحاولات» تقدري توقفي محاولة وترجعيها بعدين، أو تبدأي محاولة جديدة بنفس الإعدادات.',
+        },
+      },
+      {
+        id: 'reading-split',
+        chipLabel: 'تقسيم الإصحاحات',
+        question: 'روعي بيقسّم الإصحاحات على الأيام إزاي؟',
+        answer: {
+          male: 'بالتساوي على الأيام اللي اخترتها، بحسب عدد الآيات، فكل يوم قرايته قريبة في الطول من التاني.',
+          female:
+            'بالتساوي على الأيام اللي اخترتيها، بحسب عدد الآيات، فكل يوم قرايته قريبة في الطول من التاني.',
+        },
+      },
+      {
+        id: 'reading-reminder',
+        chipLabel: 'التذكير اليومي',
+        question: 'ينفع يفكرني بالقراية كل يوم؟',
+        answer: {
+          male: 'أيوه. فعّل التذكير اليومي واختار الوقت اللي يناسبك من الإعدادات › خطة القراية.',
+          female:
+            'أيوه. فعّلي التذكير اليومي واختاري الوقت اللي يناسبك من الإعدادات › خطة القراية.',
         },
       },
       {
@@ -708,7 +728,7 @@ const EN_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
     title: 'Reading Plan',
     route: ROUTES.readingPlan,
     purpose: both(
-      "Choose what to read in the Bible and over how long, and Ro'i spreads the chapters evenly across the days and tells you what to read each day.",
+      "Choose what to read: the whole Bible, the Old or New Testament, or specific books, plus the number of days and a start date. Ro'i spreads the chapters evenly across the days, and each day's reading is ready: tap each chapter when you finish it, or mark them all at once. If you miss a day, what's left waits quietly with no guilt. You can edit or stop the plan anytime, and turn on a daily reminder in the Reading Plan settings.",
     ),
     steps: [
       {
@@ -730,7 +750,7 @@ const EN_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
     emptyState: {
       heading: 'No reading plan yet',
       body: both(
-        "Choose what to read and over how long, and Ro'i will tell you each day what to read, with no counting on your part.",
+        "Choose what to read and over how long, and Ro'i splits the chapters and prepares each day's reading, with no counting on your part. Miss a day, and what's left waits quietly, no guilt.",
       ),
       cta: 'Start a new attempt',
     },
@@ -754,6 +774,20 @@ const EN_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
         question: 'Can I stop an attempt and start again?',
         answer:
           'Yes. From "Attempts" you can stop an attempt and resume it later, or start a new attempt with the same settings.',
+      },
+      {
+        id: 'reading-split',
+        chipLabel: 'How chapters are split',
+        question: "How does Ro'i split the chapters across the days?",
+        answer:
+          'Evenly across the days you chose, by verse count, so every day is close in length to the others.',
+      },
+      {
+        id: 'reading-reminder',
+        chipLabel: 'Daily reminder',
+        question: 'Can it remind me to read each day?',
+        answer:
+          'Yes. Turn on the daily reminder and pick a time in Settings › Reading Plan.',
       },
       {
         id: 'reading-backup',

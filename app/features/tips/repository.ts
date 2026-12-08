@@ -1,9 +1,8 @@
-import { and, isNull, like } from 'drizzle-orm';
+import { and, inArray, isNull, like } from 'drizzle-orm';
 
-import { SETTINGS_KEYS } from '../../constants/app';
 import type { Clock, SyncDatabase } from '../db/events';
 import { settings } from '../db/schema';
-import { readSettingValue, upsertSettingValue } from '../profile/repository';
+import { upsertSettingValue } from '../profile/repository';
 
 /**
  * Tips state lives in the synced `settings` table, so Google Drive sync and the
@@ -33,11 +32,19 @@ export function markTipHandled(db: SyncDatabase, clock: Clock, tipId: string): v
   upsertSettingValue(db, clock, tipDoneKey(tipId), '1');
 }
 
-/** «اعرض نصايح»: on unless the user turned it off. */
-export function readTipsEnabled(db: SyncDatabase): boolean {
-  return readSettingValue(db, SETTINGS_KEYS.TIPS_ENABLED) !== 'false';
-}
-
-export function saveTipsEnabled(db: SyncDatabase, clock: Clock, enabled: boolean): void {
-  upsertSettingValue(db, clock, SETTINGS_KEYS.TIPS_ENABLED, enabled ? 'true' : 'false');
+/**
+ * Un-handle tips (tombstone their `tip.done.<id>` rows) so they can show again:
+ * the given ids, or every handled tip when none are passed. Dev tools only.
+ * Tombstones (not deletes) so the change still merges across synced devices.
+ */
+export function clearHandledTips(
+  db: SyncDatabase,
+  clock: Clock,
+  tipIds?: readonly string[],
+): void {
+  const now = clock.now();
+  const where = tipIds
+    ? inArray(settings.id, tipIds.map(tipDoneKey))
+    : like(settings.id, `${TIP_DONE_PREFIX}%`);
+  db.update(settings).set({ deletedAt: now, updatedAt: now }).where(and(where, isNull(settings.deletedAt))).run();
 }
