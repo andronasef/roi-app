@@ -51,7 +51,8 @@ const IntercessionWidgetLayout = (
       modifiers={[
         containerBackground(bg, 'widget'),
         widgetURL('roi://intercession?from=widget'),
-        environment('locale', 'ar'),
+        // Snapshots stored before English support have no locale/title: Arabic.
+        environment('locale', props.locale ?? 'ar'),
         frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'topLeading' }),
         padding({ all: isSmall ? 12 : 16 }),
       ]}
@@ -65,7 +66,7 @@ const IntercessionWidgetLayout = (
             fixedSize({ horizontal: true, vertical: true }),
           ]}
         >
-          تشفع
+          {props.title ?? 'تشفع'}
         </Text>
         <Spacer />
         <Text
@@ -81,12 +82,19 @@ const IntercessionWidgetLayout = (
             fixedSize({ horizontal: true, vertical: true }),
           ]}
         >
-          {props.remainingCount > 0
-            ? `${props.remainingCountArabic} النهاردة`
-            : 'تم ✓'}
+          {props.badgeLabel ??
+            (props.remainingCount > 0
+              ? `${props.remainingCountArabic} النهاردة`
+              : 'تم ✓')}
         </Text>
         {!isSmall ? (
-          <Image systemName="arrow.up.left.square" size={14} color={accent} />
+          <Image
+            systemName={
+              props.locale === 'en' ? 'arrow.up.right.square' : 'arrow.up.left.square'
+            }
+            size={14}
+            color={accent}
+          />
         ) : null}
       </HStack>
 

@@ -14,6 +14,7 @@ import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import type { Gender, UserProfile } from '../profile/repository';
 import { uiCopy } from '../profile/ui-copy';
 import { Scripture } from '../scripture/scripture';
+import { S } from './strings';
 import {
   formatVerseForCopy,
   hasGenderVariant,
@@ -101,16 +102,16 @@ export function CopyVerseDialog({
           <Pressable
             onPress={handleCopyForSelf}
             accessibilityRole="button"
-            accessibilityLabel="ليا أنا"
+            accessibilityLabel={S.copyForMe}
             className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
           >
-            <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">ليا أنا</Text>
+            <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">{S.copyForMe}</Text>
           </Pressable>
 
           <Pressable
             onPress={() => setMode('recipient')}
             accessibilityRole="button"
-            accessibilityLabel="هبعتها لحد"
+            accessibilityLabel={S.copyForSomeone}
             accessibilityState={{ selected: mode === 'recipient' }}
             className={`min-h-[44px] w-full items-center justify-center rounded-xl border px-4 py-3 ${
               mode === 'recipient'
@@ -125,7 +126,7 @@ export function CopyVerseDialog({
                   : 'text-foreground'
               }`}
             >
-              هبعتها لحد
+              {S.copyForSomeone}
             </Text>
           </Pressable>
         </View>
@@ -135,13 +136,13 @@ export function CopyVerseDialog({
             {showGenderPicker ? (
               <View
                 accessibilityRole="radiogroup"
-                accessibilityLabel="نوع الشخص"
+                accessibilityLabel={S.recipientGender}
                 className="flex-row gap-3"
               >
                 <Pressable
                   onPress={() => setRecipientGender('male')}
                   accessibilityRole="radio"
-                  accessibilityLabel="ولد"
+                  accessibilityLabel={S.boy}
                   accessibilityState={{ selected: recipientGender === 'male' }}
                   className={`min-h-[44px] flex-1 items-center justify-center rounded-xl border px-4 py-3 ${
                     recipientGender === 'male'
@@ -156,14 +157,14 @@ export function CopyVerseDialog({
                         : 'text-foreground'
                     }`}
                   >
-                    ولد
+                    {S.boy}
                   </Text>
                 </Pressable>
 
                 <Pressable
                   onPress={() => setRecipientGender('female')}
                   accessibilityRole="radio"
-                  accessibilityLabel="بنت"
+                  accessibilityLabel={S.girl}
                   accessibilityState={{
                     selected: recipientGender === 'female',
                   }}
@@ -180,7 +181,7 @@ export function CopyVerseDialog({
                         : 'text-foreground'
                     }`}
                   >
-                    بنت
+                    {S.girl}
                   </Text>
                 </Pressable>
               </View>
@@ -190,9 +191,9 @@ export function CopyVerseDialog({
               <TextInput
                 value={recipientName}
                 onChangeText={setRecipientName}
-                placeholder="اسم الشخص (اختياري)"
+                placeholder={S.recipientName}
                 placeholderClassName="text-muted-foreground"
-                accessibilityLabel="اسم الشخص (اختياري)"
+                accessibilityLabel={S.recipientName}
                 autoCapitalize="words"
                 className="min-h-[44px] rounded-xl border border-input bg-card p-4 text-start text-base text-foreground"
               />
@@ -208,11 +209,11 @@ export function CopyVerseDialog({
             <Pressable
               onPress={handleCopyForRecipient}
               accessibilityRole="button"
-              accessibilityLabel="انسخ الآية"
+              accessibilityLabel={S.copyVerse}
               className="min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-6 py-4"
             >
               <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-                انسخ الآية
+                {S.copyVerse}
               </Text>
             </Pressable>
           </View>
@@ -222,11 +223,11 @@ export function CopyVerseDialog({
           <Pressable
             onPress={() => onOpenChange(false)}
             accessibilityRole="button"
-            accessibilityLabel="إغلاق النافذة"
+            accessibilityLabel={S.closeDialog}
             className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
           >
             <Text className="text-sm font-bold text-foreground">
-              إغلاق النافذة
+              {S.closeDialog}
             </Text>
           </Pressable>
         </DialogFooter>

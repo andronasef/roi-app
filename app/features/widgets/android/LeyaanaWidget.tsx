@@ -2,6 +2,7 @@ import { FlexWidget, TextWidget, type WidgetInfo, type WidgetRepresentation } fr
 
 import { SCHEME } from '../../../constants/app';
 import { FONT_FAMILIES } from '../../../constants/theme';
+import { isRtlUi } from '../../../lib/i18n/language';
 import type { LeyaanaPeriodKey, LeyaanaWidgetSnapshot } from '../snapshot';
 import {
   computeWidgetMetrics,
@@ -57,13 +58,37 @@ export function LeyaanaWidget({
   const shouldShowHint = showTapHint && activeVerse !== null && availablePeriods > 1;
   // The ↗ header opens the item on screen right now (verse, name or blessing).
   const openUri = activeVerse?.url ?? LEYAANA_URI;
-  const hintText = m.compact
-    ? 'دوس على الآية للتبديل'
-    : 'دوس للتبديل بين الآية واسم الله والبركة';
+  const hintText = m.compact ? snapshot.tapHintShort : snapshot.tapHint;
+
+  const rtl = isRtlUi();
+  const textAlign = rtl ? 'right' : 'left';
+  const titleText = (
+    <TextWidget
+      text={snapshot.title}
+      style={{
+        fontFamily: FONT_FAMILIES.ui.regular,
+        fontSize: m.titleFontSize,
+        fontWeight: 'bold',
+        color: fg,
+        textAlign,
+      }}
+    />
+  );
+  const arrow = !m.compact ? (
+    <TextWidget
+      text="↗"
+      style={{
+        fontFamily: FONT_FAMILIES.ui.regular,
+        fontSize: m.titleFontSize - 1,
+        color: accent,
+        ...(rtl ? { marginRight: 6 } : { marginLeft: 6 }),
+      }}
+    />
+  ) : null;
 
   return (
     <FlexWidget
-      accessibilityLabel="ليا أنا"
+      accessibilityLabel={snapshot.title}
       style={{
         height: 'match_parent',
         width: 'match_parent',
@@ -85,23 +110,15 @@ export function LeyaanaWidget({
           marginBottom: m.compact ? 4 : 8,
         }}
       >
+        {/* Widgets don't mirror rows: order the children for the language. */}
+        {rtl ? null : titleText}
         <FlexWidget
           style={{
             flexDirection: 'row',
             alignItems: 'center',
           }}
         >
-          {!m.compact ? (
-            <TextWidget
-              text="↗"
-              style={{
-                fontFamily: FONT_FAMILIES.ui.regular,
-                fontSize: m.titleFontSize - 1,
-                color: accent,
-                marginRight: 6,
-              }}
-            />
-          ) : null}
+          {rtl ? arrow : null}
           {activeVerse ? (
             <TextWidget
               text={activeVerse.label}
@@ -117,17 +134,9 @@ export function LeyaanaWidget({
               }}
             />
           ) : null}
+          {rtl ? null : arrow}
         </FlexWidget>
-        <TextWidget
-          text="ليا أنا"
-          style={{
-            fontFamily: FONT_FAMILIES.ui.regular,
-            fontSize: m.titleFontSize,
-            fontWeight: 'bold',
-            color: fg,
-            textAlign: 'right',
-          }}
-        />
+        {rtl ? titleText : null}
       </FlexWidget>
 
       {activeVerse ? (
@@ -151,7 +160,7 @@ export function LeyaanaWidget({
               fontFamily: resolvedAppearance.scriptureFontFamily,
               fontSize: m.verseFontSize,
               color: fg,
-              textAlign: 'right',
+              textAlign,
               marginBottom: 4,
             }}
           />
@@ -164,14 +173,14 @@ export function LeyaanaWidget({
               fontFamily: FONT_FAMILIES.ui.regular,
               fontSize: m.refFontSize,
               color: mutedFg,
-              textAlign: 'right',
+              textAlign,
             }}
           />
           {shouldShowHint ? (
             <FlexWidget
               style={{
                 width: 'match_parent',
-                alignItems: 'flex-end',
+                alignItems: rtl ? 'flex-end' : 'flex-start',
                 marginTop: m.compact ? 4 : 6,
               }}
             >
@@ -189,7 +198,7 @@ export function LeyaanaWidget({
                   borderRadius: 6,
                   paddingHorizontal: 6,
                   paddingVertical: 2,
-                  textAlign: 'right',
+                  textAlign,
                 }}
               />
             </FlexWidget>

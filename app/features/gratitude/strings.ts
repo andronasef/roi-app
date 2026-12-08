@@ -1,0 +1,122 @@
+import { localDigits, pick } from '../../lib/i18n/language';
+
+/**
+ * دفتر الشكر strings in the app language (see lib/i18n/language.ts).
+ * Imports `lib/i18n/language` directly (no react-native) because models.ts,
+ * which unit tests load, uses it.
+ */
+export const S = pick({
+  ar: {
+    title: 'دفتر الشكر',
+    settingsA11y: 'إعدادات دفتر الشكر',
+    today: 'النهاردة',
+    saving: 'بيتحفظ...',
+    autosaved: 'اتحفظ تلقائي',
+    expandA11y: 'توسيع مساحة الكتابة',
+    collapseA11y: 'تصغير مساحة الكتابة',
+    todayPlaceholder: 'اكتب حاجة بتشكر ربنا عليها النهاردة...',
+    todayInputA11y: 'سطر الشكر النهاردة',
+    addAnother: 'أضف شكر تاني',
+    addPastDay: 'إضافة ليوم فات',
+    editPastA11y: (date: string) => `تعديل شكر ${date}`,
+    pastPickerTitle: 'إضافة شكر ليوم فات',
+    pastPlaceholder: 'اكتب حاجة بتشكر ربنا عليها...',
+    lineA11y: 'سطر الشكر',
+    closeDialog: 'إغلاق النافذة',
+    saveLine: 'احفظ الشكر',
+    clearTitle: 'مسح سطر الشكر',
+    keepLine: 'ارجع عن الحذف',
+    deleteLine: 'احذف السطر',
+    // Answered-prayer prefill (models.ts).
+    prefillGeneralPerson: 'عام',
+    prefillWithOutcome: (person: string, outcome: string) =>
+      `الحمد لله على استجابة الصلاة (${person}): ${outcome}`,
+    prefillSnippet: (snippet: string) => `الحمد لله على استجابة الصلاة: ${snippet}`,
+  },
+  en: {
+    title: 'Gratitude Journal',
+    settingsA11y: 'Gratitude Journal settings',
+    today: 'Today',
+    saving: 'Saving...',
+    autosaved: 'Saved automatically',
+    expandA11y: 'Expand writing area',
+    collapseA11y: 'Shrink writing area',
+    todayPlaceholder: 'Write something you thank God for today...',
+    todayInputA11y: "Today's thank-you line",
+    addAnother: 'Add another',
+    addPastDay: 'Add for a past day',
+    editPastA11y: (date: string) => `Edit thanks for ${date}`,
+    pastPickerTitle: 'Add thanks for a past day',
+    pastPlaceholder: 'Write something you thank God for...',
+    lineA11y: 'Thank-you line',
+    closeDialog: 'Close',
+    saveLine: 'Save',
+    clearTitle: 'Clear this line',
+    keepLine: "Don't delete",
+    deleteLine: 'Delete line',
+    prefillGeneralPerson: 'general',
+    prefillWithOutcome: (person: string, outcome: string) =>
+      `Thank God for the answered prayer (${person}): ${outcome}`,
+    prefillSnippet: (snippet: string) => `Thank God for the answered prayer: ${snippet}`,
+  },
+});
+
+/** Date / time picker strings (ArabicPickers.tsx; also used by Settings reminders). */
+export const PICKER = pick({
+  ar: {
+    dateTitle: 'اختيار التاريخ',
+    confirm: 'تأكيد',
+    timeTitle: 'ميعاد التذكير',
+    day: 'اليوم',
+    dayUp: 'زيادة اليوم',
+    dayDown: 'إنقاص اليوم',
+    month: 'الشهر',
+    monthUp: 'الشهر التالي',
+    monthDown: 'الشهر السابق',
+    year: 'السنة',
+    yearUp: 'السنة التالية',
+    yearDown: 'السنة السابقة',
+    close: 'إغلاق النافذة',
+    hour: 'الساعة',
+    hourUp: 'زيادة الساعة',
+    hourDown: 'إنقاص الساعة',
+    minute: 'الدقيقة',
+    minuteUp: 'زيادة الدقائق',
+    minuteDown: 'إنقاص الدقائق',
+    period: 'الفترة',
+    am: 'صباحاً',
+    pm: 'مساءً',
+    saveTime: 'حفظ الميعاد',
+    /** «٩:٠٠ مساءً» */
+    time12h: (hour12: number, mm: string, isPm: boolean) =>
+      `${localDigits(hour12)}:${localDigits(mm)} ${isPm ? 'مساءً' : 'صباحاً'}`,
+  },
+  en: {
+    dateTitle: 'Pick a date',
+    confirm: 'Confirm',
+    timeTitle: 'Reminder time',
+    day: 'Day',
+    dayUp: 'Next day',
+    dayDown: 'Previous day',
+    month: 'Month',
+    monthUp: 'Next month',
+    monthDown: 'Previous month',
+    year: 'Year',
+    yearUp: 'Next year',
+    yearDown: 'Previous year',
+    close: 'Close',
+    hour: 'Hour',
+    hourUp: 'Increase hour',
+    hourDown: 'Decrease hour',
+    minute: 'Minute',
+    minuteUp: 'Increase minutes',
+    minuteDown: 'Decrease minutes',
+    period: 'AM / PM',
+    am: 'AM',
+    pm: 'PM',
+    saveTime: 'Save time',
+    /** "9:00 PM" */
+    time12h: (hour12: number, mm: string, isPm: boolean) =>
+      `${localDigits(hour12)}:${localDigits(mm)} ${isPm ? 'PM' : 'AM'}`,
+  },
+});

@@ -79,7 +79,8 @@ const LeyaanaWidgetLayout = (
         // Tapping the widget opens the item on screen (verse, name or blessing);
         // the fallback is ليا أنا's main screen when there is nothing to show.
         widgetURL(activeVerse?.url ?? 'roi://leyaana?from=widget'),
-        environment('locale', 'ar'),
+        // Snapshots stored before English support have no locale/title: Arabic.
+        environment('locale', props.locale ?? 'ar'),
         frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'topLeading' }),
         padding({ all: isSmall ? 12 : 16 }),
       ]}
@@ -93,7 +94,7 @@ const LeyaanaWidgetLayout = (
             fixedSize({ horizontal: true, vertical: true }),
           ]}
         >
-          ليا أنا
+          {props.title ?? 'ليا أنا'}
         </Text>
         <Spacer />
         {activeVerse ? (
@@ -150,7 +151,13 @@ const LeyaanaWidgetLayout = (
           )
         ) : null}
         {!isSmall ? (
-          <Image systemName="arrow.up.left.square" size={14} color={accent} />
+          <Image
+            systemName={
+              props.locale === 'en' ? 'arrow.up.right.square' : 'arrow.up.left.square'
+            }
+            size={14}
+            color={accent}
+          />
         ) : null}
       </HStack>
 

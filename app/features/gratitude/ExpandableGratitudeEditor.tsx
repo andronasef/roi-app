@@ -12,6 +12,7 @@ import { SafeAreaView } from '@/components/SafeAreaView';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
+import { S } from './strings';
 
 export interface ExpandableGratitudeEditorProps {
   /** Same controlled state as the collapsed Today card (no cursor/text loss). */
@@ -65,13 +66,13 @@ export function ExpandableGratitudeEditor({
                 {dateLabel}
               </Text>
               <Text className="text-start text-sm text-muted-foreground">
-                {saving ? 'بيتحفظ...' : 'اتحفظ تلقائي'}
+                {saving ? S.saving : S.autosaved}
               </Text>
             </View>
             <Pressable
               onPress={onCollapse}
               accessibilityRole="button"
-              accessibilityLabel="تصغير مساحة الكتابة"
+              accessibilityLabel={S.collapseA11y}
               className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
             >
               <Icon as={Minimize2} size={22} className="text-foreground" />
@@ -84,9 +85,9 @@ export function ExpandableGratitudeEditor({
             value={value}
             onChangeText={onChangeText}
             onBlur={onBlur}
-            placeholder="اكتب حاجة بتشكر ربنا عليها النهاردة..."
+            placeholder={S.todayPlaceholder}
             textAlignVertical="top"
-            accessibilityLabel="سطر الشكر"
+            accessibilityLabel={S.lineA11y}
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="flex-1 px-6 py-8 text-start text-base text-foreground"
           />

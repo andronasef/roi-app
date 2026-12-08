@@ -48,6 +48,7 @@ import {
   verseAssignments,
 } from '../../db/schema';
 import { blessings, namesOfGod } from '../../db/schema';
+import { setCurrentLanguage } from '../../../lib/i18n/language';
 import { addCustomMemVerse } from '../../memorize/repository';
 import {
   buildIntercessionWidgetSnapshot,
@@ -234,6 +235,74 @@ describe('buildWidgetSnapshots', () => {
     expect(snapshots.gratitude.statusLabel).toBe('النهاردة');
     expect(snapshots.gratitude.line).toBeNull();
     expect(snapshots.gratitude.emptyText).toBe('اكتب سطر شكر النهاردة في روعي');
+
+    expect(snapshots.leyaana.title).toBe('ليا أنا');
+    expect(snapshots.leyaana.locale).toBe('ar');
+    expect(snapshots.memorize.title).toBe('حفظ الآيات');
+    expect(snapshots.memorize.dueLabel).toBe('مفيش مراجعة النهاردة ✓');
+    expect(snapshots.intercession.title).toBe('تشفع');
+    expect(snapshots.intercession.badgeLabel).toBe('تم ✓');
+    expect(snapshots.gratitude.title).toBe('دفتر الشكر');
+  });
+
+  it('builds English widget labels (and Western digits) when the app language is English', async () => {
+    const db = openTestDb();
+    const now = new Date(Date.UTC(2026, 10, 26, 10, 0, 0));
+    db.insert(verseAssignments)
+      .values({
+        id: 'en-daily',
+        periodType: 'daily',
+        periodKey: localDateKey(now),
+        verseId: 'v-en',
+        ref: 'Psalm 23:1',
+        text: 'The Lord is my shepherd',
+        textFemale: null,
+        assignedAt: now.getTime(),
+        createdAt: now.getTime(),
+        updatedAt: now.getTime(),
+        deletedAt: null,
+      })
+      .run();
+    for (let i = 0; i < 3; i += 1) {
+      db.insert(prayers)
+        .values({
+          id: `en-p${i}`,
+          body: `Prayer ${i}`,
+          personName: `Person ${i}`,
+          sinceLocalDate: localDateKey(now),
+          pinnedAt: null,
+          answeredAt: null,
+          outcome: null,
+          createdAt: now.getTime() + i,
+          updatedAt: now.getTime() + i,
+          deletedAt: null,
+        })
+        .run();
+    }
+
+    setCurrentLanguage('en');
+    try {
+      const snapshots = await buildWidgetSnapshots(db, now);
+
+      expect(snapshots.leyaana.title).toBe('For Me');
+      expect(snapshots.leyaana.locale).toBe('en');
+      expect(snapshots.leyaana.daily?.label).toBe('Verse of the day');
+      expect(snapshots.leyaana.tapHint).toMatch(/^Tap /);
+      expect(snapshots.memorize.title).toBe('Memorize');
+      expect(snapshots.memorize.dueLabel).toBe('No reviews today ✓');
+      expect(snapshots.memorize.emptyText).toBe('Add your first verse in Memorize');
+      expect(snapshots.intercession.title).toBe('Intercession');
+      expect(snapshots.intercession.remainingCountArabic).toBe('3');
+      expect(snapshots.intercession.badgeLabel).toBe('3 today');
+      expect(snapshots.gratitude.title).toBe('Gratitude Journal');
+      expect(snapshots.gratitude.statusLabel).toBe('Today');
+      expect(snapshots.gratitude.emptyText).toMatch(/Ro'i$/);
+
+      const all = JSON.stringify(snapshots);
+      expect(all).not.toMatch(/[؀-ۿ]/);
+    } finally {
+      setCurrentLanguage('ar');
+    }
   });
 
   it('builds personalized direct-content snapshots for all 4 widgets', async () => {

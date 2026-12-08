@@ -66,7 +66,8 @@ const MemorizeWidgetLayout = (
         // Tapping the widget opens the verse on screen right now; the fallback is
         // حفظ الآيات's main screen when there is no verse yet.
         widgetURL(verse?.url ?? 'roi://memorize?from=widget'),
-        environment('locale', 'ar'),
+        // Snapshots stored before English support have no locale/title: Arabic.
+        environment('locale', props.locale ?? 'ar'),
         frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: 'topLeading' }),
         padding({ all: isSmall ? 12 : 16 }),
       ]}
@@ -80,7 +81,7 @@ const MemorizeWidgetLayout = (
             fixedSize({ horizontal: true, vertical: true }),
           ]}
         >
-          حفظ الآيات
+          {props.title ?? 'حفظ الآيات'}
         </Text>
         <Spacer />
         {nextIndex !== null ? (
@@ -135,7 +136,13 @@ const MemorizeWidgetLayout = (
           </Text>
         )}
         {!isSmall ? (
-          <Image systemName="arrow.up.left.square" size={14} color={accent} />
+          <Image
+            systemName={
+              props.locale === 'en' ? 'arrow.up.right.square' : 'arrow.up.left.square'
+            }
+            size={14}
+            color={accent}
+          />
         ) : null}
       </HStack>
 

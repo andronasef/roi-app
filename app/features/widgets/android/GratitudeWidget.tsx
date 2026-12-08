@@ -2,6 +2,7 @@ import { FlexWidget, TextWidget, type WidgetInfo, type WidgetRepresentation } fr
 
 import { SCHEME } from '../../../constants/app';
 import { FONT_FAMILIES } from '../../../constants/theme';
+import { isRtlUi } from '../../../lib/i18n/language';
 import type { GratitudeWidgetSnapshot } from '../snapshot';
 import {
   computeWidgetMetrics,
@@ -31,11 +32,37 @@ export function GratitudeWidget({
   );
   const m = computeWidgetMetrics(widgetInfo);
 
+  const rtl = isRtlUi();
+  const textAlign = rtl ? 'right' : 'left';
+  const titleText = (
+    <TextWidget
+      text={snapshot.title}
+      style={{
+        fontFamily: FONT_FAMILIES.ui.regular,
+        fontSize: m.titleFontSize,
+        fontWeight: 'bold',
+        color: fg,
+        textAlign,
+      }}
+    />
+  );
+  const arrow = !m.compact ? (
+    <TextWidget
+      text="↗"
+      style={{
+        fontFamily: FONT_FAMILIES.ui.regular,
+        fontSize: m.titleFontSize - 1,
+        color: accent,
+        ...(rtl ? { marginRight: 6 } : { marginLeft: 6 }),
+      }}
+    />
+  ) : null;
+
   return (
     <FlexWidget
       clickAction="OPEN_URI"
       clickActionData={{ uri: GRATITUDE_URI }}
-      accessibilityLabel="دفتر الشكر"
+      accessibilityLabel={snapshot.title}
       style={{
         height: 'match_parent',
         width: 'match_parent',
@@ -57,23 +84,15 @@ export function GratitudeWidget({
           marginBottom: m.compact ? 4 : 8,
         }}
       >
+        {/* Widgets don't mirror rows: order the children for the language. */}
+        {rtl ? null : titleText}
         <FlexWidget
           style={{
             flexDirection: 'row',
             alignItems: 'center',
           }}
         >
-          {!m.compact ? (
-            <TextWidget
-              text="↗"
-              style={{
-                fontFamily: FONT_FAMILIES.ui.regular,
-                fontSize: m.titleFontSize - 1,
-                color: accent,
-                marginRight: 6,
-              }}
-            />
-          ) : null}
+          {rtl ? arrow : null}
           <TextWidget
             text={snapshot.statusLabel}
             style={{
@@ -87,17 +106,9 @@ export function GratitudeWidget({
               paddingVertical: m.compact ? 2 : 3,
             }}
           />
+          {rtl ? null : arrow}
         </FlexWidget>
-        <TextWidget
-          text="دفتر الشكر"
-          style={{
-            fontFamily: FONT_FAMILIES.ui.regular,
-            fontSize: m.titleFontSize,
-            fontWeight: 'bold',
-            color: fg,
-            textAlign: 'right',
-          }}
-        />
+        {rtl ? titleText : null}
       </FlexWidget>
 
       {snapshot.line ? (
@@ -119,7 +130,7 @@ export function GratitudeWidget({
               fontFamily: FONT_FAMILIES.ui.regular,
               fontSize: m.verseFontSize,
               color: fg,
-              textAlign: 'right',
+              textAlign,
             }}
           />
         </FlexWidget>

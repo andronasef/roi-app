@@ -2,6 +2,7 @@ import { FlexWidget, TextWidget, type WidgetInfo, type WidgetRepresentation } fr
 
 import { SCHEME } from '../../../constants/app';
 import { FONT_FAMILIES } from '../../../constants/theme';
+import { isRtlUi } from '../../../lib/i18n/language';
 import type { MemorizeWidgetSnapshot } from '../snapshot';
 import {
   computeWidgetMetrics,
@@ -47,9 +48,35 @@ export function MemorizeWidget({
   // The ↗ header opens the verse on screen right now, not the whole list.
   const openUri = verse?.url ?? MEMORIZE_URI;
 
+  const rtl = isRtlUi();
+  const textAlign = rtl ? 'right' : 'left';
+  const titleText = (
+    <TextWidget
+      text={snapshot.title}
+      style={{
+        fontFamily: FONT_FAMILIES.ui.regular,
+        fontSize: m.titleFontSize,
+        fontWeight: 'bold',
+        color: fg,
+        textAlign,
+      }}
+    />
+  );
+  const arrow = !m.compact ? (
+    <TextWidget
+      text="↗"
+      style={{
+        fontFamily: FONT_FAMILIES.ui.regular,
+        fontSize: m.titleFontSize - 1,
+        color: accent,
+        ...(rtl ? { marginRight: 6 } : { marginLeft: 6 }),
+      }}
+    />
+  ) : null;
+
   return (
     <FlexWidget
-      accessibilityLabel="حفظ الآيات"
+      accessibilityLabel={snapshot.title}
       style={{
         height: 'match_parent',
         width: 'match_parent',
@@ -71,23 +98,15 @@ export function MemorizeWidget({
           marginBottom: m.compact ? 4 : 8,
         }}
       >
+        {/* Widgets don't mirror rows: order the children for the language. */}
+        {rtl ? null : titleText}
         <FlexWidget
           style={{
             flexDirection: 'row',
             alignItems: 'center',
           }}
         >
-          {!m.compact ? (
-            <TextWidget
-              text="↗"
-              style={{
-                fontFamily: FONT_FAMILIES.ui.regular,
-                fontSize: m.titleFontSize - 1,
-                color: accent,
-                marginRight: 6,
-              }}
-            />
-          ) : null}
+          {rtl ? arrow : null}
           <TextWidget
             text={snapshot.dueLabel}
             style={{
@@ -101,17 +120,9 @@ export function MemorizeWidget({
               paddingVertical: m.compact ? 2 : 3,
             }}
           />
+          {rtl ? null : arrow}
         </FlexWidget>
-        <TextWidget
-          text="حفظ الآيات"
-          style={{
-            fontFamily: FONT_FAMILIES.ui.regular,
-            fontSize: m.titleFontSize,
-            fontWeight: 'bold',
-            color: fg,
-            textAlign: 'right',
-          }}
-        />
+        {rtl ? titleText : null}
       </FlexWidget>
 
       {verse ? (
@@ -135,7 +146,7 @@ export function MemorizeWidget({
               fontFamily: resolvedAppearance.scriptureFontFamily,
               fontSize: m.verseFontSize,
               color: fg,
-              textAlign: 'right',
+              textAlign,
               marginBottom: verse.ref ? 4 : 0,
             }}
           />
@@ -149,7 +160,7 @@ export function MemorizeWidget({
                 fontFamily: FONT_FAMILIES.ui.regular,
                 fontSize: m.refFontSize,
                 color: mutedFg,
-                textAlign: 'right',
+                textAlign,
               }}
             />
           ) : null}
@@ -157,12 +168,12 @@ export function MemorizeWidget({
             <FlexWidget
               style={{
                 width: 'match_parent',
-                alignItems: 'flex-end',
+                alignItems: rtl ? 'flex-end' : 'flex-start',
                 marginTop: m.compact ? 4 : 6,
               }}
             >
               <TextWidget
-                text="دوس على الآية للتبديل"
+                text={snapshot.tapHint}
                 maxLines={1}
                 truncate="END"
                 style={{
@@ -175,7 +186,7 @@ export function MemorizeWidget({
                   borderRadius: 6,
                   paddingHorizontal: 6,
                   paddingVertical: 2,
-                  textAlign: 'right',
+                  textAlign,
                 }}
               />
             </FlexWidget>

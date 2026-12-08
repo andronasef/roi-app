@@ -1,4 +1,4 @@
-import { formatArabicDate, hasMeaningfulText, localDateKey } from '@roi/shared';
+import { hasMeaningfulText, localDateKey } from '@roi/shared';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   CalendarPlus,
@@ -36,6 +36,7 @@ import { BackButton } from '../../components/BackButton';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
+import { formatLocalDate } from '../../lib/i18n';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import { db, deviceClock } from '../db/client';
 import { ToolEmptyState } from '../help/ToolEmptyState';
@@ -44,6 +45,7 @@ import { ToolTour } from '../help/ToolTour';
 import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
 import { ArabicDatePickerModal } from './ArabicPickers';
+import { S } from './strings';
 import { ExpandableGratitudeEditor } from './ExpandableGratitudeEditor';
 import { appendGratitudeLine, groupGratitudeByMonth } from './models';
 import {
@@ -53,7 +55,6 @@ import {
 } from './repository';
 
 const AUTOSAVE_DELAY_MS = 400;
-const TODAY_PLACEHOLDER = 'اكتب حاجة بتشكر ربنا عليها النهاردة...';
 
 function parseDateKey(dateKey: string): Date {
   const [y, m, d] = dateKey.split('-').map(Number);
@@ -177,8 +178,8 @@ export function GratitudeScreen() {
   };
 
   const groups = groupGratitudeByMonth(rows, todayKey);
-  const todayLabel = formatArabicDate(parseDateKey(todayKey));
-  const editLabel = editDate ? formatArabicDate(parseDateKey(editDate)) : '';
+  const todayLabel = formatLocalDate(parseDateKey(todayKey));
+  const editLabel = editDate ? formatLocalDate(parseDateKey(editDate)) : '';
 
   return (
     <View className="flex-1 bg-background">
@@ -191,7 +192,7 @@ export function GratitudeScreen() {
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
               className="text-start text-xl font-bold text-foreground"
             >
-              دفتر الشكر
+              {S.title}
             </Text>
           </View>
 
@@ -202,7 +203,7 @@ export function GratitudeScreen() {
               collapsable={false}
               onPress={() => router.push(ROUTES.settingsGratitude)}
               accessibilityRole="button"
-              accessibilityLabel="إعدادات دفتر الشكر"
+              accessibilityLabel={S.settingsA11y}
               className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
             >
               <Icon as={Settings} size={20} className="text-foreground" />
@@ -228,7 +229,7 @@ export function GratitudeScreen() {
             <View className="flex-row items-center justify-between">
               <View className="gap-1">
                 <Text className="text-start text-sm font-bold text-accent">
-                  النهاردة
+                  {S.today}
                 </Text>
                 <Text className="text-start text-sm text-muted-foreground">
                   {todayLabel}
@@ -236,12 +237,12 @@ export function GratitudeScreen() {
               </View>
               <View className="flex-row items-center gap-2">
                 <Text className="text-sm text-muted-foreground">
-                  {saving ? 'بيتحفظ...' : 'اتحفظ تلقائي'}
+                  {saving ? S.saving : S.autosaved}
                 </Text>
                 <Pressable
                   onPress={() => setExpanded(true)}
                   accessibilityRole="button"
-                  accessibilityLabel="توسيع مساحة الكتابة"
+                  accessibilityLabel={S.expandA11y}
                   className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
                 >
                   <Icon as={Maximize2} size={20} className="text-foreground" />
@@ -255,9 +256,9 @@ export function GratitudeScreen() {
               value={todayText}
               onChangeText={handleTodayChange}
               onBlur={flush}
-              placeholder={TODAY_PLACEHOLDER}
+              placeholder={S.todayPlaceholder}
               textAlignVertical="top"
-              accessibilityLabel="سطر الشكر النهاردة"
+              accessibilityLabel={S.todayInputA11y}
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
               className="min-h-[120px] text-start text-base text-foreground"
             />
@@ -266,11 +267,11 @@ export function GratitudeScreen() {
               <Pressable
                 onPress={handleAppendLine}
                 accessibilityRole="button"
-                accessibilityLabel="أضف شكر تاني"
+                accessibilityLabel={S.addAnother}
                 className="min-h-[44px] flex-row items-center gap-2 self-start rounded-xl border border-border bg-background px-4 py-2"
               >
                 <Text className="text-sm font-bold text-foreground">
-                  أضف شكر تاني
+                  {S.addAnother}
                 </Text>
                 <Icon as={Plus} size={16} className="text-foreground" />
               </Pressable>
@@ -280,7 +281,7 @@ export function GratitudeScreen() {
           <Pressable
             onPress={() => setPickerOpen(true)}
             accessibilityRole="button"
-            accessibilityLabel="إضافة ليوم فات"
+            accessibilityLabel={S.addPastDay}
             className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 active:opacity-80"
           >
             <Icon as={CalendarPlus} size={18} className="text-foreground" />
@@ -289,7 +290,7 @@ export function GratitudeScreen() {
               ellipsizeMode="clip"
               className="text-sm font-bold text-foreground"
             >
-              إضافة ليوم فات
+              {S.addPastDay}
             </Text>
           </Pressable>
 
@@ -316,11 +317,11 @@ export function GratitudeScreen() {
                     key={item.id}
                     onPress={() => openPastDay(item.localDate)}
                     accessibilityRole="button"
-                    accessibilityLabel={`تعديل شكر ${formatArabicDate(parseDateKey(item.localDate))}`}
+                    accessibilityLabel={S.editPastA11y(formatLocalDate(parseDateKey(item.localDate)))}
                     className="min-h-[44px] gap-2 rounded-2xl border border-border bg-card p-4 active:opacity-80"
                   >
                     <Text className="text-start text-sm font-bold text-muted-foreground">
-                      {formatArabicDate(parseDateKey(item.localDate))}
+                      {formatLocalDate(parseDateKey(item.localDate))}
                     </Text>
                     <Text className="text-start text-base text-foreground">
                       {item.body}
@@ -356,7 +357,7 @@ export function GratitudeScreen() {
         open={pickerOpen}
         onOpenChange={setPickerOpen}
         maxLocalDate={yesterdayKey(deviceClock.now())}
-        title="إضافة شكر ليوم فات"
+        title={S.pastPickerTitle}
         onConfirm={openPastDay}
       />
 
@@ -379,30 +380,30 @@ export function GratitudeScreen() {
             multiline
             value={editText}
             onChangeText={setEditText}
-            placeholder="اكتب حاجة بتشكر ربنا عليها..."
+            placeholder={S.pastPlaceholder}
             textAlignVertical="top"
-            accessibilityLabel="سطر الشكر"
+            accessibilityLabel={S.lineA11y}
             className="min-h-[120px] rounded-xl border border-input bg-background p-4 text-start text-base text-foreground"
           />
           <DialogFooter>
             <Pressable
               onPress={() => setEditDate(null)}
               accessibilityRole="button"
-              accessibilityLabel="إغلاق النافذة"
+              accessibilityLabel={S.closeDialog}
               className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2"
             >
               <Text className="text-sm font-bold text-foreground">
-                إغلاق النافذة
+                {S.closeDialog}
               </Text>
             </Pressable>
             <Pressable
               onPress={() => savePastDay()}
               accessibilityRole="button"
-              accessibilityLabel="احفظ الشكر"
+              accessibilityLabel={S.saveLine}
               className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2"
             >
               <Text className="text-sm font-bold text-primary-foreground">
-                احفظ الشكر
+                {S.saveLine}
               </Text>
             </Pressable>
           </DialogFooter>
@@ -414,7 +415,7 @@ export function GratitudeScreen() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
-              مسح سطر الشكر
+              {S.clearTitle}
             </DialogTitle>
             <DialogDescription>
               {uiCopy('clearGratitudeBody', profile.gender)}
@@ -424,21 +425,21 @@ export function GratitudeScreen() {
             <Pressable
               onPress={() => setConfirmClearOpen(false)}
               accessibilityRole="button"
-              accessibilityLabel="ارجع عن الحذف"
+              accessibilityLabel={S.keepLine}
               className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2"
             >
               <Text className="text-sm font-bold text-foreground">
-                ارجع عن الحذف
+                {S.keepLine}
               </Text>
             </Pressable>
             <Pressable
               onPress={() => savePastDay(true)}
               accessibilityRole="button"
-              accessibilityLabel="احذف السطر"
+              accessibilityLabel={S.deleteLine}
               className="min-h-[44px] items-center justify-center rounded-xl bg-destructive px-6 py-2"
             >
               <Text className="text-sm font-bold text-destructive-foreground">
-                احذف السطر
+                {S.deleteLine}
               </Text>
             </Pressable>
           </DialogFooter>

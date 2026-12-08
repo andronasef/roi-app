@@ -1,15 +1,10 @@
-import {
-  EGYPTIAN_MONTHS,
-  formatArabicDate,
-  personalize,
-  toArabicDigits,
-  type ContentKind,
-} from '@roi/shared';
+import { personalize, type ContentKind } from '@roi/shared';
 import { useAppearance } from '@/hooks/use-appearance';
 import * as Clipboard from 'expo-clipboard';
 import { Link, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowLeft,
+  ArrowRight,
   BookOpen,
   Copy,
   History,
@@ -41,6 +36,7 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
+import { formatLocalDate, isRtlUi, localDigits, localMonthName } from '../../lib/i18n';
 import L from '../../locales';
 import { db, deviceClock } from '../db/client';
 import { ToolEmptyState } from '../help/ToolEmptyState';
@@ -60,6 +56,7 @@ import {
 import { useContentVersion } from '../sync/ContentGate';
 import { CopyVerseDialog, type CopyVerseTarget } from './CopyVerseDialog';
 import { MarkdownBody } from './MarkdownBody';
+import { copyLabelFor, S } from './strings';
 import {
   DeletePersonalItemDialog,
   PersonalItemDialog,
@@ -107,19 +104,15 @@ const TABS: readonly { id: LeyaanaTab; label: string }[] = [
 
 const FAVORITE_FILTERS: readonly { id: ContentKind | 'all'; label: string }[] =
   [
-    { id: 'all', label: 'الكل' },
+    { id: 'all', label: S.filterAll },
     { id: 'verse', label: L.tabVerses },
     { id: 'name_of_god', label: L.tabNamesOfGod },
     { id: 'blessing', label: L.tabBlessings },
   ];
 
-const KIND_BADGE_LABELS: Record<ContentKind, string> = {
-  verse: 'آية',
-  name_of_god: 'اسم من أسماء الله',
-  blessing: 'بركة',
-};
+const KIND_BADGE_LABELS: Record<ContentKind, string> = S.kindLabels;
 
-/** Format a weekly (Saturday-to-Friday) or monthly period key in Arabic-Indic digits. */
+/** Format a daily, weekly (Saturday-to-Friday) or monthly period key in the app language. */
 export function formatPeriodBadge(
   periodType: 'daily' | 'weekly' | 'monthly',
   periodKey: string,
@@ -127,26 +120,25 @@ export function formatPeriodBadge(
   if (periodType === 'daily') {
     const [year, month, day] = periodKey.split('-').map(Number);
     if (!year || !month || !day) {
-      return toArabicDigits(periodKey);
+      return localDigits(periodKey);
     }
-    return formatArabicDate(new Date(year, month - 1, day));
+    return formatLocalDate(new Date(year, month - 1, day));
   }
   if (periodType === 'weekly') {
     const [year, month, day] = periodKey.split('-').map(Number);
     if (!year || !month || !day) {
-      return toArabicDigits(periodKey);
+      return localDigits(periodKey);
     }
     const start = new Date(year, month - 1, day);
     const end = new Date(year, month - 1, day + 6);
-    return `${formatArabicDate(start)} – ${formatArabicDate(end)}`;
+    return `${formatLocalDate(start)} – ${formatLocalDate(end)}`;
   }
 
   const [year, month] = periodKey.split('-').map(Number);
   if (!year || !month) {
-    return toArabicDigits(periodKey);
+    return localDigits(periodKey);
   }
-  const monthName = EGYPTIAN_MONTHS[month - 1] ?? '';
-  return `${monthName} ${toArabicDigits(year)}`;
+  return `${localMonthName(month - 1)} ${localDigits(year)}`;
 }
 
 /** Shared clipboard helper with non-blocking 2-second "اتنسخت" toast state. */
@@ -299,7 +291,7 @@ function PeriodVerseCard({
             collapsable={false}
             onPress={onToggleFavorite}
             accessibilityRole="button"
-            accessibilityLabel={isStarred ? 'إزالة من المفضلة' : 'أضف للمفضلة'}
+            accessibilityLabel={isStarred ? S.removeFavorite : S.addFavorite}
             accessibilityState={{ selected: isStarred }}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
@@ -314,7 +306,7 @@ function PeriodVerseCard({
           <Pressable
             onPress={onCopy}
             accessibilityRole="button"
-            accessibilityLabel="انسخ الآية"
+            accessibilityLabel={S.copyVerse}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
             <Icon as={Copy} size={20} className="text-muted-foreground" />
@@ -379,7 +371,7 @@ function DailyArticleCard({
           <Pressable
             onPress={onToggleFavorite}
             accessibilityRole="button"
-            accessibilityLabel={isStarred ? 'إزالة من المفضلة' : 'أضف للمفضلة'}
+            accessibilityLabel={isStarred ? S.removeFavorite : S.addFavorite}
             accessibilityState={{ selected: isStarred }}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
@@ -624,7 +616,7 @@ export function LeyaanaScreen() {
           <Pressable
             onPress={() => openCreatePersonalDialog(defaultKindForTab)}
             accessibilityRole="button"
-            accessibilityLabel="أضف عنصر شخصي"
+            accessibilityLabel={S.addPersonalA11y}
             className="min-h-[44px] shrink-0 flex-row items-center gap-1 rounded-xl border border-border bg-card px-3 py-2"
           >
             <Text
@@ -640,7 +632,7 @@ export function LeyaanaScreen() {
           <Pressable
             onPress={() => router.push(ROUTES.settingsLeyaana)}
             accessibilityRole="button"
-            accessibilityLabel="إعدادات ليا أنا"
+            accessibilityLabel={S.settingsA11y}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
             <Icon as={Settings} size={20} className="text-foreground" />
@@ -793,7 +785,7 @@ export function LeyaanaScreen() {
                   </Text>
                 </View>
                 <Icon
-                  as={ArrowLeft}
+                  as={isRtlUi() ? ArrowLeft : ArrowRight}
                   size={18}
                   className="text-muted-foreground"
                 />
@@ -829,7 +821,7 @@ export function LeyaanaScreen() {
                   profile,
                 )}
                 longPressHint={longPressHint}
-                copyLabel="انسخ الاسم"
+                copyLabel={S.copyName}
                 isStarred={snapshot.favoriteIds.has(
                   favoriteId('public', 'name_of_god', snapshot.dailyName.id),
                 )}
@@ -898,7 +890,7 @@ export function LeyaanaScreen() {
                   profile,
                 )}
                 longPressHint={longPressHint}
-                copyLabel="انسخ البركة"
+                copyLabel={S.copyBlessing}
                 isStarred={snapshot.favoriteIds.has(
                   favoriteId('public', 'blessing', snapshot.dailyBlessing.id),
                 )}
@@ -1002,12 +994,7 @@ export function LeyaanaScreen() {
                     { text: item.text, textFemale: item.textFemale },
                     profile,
                   );
-                  const copyLabel =
-                    item.kind === 'verse'
-                      ? 'انسخ الآية'
-                      : item.kind === 'name_of_god'
-                        ? 'انسخ الاسم'
-                        : 'انسخ البركة';
+                  const copyLabel = copyLabelFor(item.kind);
 
                   const onPressCopy = () => {
                     if (item.kind === 'verse') {
@@ -1088,7 +1075,7 @@ export function LeyaanaScreen() {
                             )
                           }
                           accessibilityRole="button"
-                          accessibilityLabel="إزالة من المفضلة"
+                          accessibilityLabel={S.removeFavorite}
                           accessibilityState={{ selected: true }}
                           className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
                         >

@@ -5,6 +5,7 @@ import { Renderer, useMarkdown, type MarkedStyles } from 'react-native-marked';
 import type { ThemeColors } from '../../constants/appearance';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
 import { useAppearance } from '../../hooks/use-appearance';
+import { isRtlUi } from '../../lib/i18n';
 import { useAppFont } from '../scripture/scripture';
 
 /**
@@ -65,7 +66,7 @@ function buildMarkedStyles(
     fontSize: 16,
     lineHeight: 26,
     color: palette.foreground,
-    writingDirection: 'rtl',
+    writingDirection: isRtlUi() ? 'rtl' : 'ltr',
   };
 
   const headingText: TextStyle = {
@@ -74,7 +75,7 @@ function buildMarkedStyles(
     fontSize: 20,
     lineHeight: 28,
     color: palette.foreground,
-    writingDirection: 'rtl',
+    writingDirection: isRtlUi() ? 'rtl' : 'ltr',
     borderBottomWidth: 0,
     paddingBottom: 0,
     marginVertical: 4,

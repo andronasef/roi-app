@@ -32,6 +32,7 @@ import {
   formatVerseForCopy,
   needsRecipientPrompt,
 } from '@/features/leyaana/copy';
+import { S } from '@/features/leyaana/strings';
 import { useProfile } from '@/features/profile/context';
 import { uiCopy } from '@/features/profile/ui-copy';
 import { Scripture } from '@/features/scripture/scripture';
@@ -96,13 +97,13 @@ export default function LeyaanaHistoryRoute() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
       <View className="flex-row items-center gap-3 px-6 py-4">
-        <BackButton fallback={ROUTES.leyaana} label="ارجع لليا أنا" />
+        <BackButton fallback={ROUTES.leyaana} label={S.backToLeyaana} />
         <Text
           accessibilityRole="header"
           maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
           className="text-start text-xl font-bold text-foreground"
         >
-          السجل
+          {S.historyTitle}
         </Text>
       </View>
 
@@ -183,7 +184,7 @@ export default function LeyaanaHistoryRoute() {
                     }}
                     accessibilityRole="button"
                     accessibilityLabel={
-                      isStarred ? 'إزالة من المفضلة' : 'أضف للمفضلة'
+                      isStarred ? S.removeFavorite : S.addFavorite
                     }
                     accessibilityState={{ selected: isStarred }}
                     className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
@@ -201,7 +202,7 @@ export default function LeyaanaHistoryRoute() {
                   <Pressable
                     onPress={() => handleCopy(item)}
                     accessibilityRole="button"
-                    accessibilityLabel="انسخ الآية"
+                    accessibilityLabel={S.copyVerse}
                     className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
                   >
                     <Icon

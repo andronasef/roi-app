@@ -2,11 +2,11 @@ import {
   localDateKey,
   monthKey,
   personalize,
-  toArabicDigits,
   weekKey,
 } from '@roi/shared';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
+import { localDigits } from '../../lib/i18n/language';
 import type { SyncDatabase } from '../db/events';
 import {
   prayerEvents,
@@ -24,6 +24,7 @@ import {
   memorizeVerseLink,
 } from './links';
 import { readUserProfile, type UserProfile } from '../profile/repository';
+import { widgetLocale, widgetStrings } from './strings';
 
 export type LeyaanaPeriodKey =
   | 'daily'
@@ -41,13 +42,26 @@ export interface LeyaanaPeriodVerse {
   url: string;
 }
 
-export interface LeyaanaWidgetSnapshot {
+/**
+ * Every widget's labels travel in its snapshot, in the app language (strings.ts):
+ * iOS layouts run in an isolated runtime and can't import anything.
+ * `locale` feeds the iOS `environment('locale', …)` and picks LTR/RTL details.
+ */
+interface WidgetChrome {
+  title: string;
+  locale: string;
+}
+
+export interface LeyaanaWidgetSnapshot extends WidgetChrome {
   daily: LeyaanaPeriodVerse | null;
   weekly: LeyaanaPeriodVerse | null;
   monthly: LeyaanaPeriodVerse | null;
   name: LeyaanaPeriodVerse | null;
   blessing: LeyaanaPeriodVerse | null;
   emptyText: string;
+  /** Android first-run hint: short (compact widget) and full. */
+  tapHintShort: string;
+  tapHint: string;
 }
 
 export interface MemorizeWidgetVerse {
@@ -59,12 +73,14 @@ export interface MemorizeWidgetVerse {
   url: string;
 }
 
-export interface MemorizeWidgetSnapshot {
+export interface MemorizeWidgetSnapshot extends WidgetChrome {
   dueCount: number;
+  /** Display digits in the app language (Arabic-Indic only in Arabic). */
   dueCountArabic: string;
   dueLabel: string;
   verses: MemorizeWidgetVerse[];
   emptyText: string;
+  tapHint: string;
 }
 
 export interface IntercessionWidgetPrayer {
@@ -75,14 +91,17 @@ export interface IntercessionWidgetPrayer {
   url: string;
 }
 
-export interface IntercessionWidgetSnapshot {
+export interface IntercessionWidgetSnapshot extends WidgetChrome {
   prayers: IntercessionWidgetPrayer[];
   remainingCount: number;
+  /** Display digits in the app language (Arabic-Indic only in Arabic). */
   remainingCountArabic: string;
+  /** «٥ النهاردة» / «تم ✓». */
+  badgeLabel: string;
   emptyText: string;
 }
 
-export interface GratitudeWidgetSnapshot {
+export interface GratitudeWidgetSnapshot extends WidgetChrome {
   writtenToday: boolean;
   statusLabel: string;
   line: string | null;
@@ -95,14 +114,6 @@ export interface AllWidgetSnapshots {
   intercession: IntercessionWidgetSnapshot;
   gratitude: GratitudeWidgetSnapshot;
 }
-
-const PERIOD_LABELS: Record<LeyaanaPeriodKey, string> = {
-  name: 'اسم الله النهاردة',
-  blessing: 'بركة النهاردة',
-  daily: 'آية اليوم',
-  weekly: 'آية الأسبوع',
-  monthly: 'آية الشهر',
-};
 
 function shuffleArray<T>(items: readonly T[]): T[] {
   const copy = [...items];
@@ -153,7 +164,7 @@ function readLeyaanaPeriodVerse(
 
   return {
     period,
-    label: PERIOD_LABELS[period],
+    label: widgetStrings().periodLabels[period],
     text: personalize({ text: row.text, textFemale: row.textFemale }, profile),
     ref: row.ref,
     url: leyaanaItemLink(period),
@@ -178,7 +189,7 @@ function articleVerse(
   );
   return {
     period,
-    label: PERIOD_LABELS[period],
+    label: widgetStrings().periodLabels[period],
     text: body,
     ref: [item.title.trim(), item.verseRef?.trim()].filter(Boolean).join(' — '),
     url: leyaanaItemLink(period),
@@ -190,13 +201,18 @@ export function buildLeyaanaWidgetSnapshot(
   now = new Date(),
   profile = readUserProfile(db),
 ): LeyaanaWidgetSnapshot {
+  const S = widgetStrings();
   return {
+    title: S.leyaanaTitle,
+    locale: widgetLocale(),
     daily: readLeyaanaPeriodVerse(db, 'daily', localDateKey(now), profile),
     weekly: readLeyaanaPeriodVerse(db, 'weekly', weekKey(now, 6), profile),
     monthly: readLeyaanaPeriodVerse(db, 'monthly', monthKey(now), profile),
     name: articleVerse('name', pickDailyNameOfGod(db, now), profile),
     blessing: articleVerse('blessing', pickDailyBlessing(db, now), profile),
-    emptyText: 'افتح ليا أنا عشان تقرأ آيتك',
+    emptyText: S.leyaanaEmpty,
+    tapHintShort: S.leyaanaTapHintShort,
+    tapHint: S.leyaanaTapHint,
   };
 }
 
@@ -231,15 +247,17 @@ export async function buildMemorizeWidgetSnapshot(
   }));
 
   const dueCount = dueItems.length;
-  const dueCountArabic = toArabicDigits(dueCount);
+  const S = widgetStrings();
 
   return {
+    title: S.memorizeTitle,
+    locale: widgetLocale(),
     dueCount,
-    dueCountArabic,
-    dueLabel:
-      dueCount > 0 ? `${dueCountArabic} للمراجعة` : 'مفيش مراجعة النهاردة ✓',
+    dueCountArabic: localDigits(dueCount),
+    dueLabel: dueCount > 0 ? S.memorizeDue(dueCount) : S.memorizeNoneDue,
     verses,
-    emptyText: 'ضيف أول آية في حفظ الآيات',
+    emptyText: S.memorizeEmpty,
+    tapHint: S.memorizeTapHint,
   };
 }
 
@@ -282,12 +300,17 @@ export function buildIntercessionWidgetSnapshot(
   }));
 
   const remainingCount = unprayed.length;
+  const S = widgetStrings();
 
   return {
+    title: S.intercessionTitle,
+    locale: widgetLocale(),
     prayers: selected,
     remainingCount,
-    remainingCountArabic: toArabicDigits(remainingCount),
-    emptyText: 'أضف صلاة في تشفع عشان تظهر هنا',
+    remainingCountArabic: localDigits(remainingCount),
+    badgeLabel:
+      remainingCount > 0 ? S.intercessionRemaining(remainingCount) : S.intercessionDone,
+    emptyText: S.intercessionEmpty,
   };
 }
 
@@ -323,12 +346,15 @@ export function buildGratitudeWidgetSnapshot(
 ): GratitudeWidgetSnapshot {
   const todayRow = getGratitudeLineByDate(db, localDateKey(now));
   const writtenToday = todayRow !== null;
+  const S = widgetStrings();
 
   return {
+    title: S.gratitudeTitle,
+    locale: widgetLocale(),
     writtenToday,
-    statusLabel: writtenToday ? 'اتكتب النهاردة ✓' : 'النهاردة',
+    statusLabel: writtenToday ? S.gratitudeWritten : S.gratitudeToday,
     line: todayRow?.body ?? null,
-    emptyText: 'اكتب سطر شكر النهاردة في روعي',
+    emptyText: S.gratitudeEmpty,
   };
 }
 

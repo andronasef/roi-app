@@ -28,6 +28,7 @@ import { MAX_FONT_SIZE_MULTIPLIER } from '@/constants/theme';
 import { db, deviceClock } from '@/features/db/client';
 import { CopiedToast, useCopiedToast } from '@/features/leyaana/LeyaanaScreen';
 import { MarkdownBody } from '@/features/leyaana/MarkdownBody';
+import { S } from '@/features/leyaana/strings';
 import {
   DeletePersonalItemDialog,
   PersonalItemDialog,
@@ -242,16 +243,15 @@ export default function LeyaanaBrowseRoute() {
     [refresh],
   );
 
-  const screenTitle = kind === 'blessing' ? 'كل البركات' : 'كل أسماء الله';
-  const searchPlaceholder =
-    kind === 'blessing' ? 'ابحث في البركات...' : 'ابحث في أسماء الله...';
-  const copyA11yLabel = kind === 'blessing' ? 'انسخ البركة' : 'انسخ الاسم';
+  const screenTitle = kind === 'blessing' ? S.browseBlessingsTitle : S.browseNamesTitle;
+  const searchPlaceholder = kind === 'blessing' ? S.searchBlessings : S.searchNames;
+  const copyA11yLabel = kind === 'blessing' ? S.copyBlessing : S.copyName;
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
       <View className="flex-row items-center justify-between gap-3 px-6 py-4">
         <View className="flex-row items-center gap-3">
-          <BackButton fallback={ROUTES.leyaana} label="ارجع لليا أنا" />
+          <BackButton fallback={ROUTES.leyaana} label={S.backToLeyaana} />
           <Text
             accessibilityRole="header"
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
@@ -263,7 +263,7 @@ export default function LeyaanaBrowseRoute() {
         <Pressable
           onPress={openCreatePersonal}
           accessibilityRole="button"
-          accessibilityLabel="أضف عنصر شخصي"
+          accessibilityLabel={S.addPersonalA11y}
           className="min-h-[44px] shrink-0 flex-row items-center gap-1 rounded-xl border border-border bg-card px-3 py-2"
         >
           <Text numberOfLines={1} textBreakStrategy="simple" className="text-sm font-bold text-foreground">
@@ -365,7 +365,7 @@ export default function LeyaanaBrowseRoute() {
                 onPress={() => handleToggleFav(item.id)}
                 accessibilityRole="button"
                 accessibilityLabel={
-                  isStarred ? 'إزالة من المفضلة' : 'أضف للمفضلة'
+                  isStarred ? S.removeFavorite : S.addFavorite
                 }
                 accessibilityState={{ selected: isStarred }}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
@@ -441,8 +441,8 @@ export default function LeyaanaBrowseRoute() {
                   favoriteIds.has(
                     favoriteId(selectedItem.source, kind, selectedItem.id),
                   )
-                    ? 'إزالة من المفضلة'
-                    : 'أضف للمفضلة'
+                    ? S.removeFavorite
+                    : S.addFavorite
                 }
                 accessibilityState={{
                   selected: favoriteIds.has(
@@ -495,11 +495,11 @@ export default function LeyaanaBrowseRoute() {
               <Pressable
                 onPress={() => setSelectedItem(null)}
                 accessibilityRole="button"
-                accessibilityLabel="إغلاق النافذة"
+                accessibilityLabel={S.closeDialog}
                 className="min-h-[44px] w-full items-center justify-center rounded-xl border border-border bg-card px-4 py-3"
               >
                 <Text className="text-sm font-bold text-foreground">
-                  إغلاق النافذة
+                  {S.closeDialog}
                 </Text>
               </Pressable>
             </DialogFooter>
