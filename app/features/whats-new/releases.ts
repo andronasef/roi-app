@@ -16,6 +16,7 @@ import {
   ShareMockup,
   ThemesMockup,
   VersePlayMockup,
+  WidgetsMockup,
 } from './mockups';
 
 export interface Slide {
@@ -60,6 +61,22 @@ export const RELEASES: readonly Release[] = [
           },
         }),
         Mockup: ReadingPlanMockup,
+      },
+      {
+        id: 'widgets-page',
+        ...pick({
+          ar: {
+            title: 'ويدجتات الصفحة الرئيسية في مكان واحد',
+            body: 'كل الويدجتات في صفحة واحدة: لمسة واحدة بتضيفها على أندرويد، وخطوات واضحة على الآيفون. وفي إعدادات كل أداة زرار يضيف ويدجتها هي.',
+            where: 'الإعدادات › ضيف ويدجتات للصفحة الرئيسية',
+          },
+          en: {
+            title: 'Home screen widgets in one place',
+            body: "All the widgets on one page: one tap adds one on Android, and iPhone gets clear steps. Each tool's settings also has a button for its own widget.",
+            where: 'Settings › Add widgets to Home screen',
+          },
+        }),
+        Mockup: WidgetsMockup,
       },
     ],
   },

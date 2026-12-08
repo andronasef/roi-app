@@ -36,6 +36,7 @@ export const ROUTES = {
   settingsReadingPlan: '/settings/reading-plan',
   settingsChangelog: '/settings/changelog',
   settingsStory: '/settings/story',
+  settingsWidgets: '/settings/widgets',
   leyaana: '/leyaana',
   leyaanaHistory: '/leyaana/history',
   leyaanaBrowse: '/leyaana/browse',

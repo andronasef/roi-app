@@ -91,9 +91,9 @@ describe('tips registry', () => {
     for (const id of ids) expect(tipDoneKey(id).length).toBeLessThanOrEqual(64);
   });
 
-  it('points «وريني» at real places (no target for the widget tip)', () => {
+  it('points «وريني» at real places (the widget tip opens the widgets page)', () => {
     const target = (id: string) => TIPS.find((t) => t.id === id)?.target;
-    expect(target('widget')).toBeUndefined();
+    expect(target('widget')).toEqual({ kind: 'route', href: ROUTES.settingsWidgets });
     expect(target('home-arrange')).toEqual({ kind: 'homeEdit' });
     expect(target('home-add-tools')).toEqual({ kind: 'homeEdit' });
     expect(target('reminders')).toEqual({ kind: 'route', href: ROUTES.settings });

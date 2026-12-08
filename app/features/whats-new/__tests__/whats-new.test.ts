@@ -43,6 +43,7 @@ vi.mock('../mockups', () => ({
   VersePlayMockup: () => null,
   PlayModesMockup: () => null,
   ReadingPlanMockup: () => null,
+  WidgetsMockup: () => null,
   GradualHideMockup: () => null,
   DailyFiveMockup: () => null,
   ShareMockup: () => null,

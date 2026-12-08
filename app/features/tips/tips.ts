@@ -173,8 +173,7 @@ function same(text: string) {
 
 /** Shown in this order. Append only; see "HOW TO ADD A TIP" above. */
 const TIP_ORDER = [
-  // The widget FAQ lives inside ليا أنا's help page; there is no widget help page, so no «وريني».
-  { id: 'widget' },
+  { id: 'widget', target: { kind: 'route', href: ROUTES.settingsWidgets } },
   { id: 'home-arrange', target: { kind: 'homeEdit' } },
   { id: 'home-add-tools', target: { kind: 'homeEdit' } },
   { id: 'reminders', target: { kind: 'route', href: ROUTES.settings } },

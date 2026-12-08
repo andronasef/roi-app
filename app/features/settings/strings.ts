@@ -1,4 +1,4 @@
-import { formatLocalDate, pick } from '../../lib/i18n/language';
+import { byGender, formatLocalDate, pick } from '../../lib/i18n/language';
 
 /** Settings pages strings (see lib/i18n/language.ts). */
 export const S = pick({
@@ -15,6 +15,8 @@ export const S = pick({
     lockOff: 'مقفول',
     changelog: 'سجل التحديثات',
     story: 'قصة روعي',
+    addWidgets: (g: 'male' | 'female') =>
+      byGender(g, 'ضيف ويدجتات للصفحة الرئيسية', 'ضيفي ويدجتات للصفحة الرئيسية'),
     // Leyaana
     leyaanaSettingsTitle: (toolTitle: string) => `إعدادات ${toolTitle}`,
     weeklyReminder: 'إشعار آية الأسبوع (السبت)',
@@ -67,6 +69,7 @@ export const S = pick({
     lockOff: 'Off',
     changelog: "What's New",
     story: "Ro'i's Story",
+    addWidgets: () => 'Add widgets to Home screen',
     leyaanaSettingsTitle: (toolTitle) => `${toolTitle} settings`,
     weeklyReminder: 'Verse of the Week notification (Saturday)',
     weeklyReminderTime: 'Weekly notification time',

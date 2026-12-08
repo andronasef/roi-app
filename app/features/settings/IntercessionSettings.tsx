@@ -22,6 +22,7 @@ import {
 import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
 import { SettingsGroup, SettingsPage, SettingsRow } from './SettingsLayout';
+import { AddWidgetRow } from './WidgetsScreen';
 import {
   getIntercessionReminderSettings,
   setIntercessionReminderSettings,
@@ -118,6 +119,9 @@ export function IntercessionSettings() {
           {uiCopy('notificationDeniedError', profile.gender)}
         </Text>
       ) : null}
+      <SettingsGroup>
+        <AddWidgetRow tool="intercession" />
+      </SettingsGroup>
     </SettingsPage>
   );
 }

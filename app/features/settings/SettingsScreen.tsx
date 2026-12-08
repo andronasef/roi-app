@@ -5,6 +5,7 @@ import {
   Heart,
   BookHeart,
   History,
+  LayoutGrid,
   Lock,
   MessageCircle,
   MessageSquarePlus,
@@ -229,6 +230,11 @@ export function SettingsScreen() {
           label={S.appLock}
           value={lockEnabled ? S.lockOn : S.lockOff}
           href={ROUTES.settingsSecurity}
+        />
+        <SettingsRow
+          icon={LayoutGrid}
+          label={S.addWidgets(profile.gender ?? 'male')}
+          href={ROUTES.settingsWidgets}
         />
       </SettingsGroup>
 
