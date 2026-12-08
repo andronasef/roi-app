@@ -1,4 +1,4 @@
-import { formatArabicDate, personalize, toArabicDigits, uuidv7 } from '@roi/shared';
+import { personalize, uuidv7 } from '@roi/shared';
 import { Paths } from 'expo-file-system';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
@@ -34,6 +34,7 @@ import {
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@/constants/theme';
+import { formatLocalDate } from '@/lib/i18n/language';
 import { db, deviceClock } from '@/features/db/client';
 import { useProfile } from '@/features/profile/context';
 import { Scripture } from '@/features/scripture/scripture';
@@ -64,19 +65,20 @@ import {
   reviewVerse,
   type MemVerseItem,
 } from './repository';
+import { MEMORIZE_STRINGS as S } from './strings';
 
 const PRACTICE_TABS = [
-  { id: 'flashcard', label: 'فلاش كارد' },
-  { id: 'reveal', label: 'إخفاء تدريجي' },
-  { id: 'typing', label: 'تسميع كتابي' },
-  { id: 'audio', label: 'تسجيل صوتي' },
+  { id: 'flashcard', label: S.tabFlashcard },
+  { id: 'reveal', label: S.tabReveal },
+  { id: 'typing', label: S.tabTyping },
+  { id: 'audio', label: S.tabAudio },
 ] as const;
 
 const REVEAL_OPTIONS: readonly { percent: RevealPercent; label: string }[] = [
-  { percent: 0, label: 'إظهار الكل' },
-  { percent: 25, label: 'إخفاء ٢٥٪' },
-  { percent: 50, label: 'إخفاء ٥٠٪' },
-  { percent: 100, label: 'إخفاء الكل' },
+  { percent: 0, label: S.revealAll },
+  { percent: 25, label: S.hide25 },
+  { percent: 50, label: S.hide50 },
+  { percent: 100, label: S.hideAll },
 ];
 
 const FSRS_BUTTONS: readonly {
@@ -88,52 +90,52 @@ const FSRS_BUTTONS: readonly {
 }[] = [
   {
     grade: Rating.Again,
-    label: 'نسيت / تاني',
+    label: S.gradeAgain,
     containerClass: 'bg-destructive/15 border border-destructive',
     labelClass: 'text-destructive font-bold text-sm',
     previewClass: 'text-destructive text-sm',
   },
   {
     grade: Rating.Hard,
-    label: 'صعب',
+    label: S.gradeHard,
     containerClass: 'bg-muted border border-border',
     labelClass: 'text-foreground font-bold text-sm',
     previewClass: 'text-muted-foreground text-sm',
   },
   {
     grade: Rating.Good,
-    label: 'كويس',
+    label: S.gradeGood,
     containerClass: 'bg-card border border-accent',
     labelClass: 'text-accent font-bold text-sm',
     previewClass: 'text-accent text-sm',
   },
   {
     grade: Rating.Easy,
-    label: 'سهل جداً',
+    label: S.gradeEasy,
     containerClass: 'bg-primary',
     labelClass: 'text-primary-foreground font-bold text-sm',
     previewClass: 'text-primary-foreground text-sm',
   },
 ];
 
-function formatDurationArabic(totalSeconds: number): string {
+function formatDuration(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
   const mm = String(mins).padStart(2, '0');
   const ss = String(secs).padStart(2, '0');
-  return toArabicDigits(`${mm}:${ss}`);
+  return S.duration(mm, ss);
 }
 
 function formatIntervalPreview(days: number): string {
   const rounded = Math.max(0, Math.round(days));
   if (rounded === 0) {
-    return 'النهاردة';
+    return S.intervalToday;
   }
   if (rounded === 1) {
-    return 'بعد يوم';
+    return S.intervalOneDay;
   }
-  return `بعد ${toArabicDigits(rounded)} أيام`;
+  return S.intervalDays(rounded);
 }
 
 /**
@@ -313,7 +315,7 @@ export function PracticeFlowScreen() {
           );
         }
       } catch {
-        setMicError('تعذر حفظ التسجيل — حاول مرة تانية');
+        setMicError(S.saveRecordingError);
       }
     },
     [currentVerse],
@@ -453,7 +455,7 @@ export function PracticeFlowScreen() {
 
   const progressText =
     queue.length > 0
-      ? `${toArabicDigits(Math.min(currentIndex + 1, queue.length))} من ${toArabicDigits(queue.length)}`
+      ? S.progressOf(Math.min(currentIndex + 1, queue.length), queue.length)
       : '';
 
   const typingCompleted = words.length > 0 && matchedWordIndex >= words.length;
@@ -464,7 +466,7 @@ export function PracticeFlowScreen() {
     return (
       <SafeAreaView className="flex-1 bg-background">
         <View className="flex-row items-center justify-between px-6 py-4">
-          <BackButton fallback="/memorize" label="رجوع لحفظ الآيات" />
+          <BackButton fallback="/memorize" label={S.backToMemorize} />
         </View>
       </SafeAreaView>
     );
@@ -474,12 +476,12 @@ export function PracticeFlowScreen() {
     return (
       <SafeAreaView className="flex-1 bg-background">
         <View className="flex-row items-center justify-between px-6 py-4">
-          <BackButton fallback="/memorize" label="رجوع لحفظ الآيات" />
+          <BackButton fallback="/memorize" label={S.backToMemorize} />
           <Text
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="text-xl font-bold text-foreground"
           >
-            المراجعة
+            {S.review}
           </Text>
           <View className="min-h-[44px] min-w-[44px]" />
         </View>
@@ -494,17 +496,17 @@ export function PracticeFlowScreen() {
               className="text-center text-xl font-bold text-foreground"
             >
               {targetMemVerseId && !currentVerse
-                ? 'الآية مش موجودة'
-                : 'خلصت مراجعة النهاردة ✓'}
+                ? S.verseNotFound
+                : S.reviewDoneToday}
             </Text>
             <Pressable
               onPress={handleReturnToMemorize}
               accessibilityRole="button"
-              accessibilityLabel="رجوع لحفظ الآيات"
+              accessibilityLabel={S.backToMemorize}
               className="min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-6 py-4"
             >
               <Text numberOfLines={1} ellipsizeMode="clip" className="text-base font-bold text-primary-foreground">
-                رجوع لحفظ الآيات
+                {S.backToMemorize}
               </Text>
             </Pressable>
           </View>
@@ -525,11 +527,11 @@ export function PracticeFlowScreen() {
           <Pressable
             onPress={() => setRevealed(true)}
             accessibilityRole="button"
-            accessibilityLabel="أظهر الآية"
+            accessibilityLabel={S.showVerse}
             className="min-h-[44px] items-center justify-center self-center rounded-xl bg-primary px-6 py-4"
           >
             <Text className="text-base font-bold text-primary-foreground">
-              أظهر الآية
+              {S.showVerse}
             </Text>
           </Pressable>
         )}
@@ -540,7 +542,7 @@ export function PracticeFlowScreen() {
           {singleVerseRated ? (
             <View className="items-center rounded-xl border border-accent/40 bg-card p-3">
               <Text className="text-sm font-bold text-accent">
-                تم تسجيل المراجعة ✓
+                {S.reviewLogged}
               </Text>
             </View>
           ) : null}
@@ -608,7 +610,7 @@ export function PracticeFlowScreen() {
         <Text className="text-sm font-bold text-accent">{currentVerse.ref}</Text>
         {revealPercent === null ? (
           <Text className="py-4 text-center text-base text-muted-foreground">
-            الآية هتظهر بعد اختيار نسبة الإخفاء
+            {S.revealHint}
           </Text>
         ) : (
           <View className="flex-row flex-wrap items-center gap-x-2 gap-y-3">
@@ -630,7 +632,7 @@ export function PracticeFlowScreen() {
                     })
                   }
                   accessibilityRole="button"
-                  accessibilityLabel="إظهار الكلمة"
+                  accessibilityLabel={S.revealWord}
                   style={{ minWidth: blankWidth }}
                   className="min-h-[44px] items-center justify-center rounded-lg border-b-2 border-border bg-muted px-2"
                 >
@@ -649,8 +651,8 @@ export function PracticeFlowScreen() {
       <View className="flex-row gap-2">
         {(
           [
-            { id: 'firstLetter', label: 'أول حرف' },
-            { id: 'fullWord', label: 'كلمة كاملة' },
+            { id: 'firstLetter', label: S.typingFirstLetter },
+            { id: 'fullWord', label: S.typingFullWord },
           ] as const
         ).map((mode) => {
           const active = typingMode === mode.id;
@@ -685,9 +687,9 @@ export function PracticeFlowScreen() {
 
       <View className="gap-2">
         <View className="flex-row items-center justify-between">
-          <Text className="text-sm font-bold text-foreground">التقدم</Text>
+          <Text className="text-sm font-bold text-foreground">{S.progress}</Text>
           <Text className="text-sm text-muted-foreground">
-            {`${toArabicDigits(Math.min(matchedWordIndex, words.length))} من ${toArabicDigits(words.length)}`}
+            {S.progressOf(Math.min(matchedWordIndex, words.length), words.length)}
           </Text>
         </View>
         <View className="h-2 overflow-hidden rounded-full bg-muted">
@@ -720,7 +722,7 @@ export function PracticeFlowScreen() {
       {typingCompleted ? (
         <View className="items-center gap-3 rounded-2xl border border-accent/40 bg-card p-4">
           <Text className="text-base font-bold text-accent">
-            أحسنت! خلصت التسميع الكتابي ✓
+            {S.typingDone}
           </Text>
           <Pressable
             onPress={() => {
@@ -728,12 +730,12 @@ export function PracticeFlowScreen() {
               setTypingInput('');
             }}
             accessibilityRole="button"
-            accessibilityLabel="إعادة التسميع"
+            accessibilityLabel={S.typingRestart}
             className="min-h-[44px] flex-row items-center gap-2 rounded-xl border border-border bg-background px-4 py-2"
           >
             <Icon as={RotateCcw} size={18} className="text-foreground" />
             <Text className="text-sm font-bold text-foreground">
-              إعادة التسميع
+              {S.typingRestart}
             </Text>
           </Pressable>
         </View>
@@ -741,11 +743,11 @@ export function PracticeFlowScreen() {
         <TextInput
           value={typingInput}
           onChangeText={handleTypingChange}
-          accessibilityLabel="حقل التسميع الكتابي"
+          accessibilityLabel={S.typingFieldLabel}
           placeholder={
             typingMode === 'firstLetter'
-              ? 'اكتب أول حرف من الكلمة...'
-              : 'اكتب الكلمة...'
+              ? S.typingFirstLetterPlaceholder
+              : S.typingFullWordPlaceholder
           }
           placeholderTextColor={colors.mutedForeground}
           autoCorrect={false}
@@ -770,7 +772,7 @@ export function PracticeFlowScreen() {
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="text-xl font-bold text-foreground"
           >
-            {formatDurationArabic(recorder.durationSec)}
+            {formatDuration(recorder.durationSec)}
           </Text>
         </View>
 
@@ -778,7 +780,7 @@ export function PracticeFlowScreen() {
           onPress={() => void handleToggleRecord()}
           accessibilityRole="button"
           accessibilityLabel={
-            recorder.isRecording ? 'وقّف التسجيل' : 'ابدأ التسجيل'
+            recorder.isRecording ? S.stopRecording : S.startRecording
           }
           className={`min-h-[44px] w-full flex-row items-center justify-center gap-2 rounded-xl px-6 py-4 ${
             recorder.isRecording ? 'bg-destructive' : 'bg-primary'
@@ -800,7 +802,7 @@ export function PracticeFlowScreen() {
                 : 'text-primary-foreground'
             }`}
           >
-            {recorder.isRecording ? 'وقّف التسجيل' : 'ابدأ التسجيل'}
+            {recorder.isRecording ? S.stopRecording : S.startRecording}
           </Text>
         </Pressable>
 
@@ -814,7 +816,7 @@ export function PracticeFlowScreen() {
       {safeRecordings.length > 0 ? (
         <View className="gap-3">
           <Text className="text-sm font-bold text-foreground">
-            التسجيلات المحفوظة
+            {S.savedRecordings}
           </Text>
           {safeRecordings.map((rec) => {
             const isPlayingThis = activePlayingId === rec.id && player.isPlaying;
@@ -827,7 +829,7 @@ export function PracticeFlowScreen() {
                   onPress={() => void handleTogglePlayRecording(rec)}
                   accessibilityRole="button"
                   accessibilityLabel={
-                    isPlayingThis ? 'إيقاف مؤقت' : 'اسمع التسجيل'
+                    isPlayingThis ? S.pause : S.listenRecording
                   }
                   className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-primary"
                 >
@@ -840,17 +842,17 @@ export function PracticeFlowScreen() {
 
                 <View className="flex-1 gap-1">
                   <Text className="text-sm font-bold text-foreground">
-                    {formatDurationArabic(rec.durationSec)}
+                    {formatDuration(rec.durationSec)}
                   </Text>
                   <Text className="text-sm text-muted-foreground">
-                    {formatArabicDate(new Date(rec.recordedAt))}
+                    {formatLocalDate(new Date(rec.recordedAt))}
                   </Text>
                 </View>
 
                 <Pressable
                   onPress={() => setDeleteTarget(rec)}
                   accessibilityRole="button"
-                  accessibilityLabel="حذف التسجيل"
+                  accessibilityLabel={S.deleteRecording}
                   className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-background"
                 >
                   <Icon as={Trash2} size={18} className="text-destructive" />
@@ -866,7 +868,7 @@ export function PracticeFlowScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-row items-center justify-between gap-2 px-6 py-4">
-        <BackButton fallback="/memorize" label="رجوع لحفظ الآيات" />
+        <BackButton fallback="/memorize" label={S.backToMemorize} />
         <View className="flex-1 items-center">
           <Text className="text-sm font-bold text-foreground">
             {currentVerse.ref}
@@ -898,32 +900,30 @@ export function PracticeFlowScreen() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>حذف التسجيل الصوتي</DialogTitle>
+            <DialogTitle>{S.deleteRecordingTitle}</DialogTitle>
             <DialogDescription>
-              {profile.gender === 'female'
-                ? 'متأكدة إنك عايزة تحذفي التسجيل ده؟'
-                : 'متأكد إنك عايز تحذف التسجيل ده؟'}
+              {S.deleteRecordingBody(profile.gender)}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Pressable
               onPress={() => setDeleteTarget(null)}
               accessibilityRole="button"
-              accessibilityLabel="ارجع عن الحذف"
+              accessibilityLabel={S.cancelDelete}
               className="min-h-[44px] items-center justify-center rounded-xl border border-border bg-card px-4 py-2"
             >
               <Text className="text-sm font-bold text-foreground">
-                ارجع عن الحذف
+                {S.cancelDelete}
               </Text>
             </Pressable>
             <Pressable
               onPress={() => void handleConfirmDeleteRecording()}
               accessibilityRole="button"
-              accessibilityLabel="احذف التسجيل"
+              accessibilityLabel={S.deleteRecordingConfirm}
               className="min-h-[44px] items-center justify-center rounded-xl bg-destructive px-4 py-2"
             >
               <Text className="text-sm font-bold text-destructive-foreground">
-                احذف التسجيل
+                {S.deleteRecordingConfirm}
               </Text>
             </Pressable>
           </DialogFooter>

@@ -110,6 +110,30 @@ describe('memorize models', () => {
     expect(step2.nextIndex).toBe(4);
   });
 
+  it('evaluateTypingInput handles English verses: case, accents, punctuation and smart quotes', () => {
+    const words = tokenizeVerseWords('“The LORD’s café, — Amen.”');
+    expect(words).toEqual(['“The', 'LORD’s', 'café,', '—', 'Amen.”']);
+
+    // First letter is case-insensitive and ignores the opening quote.
+    const step1 = evaluateTypingInput(words, 0, 'T', 'firstLetter');
+    expect(step1.matched).toBe(true);
+    expect(step1.nextIndex).toBe(1);
+    expect(evaluateTypingInput(words, 1, 'x', 'firstLetter').matched).toBe(false);
+
+    // Whole word ignores case and straight/curly apostrophes.
+    expect(evaluateTypingInput(words, 1, "lord's", 'fullWord').nextIndex).toBe(2);
+    expect(evaluateTypingInput(words, 1, 'lords', 'fullWord').matched).toBe(true);
+    expect(evaluateTypingInput(words, 1, 'lord', 'fullWord').matched).toBe(false);
+
+    // Accents are optional, and the punctuation-only "—" is skipped.
+    const step3 = evaluateTypingInput(words, 2, 'cafe', 'fullWord');
+    expect(step3.matched).toBe(true);
+    expect(step3.nextIndex).toBe(4);
+
+    const step4 = evaluateTypingInput(words, 4, 'a', 'firstLetter');
+    expect(step4.completed).toBe(true);
+  });
+
   describe('latestRecording', () => {
     const rec = (id: string, recordedAt: number) => ({
       id,

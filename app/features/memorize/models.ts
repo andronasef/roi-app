@@ -7,6 +7,8 @@ import {
 } from 'ts-fsrs';
 import { z } from 'zod';
 
+import { MEMORIZE_STRINGS } from './strings';
+
 /** Stability threshold (days) at which a verse counts as memorized (D-02, MEM-09). */
 export const MEMORIZED_STABILITY_DAYS = 30;
 
@@ -23,7 +25,7 @@ export const DEFAULT_MEMORIZE_SETTINGS: MemorizeSettings =
   memorizeSettingsSchema.parse({});
 
 /** Shown when a required verse field is blank / invisible-only / diacritics-only. */
-export const EMPTY_TEXT_ERROR = 'اكتب نص الآية والمرجع الأول';
+export const EMPTY_TEXT_ERROR = MEMORIZE_STRINGS.emptyTextError;
 
 export const memRecordingSchema = z.object({
   id: z.string().min(1),
@@ -275,10 +277,31 @@ export function buildRevealIndices(
   return new Set(indices.slice(0, targetCount));
 }
 
-const PUNCTUATION_STRIP = /[.,!?;:'"«»""''()\[\]{}،؛؟\-–—…/\\|@#$%^&*_+=~`<>]/g;
+// Includes curly quotes/apostrophes (iOS smart punctuation, English Bible text: “Lord’s”).
+const PUNCTUATION_STRIP = /[.,!?;:'"«»“”‘’‛‟ʼ()\[\]{}،؛؟\-–—…/\\|@#$%^&*_+=~`<>]/g;
 
+// Accented Latin letters (Latin-1 Supplement + Extended-A/B). Arabic is never touched here.
+const LATIN_ACCENTED = /[\u00C0-\u024F]/g;
+const COMBINING_MARKS = /[\u0300-\u036F]/g;
+
+/** é → e, Ñ → N, so English typing ignores accents the keyboard may not offer. */
+function stripLatinAccents(text: string): string {
+  return text.replace(LATIN_ACCENTED, (ch) =>
+    typeof ch.normalize === 'function'
+      ? ch.normalize('NFD').replace(COMBINING_MARKS, '')
+      : ch,
+  );
+}
+
+/**
+ * Comparison form of a word for typing recall: Arabic is diacritic/variant
+ * insensitive (normalizeArabic), Latin text is case-, accent- and
+ * punctuation-insensitive ("Lord’s" === "lords").
+ */
 function normalizeForTyping(word: string): string {
-  return normalizeArabic(word).replace(PUNCTUATION_STRIP, '').trim();
+  return stripLatinAccents(normalizeArabic(word))
+    .replace(PUNCTUATION_STRIP, '')
+    .trim();
 }
 
 /** Advance past any punctuation-only tokens (where normalizeForTyping(word) === ''). */
@@ -301,7 +324,7 @@ export interface TypingEvaluationResult {
 }
 
 /**
- * Hermes-safe Arabic grapheme recall evaluation for 'firstLetter' and 'fullWord' modes (MEM-07).
+ * Hermes-safe recall evaluation (Arabic or English verses) for 'firstLetter' and 'fullWord' modes (MEM-07).
  * Auto-skips punctuation-only tokens and uses normalizeArabic() without Intl.Segmenter or \p{}.
  */
 export function evaluateTypingInput(

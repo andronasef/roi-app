@@ -1,4 +1,4 @@
-import { personalize, toArabicDigits } from '@roi/shared';
+import { personalize } from '@roi/shared';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
   BookOpen,
@@ -36,6 +36,7 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
+import { localDigits } from '../../lib/i18n/language';
 import { db, deviceClock } from '../db/client';
 import { ToolEmptyState } from '../help/ToolEmptyState';
 import { ToolHelpButton } from '../help/ToolHelpButton';
@@ -58,6 +59,7 @@ import {
   type MemRecording,
 } from './models';
 import { isSafeVoiceUri } from './PracticeFlowScreen';
+import { MEMORIZE_STRINGS as S } from './strings';
 import {
   deleteMemVerse,
   filterMemVerses,
@@ -70,11 +72,11 @@ import {
 } from './repository';
 
 const FILTER_CHIPS: readonly { id: MemorizeFilter; label: string }[] = [
-  { id: 'all', label: 'الكل' },
-  { id: 'due', label: 'مستحقة' },
-  { id: 'learning', label: 'قيد الحفظ' },
-  { id: 'memorized', label: 'اتحفظت' },
-  { id: 'audio', label: 'بصوت' },
+  { id: 'all', label: S.filterAll },
+  { id: 'due', label: S.due },
+  { id: 'learning', label: S.learning },
+  { id: 'memorized', label: S.memorized },
+  { id: 'audio', label: S.filterAudio },
 ];
 
 const INITIAL_STATS: MemorizeStats = {
@@ -250,10 +252,10 @@ export function MemorizeScreen() {
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
               className="text-start text-3xl font-bold text-foreground"
             >
-              {toArabicDigits(stats.dueToday)}
+              {localDigits(stats.dueToday)}
             </Text>
             <Text className="text-start text-sm font-bold text-muted-foreground">
-              مستحقة النهاردة
+              {S.dueToday}
             </Text>
           </View>
           <View className="flex-1 gap-1 rounded-2xl border border-border bg-card p-4">
@@ -261,10 +263,10 @@ export function MemorizeScreen() {
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
               className="text-start text-3xl font-bold text-foreground"
             >
-              {toArabicDigits(stats.inMemorization)}
+              {localDigits(stats.inMemorization)}
             </Text>
             <Text className="text-start text-sm font-bold text-muted-foreground">
-              قيد الحفظ
+              {S.learning}
             </Text>
           </View>
         </View>
@@ -275,10 +277,10 @@ export function MemorizeScreen() {
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
               className="text-start text-3xl font-bold text-accent"
             >
-              {toArabicDigits(stats.memorized)}
+              {localDigits(stats.memorized)}
             </Text>
             <Text className="text-start text-sm font-bold text-muted-foreground">
-              اتحفظت
+              {S.memorized}
             </Text>
           </View>
           <View className="flex-1 gap-1 rounded-2xl border border-border bg-card p-4">
@@ -287,12 +289,12 @@ export function MemorizeScreen() {
                 maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                 className="text-start text-3xl font-bold text-foreground"
               >
-                {toArabicDigits(stats.streakDays)}
+                {localDigits(stats.streakDays)}
               </Text>
               <Icon as={Flame} size={22} className="text-accent" />
             </View>
             <Text className="text-start text-sm font-bold text-muted-foreground">
-              أيام متواصلة
+              {S.streakDays}
             </Text>
           </View>
         </View>
@@ -306,15 +308,15 @@ export function MemorizeScreen() {
             accessibilityRole="button"
             accessibilityLabel={
               stats.dueToday > 0
-                ? `ابدأ المراجعة (${toArabicDigits(stats.dueToday)})`
-                : 'راجع أي آية'
+                ? S.startReview(stats.dueToday)
+                : S.reviewAny
             }
             className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-4 active:opacity-80"
           >
             <Text className="text-base font-bold text-primary-foreground">
               {stats.dueToday > 0
-                ? `ابدأ المراجعة (${toArabicDigits(stats.dueToday)})`
-                : 'راجع أي آية'}
+                ? S.startReview(stats.dueToday)
+                : S.reviewAny}
             </Text>
           </Pressable>
         ) : null}
@@ -325,11 +327,11 @@ export function MemorizeScreen() {
             <Pressable
               onPress={openAddVerse}
               accessibilityRole="button"
-              accessibilityLabel="أضف آية"
+              accessibilityLabel={S.addVerse}
               className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 active:opacity-80"
             >
               <Icon as={Plus} size={18} className="text-foreground" />
-              <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">أضف آية</Text>
+              <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">{S.addVerse}</Text>
             </Pressable>
           </View>
         ) : null}
@@ -341,8 +343,8 @@ export function MemorizeScreen() {
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="ابحث في الآيات أو المراجع..."
-            accessibilityLabel="ابحث في الآيات أو المراجع"
+            placeholder={S.searchVersesPlaceholder}
+            accessibilityLabel={S.searchVersesLabel}
             className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
           />
           <ScrollView
@@ -390,7 +392,7 @@ export function MemorizeScreen() {
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="text-start text-xl font-bold text-foreground"
           >
-            حفظ الآيات
+            {S.title}
           </Text>
         </View>
 
@@ -401,7 +403,7 @@ export function MemorizeScreen() {
             collapsable={false}
             onPress={() => router.push(ROUTES.memorizePlaylist)}
             accessibilityRole="button"
-            accessibilityLabel="قائمة التسجيلات الصوتية"
+            accessibilityLabel={S.playlistLabel}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
             <Icon as={Headphones} size={20} className="text-foreground" />
@@ -409,7 +411,7 @@ export function MemorizeScreen() {
           <Pressable
             onPress={() => router.push(ROUTES.settingsMemorize)}
             accessibilityRole="button"
-            accessibilityLabel="إعدادات حفظ الآيات"
+            accessibilityLabel={S.settingsLabel}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
             <Icon as={Settings} size={20} className="text-foreground" />
@@ -443,7 +445,7 @@ export function MemorizeScreen() {
                 maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                 className="text-center text-xl font-bold text-foreground"
               >
-                مفيش آيات مطابقة
+                {S.noMatchingVerses}
               </Text>
               <Text className="text-center text-base text-muted-foreground">
                 {uiCopy('memorizeSearchEmptyBody', profile.gender)}
@@ -454,11 +456,11 @@ export function MemorizeScreen() {
                   setActiveFilter('all');
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="عرض الكل"
+                accessibilityLabel={S.showAll}
                 className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-4 py-2"
               >
                 <Text className="text-sm font-bold text-primary-foreground">
-                  عرض الكل
+                  {S.showAll}
                 </Text>
               </Pressable>
             </View>
@@ -483,7 +485,7 @@ export function MemorizeScreen() {
                 })
               }
               accessibilityRole="button"
-              accessibilityLabel={item.ref ?? 'آية للحفظ'}
+              accessibilityLabel={item.ref ?? S.verseFallbackLabel}
               className="gap-3 rounded-2xl border border-border bg-card p-4"
             >
               <View className="flex-row items-center justify-between gap-2">
@@ -493,17 +495,17 @@ export function MemorizeScreen() {
                   </Text>
                   {item.memorized ? (
                     <Text className="text-sm font-bold text-accent">
-                      اتحفظت ✓
+                      {S.memorizedCheck}
                     </Text>
                   ) : isDue ? (
                     <View className="rounded-lg bg-muted px-2 py-1">
                       <Text className="text-sm font-bold text-foreground">
-                        مستحقة
+                        {S.due}
                       </Text>
                     </View>
                   ) : (
                     <Text className="text-sm text-muted-foreground">
-                      قيد الحفظ
+                      {S.learning}
                     </Text>
                   )}
                   {item.recordings.length > 0 ? (
@@ -515,7 +517,7 @@ export function MemorizeScreen() {
                   <Pressable
                     onPress={() => void handleCardPlayPress(latest)}
                     accessibilityRole="button"
-                    accessibilityLabel={`${isCardPlaying ? 'إيقاف مؤقت' : 'اسمع تسجيل'} ${item.ref || 'الآية'}`}
+                    accessibilityLabel={(isCardPlaying ? S.pauseRecordingOf : S.listenToRecordingOf)(item.ref || S.theVerse)}
                     className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-primary"
                   >
                     <Icon
@@ -530,7 +532,7 @@ export function MemorizeScreen() {
                   onPress={() => setMenuTarget(item)}
                   hitSlop={8}
                   accessibilityRole="button"
-                  accessibilityLabel={`خيارات ${item.ref ?? 'الآية'}`}
+                  accessibilityLabel={S.optionsFor(item.ref ?? S.theVerse)}
                   className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
                 >
                   <Icon
@@ -546,7 +548,7 @@ export function MemorizeScreen() {
               </Scripture>
 
               <Text className="text-start text-sm text-muted-foreground">
-                الثبات: {toArabicDigits(Math.round(item.card.stability))} يوم
+                {S.stability(Math.round(item.card.stability))}
               </Text>
             </Pressable>
           );
@@ -579,7 +581,7 @@ export function MemorizeScreen() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="text-start">
-              {menuTarget?.ref ?? 'خيارات الآية'}
+              {menuTarget?.ref ?? S.verseOptions}
             </DialogTitle>
           </DialogHeader>
 
@@ -595,11 +597,11 @@ export function MemorizeScreen() {
                   });
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="تدرّب على الآية"
+                accessibilityLabel={S.practiceVerse}
                 className="min-h-[44px] justify-center rounded-xl border border-border bg-card px-4 py-3"
               >
                 <Text className="text-start text-base font-bold text-foreground">
-                  تدرّب على الآية
+                  {S.practiceVerse}
                 </Text>
               </Pressable>
 
@@ -608,15 +610,15 @@ export function MemorizeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={
                   menuTarget.manualMemorized
-                    ? 'رجّعها للحفظ'
-                    : 'علّمها اتحفظت'
+                    ? S.unmarkMemorized
+                    : S.markMemorized
                 }
                 className="min-h-[44px] justify-center rounded-xl border border-border bg-card px-4 py-3"
               >
                 <Text className="text-start text-base font-bold text-foreground">
                   {menuTarget.manualMemorized
-                    ? 'رجّعها للحفظ'
-                    : 'علّمها اتحفظت'}
+                    ? S.unmarkMemorized
+                    : S.markMemorized}
                 </Text>
               </Pressable>
 
@@ -629,11 +631,11 @@ export function MemorizeScreen() {
                     setAddOpen(true);
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel="تعديل"
+                  accessibilityLabel={S.edit}
                   className="min-h-[44px] justify-center rounded-xl border border-border bg-card px-4 py-3"
                 >
                   <Text className="text-start text-base font-bold text-foreground">
-                    تعديل
+                    {S.edit}
                   </Text>
                 </Pressable>
               ) : null}
@@ -645,11 +647,11 @@ export function MemorizeScreen() {
                   setDeleteTarget(target);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="حذف"
+                accessibilityLabel={S.delete}
                 className="min-h-[44px] justify-center rounded-xl border border-destructive bg-destructive/15 px-4 py-3"
               >
                 <Text className="text-start text-base font-bold text-destructive">
-                  حذف
+                  {S.delete}
                 </Text>
               </Pressable>
             </View>
@@ -666,7 +668,7 @@ export function MemorizeScreen() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-start">حذف الآية</DialogTitle>
+            <DialogTitle className="text-start">{S.deleteVerseTitle}</DialogTitle>
             <DialogDescription className="text-start">
               {uiCopy('deleteMemVerseBody', profile.gender)}
             </DialogDescription>
@@ -675,21 +677,21 @@ export function MemorizeScreen() {
             <Pressable
               onPress={() => setDeleteTarget(null)}
               accessibilityRole="button"
-              accessibilityLabel="ارجع عن الحذف"
+              accessibilityLabel={S.cancelDelete}
               className="min-h-[44px] items-center justify-center rounded-xl border border-border bg-card px-4 py-2"
             >
               <Text className="text-sm font-bold text-foreground">
-                ارجع عن الحذف
+                {S.cancelDelete}
               </Text>
             </Pressable>
             <Pressable
               onPress={() => void handleConfirmDelete()}
               accessibilityRole="button"
-              accessibilityLabel="احذف الآية"
+              accessibilityLabel={S.deleteVerseConfirm}
               className="min-h-[44px] items-center justify-center rounded-xl bg-destructive px-4 py-2"
             >
               <Text className="text-sm font-bold text-destructive-foreground">
-                احذف الآية
+                {S.deleteVerseConfirm}
               </Text>
             </Pressable>
           </DialogFooter>

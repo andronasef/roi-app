@@ -1,4 +1,4 @@
-import { formatArabicDate, personalize, toArabicDigits } from '@roi/shared';
+import { personalize } from '@roi/shared';
 import { useFocusEffect } from 'expo-router';
 import {
   ChevronLeft,
@@ -18,6 +18,7 @@ import { SafeAreaView } from '@/components/SafeAreaView';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@/constants/theme';
+import { formatLocalDate, isRtlUi } from '@/lib/i18n/language';
 import L from '@/locales';
 import { db, deviceClock } from '@/features/db/client';
 import { useProfile } from '@/features/profile/context';
@@ -32,6 +33,11 @@ import {
 } from './models';
 import { isSafeVoiceUri } from './PracticeFlowScreen';
 import { listMemVerses, type MemVerseItem } from './repository';
+import { MEMORIZE_STRINGS as S } from './strings';
+
+// Previous points to the start side, next to the end side (lucide icons don't mirror).
+const PREV_ICON = isRtlUi() ? ChevronRight : ChevronLeft;
+const NEXT_ICON = isRtlUi() ? ChevronLeft : ChevronRight;
 
 interface PlaylistTrack {
   key: string;
@@ -43,18 +49,18 @@ const PLAYBACK_MODE_UI: Record<
   PlaybackMode,
   { caption: string; icon: LucideIcon; next: PlaybackMode }
 > = {
-  normal: { caption: 'تشغيل عادي', icon: Repeat, next: 'repeatOne' },
-  repeatOne: { caption: 'تكرار الآية', icon: Repeat1, next: 'repeatAll' },
-  repeatAll: { caption: 'تكرار الكل', icon: Repeat, next: 'normal' },
+  normal: { caption: S.modeNormal, icon: Repeat, next: 'repeatOne' },
+  repeatOne: { caption: S.modeRepeatOne, icon: Repeat1, next: 'repeatAll' },
+  repeatAll: { caption: S.modeRepeatAll, icon: Repeat, next: 'normal' },
 };
 
-function formatDurationArabic(totalSeconds: number): string {
+function formatDuration(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
   const mm = String(mins).padStart(2, '0');
   const ss = String(secs).padStart(2, '0');
-  return toArabicDigits(`${mm}:${ss}`);
+  return S.duration(mm, ss);
 }
 
 export function AudioPlaylistScreen() {
@@ -192,12 +198,12 @@ export function AudioPlaylistScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-row items-center justify-between gap-2 px-6 py-4">
-        <BackButton fallback="/memorize" label="رجوع لحفظ الآيات" />
+        <BackButton fallback="/memorize" label={S.backToMemorize} />
         <Text
           maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
           className="text-xl font-bold text-foreground"
         >
-          قائمة التسجيلات الصوتية
+          {S.playlistLabel}
         </Text>
         <View className="min-h-[44px] min-w-[44px]" />
       </View>
@@ -212,12 +218,10 @@ export function AudioPlaylistScreen() {
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
               className="text-center text-xl font-bold text-foreground"
             >
-              مفيش تسجيلات صوتية لسه
+              {S.noRecordingsYet}
             </Text>
             <Text className="text-center text-base text-muted-foreground">
-              {profile.gender === 'female'
-                ? 'سجّلي صوتك وإنتي بتسمّعي أي آية من شاشة التدريب وهتلاقيها متجمعة هنا'
-                : 'سجّل صوتك وإنت بتسمّع أي آية من شاشة التدريب وهتلاقيها متجمعة هنا'}
+              {S.noRecordingsBody(profile.gender)}
             </Text>
           </View>
         </View>
@@ -228,12 +232,12 @@ export function AudioPlaylistScreen() {
               <Pressable
                 onPress={handlePlayAll}
                 accessibilityRole="button"
-                accessibilityLabel="تشغيل الكل"
+                accessibilityLabel={S.playAll}
                 className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
               >
                 <Icon as={Play} size={18} className="text-primary-foreground" />
                 <Text numberOfLines={1} ellipsizeMode="clip" className="text-base font-bold text-primary-foreground">
-                  تشغيل الكل
+                  {S.playAll}
                 </Text>
               </Pressable>
             </View>
@@ -255,7 +259,7 @@ export function AudioPlaylistScreen() {
                 <Pressable
                   onPress={() => void playTrackAt(index)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${item.verse.ref} — ${formatDurationArabic(item.recording.durationSec)}`}
+                  accessibilityLabel={`${item.verse.ref} — ${formatDuration(item.recording.durationSec)}`}
                   className={`gap-2 rounded-2xl border p-4 ${
                     isSelected
                       ? 'border-accent bg-card'
@@ -268,7 +272,7 @@ export function AudioPlaylistScreen() {
                     </Text>
                     <View className="flex-row items-center gap-2">
                       <Text className="text-sm text-muted-foreground">
-                        {formatDurationArabic(item.recording.durationSec)}
+                        {formatDuration(item.recording.durationSec)}
                       </Text>
                       <Icon
                         as={isPlayingThis ? Pause : Play}
@@ -281,7 +285,7 @@ export function AudioPlaylistScreen() {
                   </View>
                   <Scripture numberOfLines={2}>{verseText}</Scripture>
                   <Text className="text-sm text-muted-foreground">
-                    {formatArabicDate(new Date(item.recording.recordedAt))}
+                    {formatLocalDate(new Date(item.recording.recordedAt))}
                   </Text>
                 </Pressable>
               );
@@ -295,7 +299,7 @@ export function AudioPlaylistScreen() {
                   {activeTrack.verse.ref}
                 </Text>
                 <Text className="text-sm text-muted-foreground">
-                  {`${formatDurationArabic(player.currentTimeSec)} / ${formatDurationArabic(totalSec)}`}
+                  {`${formatDuration(player.currentTimeSec)} / ${formatDuration(totalSec)}`}
                 </Text>
               </View>
 
@@ -311,11 +315,11 @@ export function AudioPlaylistScreen() {
                   onPress={handlePrev}
                   disabled={activeIndex === 0}
                   accessibilityRole="button"
-                  accessibilityLabel="السابق"
+                  accessibilityLabel={S.previous}
                   className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-background"
                 >
                   <Icon
-                    as={ChevronRight}
+                    as={PREV_ICON}
                     size={20}
                     className={
                       activeIndex === 0
@@ -329,7 +333,7 @@ export function AudioPlaylistScreen() {
                   onPress={handleTogglePlayPause}
                   accessibilityRole="button"
                   accessibilityLabel={
-                    player.isPlaying ? 'إيقاف مؤقت' : 'اسمع التسجيل'
+                    player.isPlaying ? S.pause : S.listenRecording
                   }
                   className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-primary px-4"
                 >
@@ -344,11 +348,11 @@ export function AudioPlaylistScreen() {
                   onPress={handleNext}
                   disabled={activeIndex === tracks.length - 1}
                   accessibilityRole="button"
-                  accessibilityLabel="التالي"
+                  accessibilityLabel={S.next}
                   className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-background"
                 >
                   <Icon
-                    as={ChevronLeft}
+                    as={NEXT_ICON}
                     size={20}
                     className={
                       activeIndex === tracks.length - 1
@@ -362,7 +366,7 @@ export function AudioPlaylistScreen() {
               <Pressable
                 onPress={cycleMode}
                 accessibilityRole="button"
-                accessibilityLabel={`وضع التشغيل: ${PLAYBACK_MODE_UI[mode].caption}`}
+                accessibilityLabel={S.playbackMode(PLAYBACK_MODE_UI[mode].caption)}
                 className="min-h-[44px] min-w-[120px] items-center self-center"
               >
                 <Icon

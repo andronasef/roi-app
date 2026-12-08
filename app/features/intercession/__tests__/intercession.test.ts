@@ -15,6 +15,7 @@ import type { Clock, SyncDatabase } from '../../db/events';
 import * as schema from '../../db/schema';
 import {
   countedPrayers,
+  DEFAULT_PERSON_LABEL,
   dailyPrayerPicks,
   dailyPrayerRank,
   filterPeople,
@@ -521,5 +522,35 @@ describe('dailyPrayerPicks', () => {
     expect(res[0]!.id).toBe(pinnedPick);
     expect(res).toHaveLength(6);
     expect(ids(res).slice(1, 5)).toEqual(picks.slice(1));
+  });
+});
+
+describe('intercession strings per language', () => {
+  it('resolves English labels when the app language is English, Arabic otherwise', async () => {
+    // Strings resolve once per module load, so load a fresh module graph in English.
+    vi.resetModules();
+    const lang = await import('../../../lib/i18n/language');
+    try {
+      lang.setCurrentLanguage('en');
+      const en = await import('../models');
+      const enStrings = await import('../strings');
+      expect(en.DEFAULT_PERSON_LABEL).toBe('General');
+      expect(en.PRAYER_SORTS.map((o) => o.label)).toContain('A to Z');
+      expect(enStrings.INTERCESSION_STRINGS.prayedCount(1)).toBe('prayed once');
+      expect(enStrings.INTERCESSION_STRINGS.prayedCount(3)).toBe('prayed 3 times');
+      // English groups fall back to "General" and sort with an English collator.
+      const groups = en.groupPrayersByPerson([
+        makePrayer({ id: '1', body: 'a', personName: 'bob' }),
+        makePrayer({ id: '2', body: 'b', personName: 'Alice' }),
+        makePrayer({ id: '3', body: 'c', personName: null }),
+      ]);
+      expect(groups.map((g) => g.personName)).toEqual(['Alice', 'bob', 'General']);
+    } finally {
+      lang.setCurrentLanguage('ar');
+      vi.resetModules();
+    }
+    const ar = await import('../strings');
+    expect(DEFAULT_PERSON_LABEL).toBe('عام');
+    expect(ar.INTERCESSION_STRINGS.prayedCount(3)).toBe('اتصلت ٣ مرة');
   });
 });

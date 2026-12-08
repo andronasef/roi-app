@@ -1,6 +1,7 @@
-import { formatArabicDate, localDateKey, toArabicDigits } from '@roi/shared';
+import { localDateKey } from '@roi/shared';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
+  ArrowLeft,
   ArrowRight,
   ChevronDown,
   ChevronUp,
@@ -16,6 +17,7 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
+import { formatLocalDate, isRtlUi } from '../../lib/i18n/language';
 import { db, deviceClock } from '../db/client';
 import { useProfile } from '../profile/context';
 import {
@@ -45,10 +47,14 @@ import {
   togglePinPrayer,
   updatePrayer,
 } from './repository';
+import { INTERCESSION_STRINGS as S } from './strings';
+
+// Back points toward the start side (lucide icons don't mirror in RTL).
+const BACK_ICON = isRtlUi() ? ArrowRight : ArrowLeft;
 
 function formatDateKey(dateKey: string | null, fallbackMs: number): string {
   const match = dateKey ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey) : null;
-  return formatArabicDate(
+  return formatLocalDate(
     match
       ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
       : new Date(fallbackMs),
@@ -128,10 +134,10 @@ export function PersonDetailScreen() {
           <Pressable
             onPress={() => router.back()}
             accessibilityRole="button"
-            accessibilityLabel="ارجع"
+            accessibilityLabel={S.back}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
-            <Icon as={ArrowRight} size={22} className="text-foreground" />
+            <Icon as={BACK_ICON} size={22} className="text-foreground" />
           </Pressable>
           <Text
             accessibilityRole="header"
@@ -146,11 +152,11 @@ export function PersonDetailScreen() {
           <Pressable
             onPress={() => setBatchOpen(true)}
             accessibilityRole="button"
-            accessibilityLabel="صليت لكلهم"
+            accessibilityLabel={S.prayedForAll}
             className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-4 py-2"
           >
             <Text className="text-sm font-bold text-primary-foreground">
-              صليت لكلهم
+              {S.prayedForAll}
             </Text>
           </Pressable>
         ) : null}
@@ -171,11 +177,11 @@ export function PersonDetailScreen() {
         <Pressable
           onPress={() => setCreateOpen(true)}
           accessibilityRole="button"
-          accessibilityLabel="أضف صلاة"
+          accessibilityLabel={S.addPrayer}
           className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
         >
           <Text className="text-sm font-bold text-primary-foreground">
-            أضف صلاة
+            {S.addPrayer}
           </Text>
           <Icon as={Plus} size={18} className="text-primary-foreground" />
         </Pressable>
@@ -186,7 +192,7 @@ export function PersonDetailScreen() {
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
               className="text-center text-xl font-bold text-foreground"
             >
-              مفيش صلوات نشطة
+              {S.noActivePrayers}
             </Text>
           </View>
         ) : (
@@ -203,7 +209,7 @@ export function PersonDetailScreen() {
                   {prayer.lastPrayedLocalDate === todayKey ? (
                     <View className="rounded-lg bg-muted px-2 py-1">
                       <Text className="text-sm text-muted-foreground">
-                        اتصلى النهاردة ✓
+                        {S.prayedToday}
                       </Text>
                     </View>
                   ) : null}
@@ -211,7 +217,7 @@ export function PersonDetailScreen() {
                 <Pressable
                   onPress={() => setMenuTarget(prayer)}
                   accessibilityRole="button"
-                  accessibilityLabel="خيارات الصلاة"
+                  accessibilityLabel={S.prayerOptions}
                   className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
                 >
                   <Icon
@@ -230,7 +236,7 @@ export function PersonDetailScreen() {
                   })
                 }
                 accessibilityRole="button"
-                accessibilityLabel="تفاصيل الصلاة"
+                accessibilityLabel={S.prayerDetails}
                 className="min-h-[44px] justify-center"
               >
                 <Text className="text-start text-base text-foreground">
@@ -240,17 +246,16 @@ export function PersonDetailScreen() {
 
               <View className="flex-row items-center justify-between gap-2">
                 <Text className="flex-1 text-start text-sm text-muted-foreground">
-                  من {formatDateKey(prayer.sinceLocalDate, prayer.createdAt)} •
-                  اتصلت {toArabicDigits(prayer.prayedCount)} مرة
+                  {`${S.since(formatDateKey(prayer.sinceLocalDate, prayer.createdAt))} • ${S.prayedCount(prayer.prayedCount)}`}
                 </Text>
                 <Pressable
                   onPress={() => setPrayNoteTarget(prayer)}
                   accessibilityRole="button"
-                  accessibilityLabel="صليت"
+                  accessibilityLabel={S.prayed}
                   className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-4 py-2"
                 >
                   <Text className="text-sm font-bold text-primary-foreground">
-                    صليت
+                    {S.prayed}
                   </Text>
                 </Pressable>
               </View>
@@ -264,11 +269,11 @@ export function PersonDetailScreen() {
               onPress={() => setCompletedOpen((prev) => !prev)}
               accessibilityRole="button"
               accessibilityState={{ expanded: completedOpen }}
-              accessibilityLabel={`المكتمل (${toArabicDigits(answered.length)})`}
+              accessibilityLabel={S.completed(answered.length)}
               className="min-h-[44px] flex-row items-center justify-between rounded-2xl border border-border bg-card px-4"
             >
               <Text className="text-start text-base font-bold text-foreground">
-                المكتمل ({toArabicDigits(answered.length)})
+                {S.completed(answered.length)}
               </Text>
               <Icon
                 as={completedOpen ? ChevronUp : ChevronDown}
@@ -299,11 +304,11 @@ export function PersonDetailScreen() {
                         reload();
                       }}
                       accessibilityRole="button"
-                      accessibilityLabel="رجّعها"
+                      accessibilityLabel={S.reopen}
                       className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2"
                     >
                       <Text className="text-sm font-bold text-foreground">
-                        رجّعها
+                        {S.reopen}
                       </Text>
                     </Pressable>
                   </View>
@@ -316,7 +321,7 @@ export function PersonDetailScreen() {
       <PrayNoteDialog
         open={batchOpen}
         onOpenChange={setBatchOpen}
-        title="صليت لكلهم"
+        title={S.prayedForAll}
         onConfirm={(note) => {
           logBatchPrayed(
             db,

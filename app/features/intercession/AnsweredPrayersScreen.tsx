@@ -1,6 +1,5 @@
-import { formatArabicDate, toArabicDigits } from '@roi/shared';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ArrowRight, NotebookPen } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, NotebookPen } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from '@/components/SafeAreaView';
@@ -9,12 +8,17 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
+import { formatLocalDate, isRtlUi } from '../../lib/i18n/language';
 import { db, deviceClock } from '../db/client';
 import { formatAnsweredPrefill } from '../gratitude/models';
 import { useProfile } from '../profile/context';
 import { uiCopy } from '../profile/ui-copy';
 import { DEFAULT_PERSON_LABEL, type PrayerWithStats } from './models';
 import { listPrayersWithStats, reopenPrayer } from './repository';
+import { INTERCESSION_STRINGS as S } from './strings';
+
+// Back points toward the start side (lucide icons don't mirror in RTL).
+const BACK_ICON = isRtlUi() ? ArrowRight : ArrowLeft;
 
 function listAnswered(): PrayerWithStats[] {
   return listPrayersWithStats(db)
@@ -40,17 +44,17 @@ export function AnsweredPrayersScreen() {
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="ارجع"
+          accessibilityLabel={S.back}
           className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
         >
-          <Icon as={ArrowRight} size={22} className="text-foreground" />
+          <Icon as={BACK_ICON} size={22} className="text-foreground" />
         </Pressable>
         <Text
           accessibilityRole="header"
           maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
           className="text-start text-xl font-bold text-foreground"
         >
-          الصلوات المستجابة ({toArabicDigits(answered.length)})
+          {S.answeredHeader(answered.length)}
         </Text>
       </View>
 
@@ -64,7 +68,7 @@ export function AnsweredPrayersScreen() {
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
               className="text-center text-xl font-bold text-foreground"
             >
-              مفيش صلوات مستجابة لسه
+              {S.noAnsweredYet}
             </Text>
             <Text className="text-center text-base text-muted-foreground">
               {uiCopy('answeredEmptyBody', profile.gender)}
@@ -82,7 +86,7 @@ export function AnsweredPrayersScreen() {
                     {prayer.personName?.trim() || DEFAULT_PERSON_LABEL}
                   </Text>
                 </View>
-                <Text className="text-sm font-bold text-accent">اتستجابت</Text>
+                <Text className="text-sm font-bold text-accent">{S.answered}</Text>
               </View>
 
               <Text className="text-start text-base text-foreground">
@@ -90,8 +94,7 @@ export function AnsweredPrayersScreen() {
               </Text>
 
               <Text className="text-start text-sm text-muted-foreground">
-                {formatArabicDate(new Date(prayer.answeredAt ?? prayer.updatedAt))}{' '}
-                • اتصلت {toArabicDigits(prayer.prayedCount)} مرة
+                {`${formatLocalDate(new Date(prayer.answeredAt ?? prayer.updatedAt))} • ${S.prayedCount(prayer.prayedCount)}`}
               </Text>
 
               {prayer.outcome ? (
@@ -117,7 +120,7 @@ export function AnsweredPrayersScreen() {
                     })
                   }
                   accessibilityRole="button"
-                  accessibilityLabel="اكتب في دفتر الشكر"
+                  accessibilityLabel={S.writeGratitude}
                   className="min-h-[44px] flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2"
                 >
                   <Icon
@@ -126,7 +129,7 @@ export function AnsweredPrayersScreen() {
                     className="text-primary-foreground"
                   />
                   <Text className="text-sm font-bold text-primary-foreground">
-                    اكتب في دفتر الشكر
+                    {S.writeGratitude}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -135,11 +138,11 @@ export function AnsweredPrayersScreen() {
                     reload();
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel="رجّعها"
+                  accessibilityLabel={S.reopen}
                   className="min-h-[44px] items-center justify-center rounded-xl border border-border px-4 py-2"
                 >
                   <Text className="text-sm font-bold text-foreground">
-                    رجّعها
+                    {S.reopen}
                   </Text>
                 </Pressable>
               </View>

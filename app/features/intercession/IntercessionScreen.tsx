@@ -1,4 +1,4 @@
-import { formatArabicDate, localDateKey, toArabicDigits } from '@roi/shared';
+import { localDateKey } from '@roi/shared';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
   ArrowUpDown,
@@ -29,6 +29,7 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
+import { formatLocalDate, localDigits } from '../../lib/i18n/language';
 import { db, deviceClock } from '../db/client';
 import { ToolEmptyState } from '../help/ToolEmptyState';
 import { ToolHelpButton } from '../help/ToolHelpButton';
@@ -81,6 +82,7 @@ import {
   updatePerson,
   updatePrayer,
 } from './repository';
+import { INTERCESSION_STRINGS as S } from './strings';
 
 type IntercessionTab = 'prayers' | 'people';
 
@@ -91,20 +93,20 @@ function formatSinceDate(
   if (sinceLocalDate) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(sinceLocalDate);
     if (match) {
-      return formatArabicDate(
+      return formatLocalDate(
         new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
       );
     }
   }
-  return formatArabicDate(new Date(createdAt));
+  return formatLocalDate(new Date(createdAt));
 }
 
 /**
  * Full 2-tab تشفع (Intercession) screen (INT-01..INT-06, D-01..D-06).
  */
 const INTERCESSION_TABS = [
-  { id: 'prayers', label: 'الصلوات' },
-  { id: 'people', label: 'الأشخاص' },
+  { id: 'prayers', label: S.tabPrayers },
+  { id: 'people', label: S.tabPeople },
 ] as const;
 
 export function IntercessionScreen() {
@@ -362,7 +364,7 @@ export function IntercessionScreen() {
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="text-start text-xl font-bold text-foreground"
           >
-            تشفع
+            {S.title}
           </Text>
         </View>
 
@@ -370,7 +372,7 @@ export function IntercessionScreen() {
           <Pressable
             onPress={handleToggleSearch}
             accessibilityRole="button"
-            accessibilityLabel="ابحث في الصلوات"
+            accessibilityLabel={S.searchPrayers}
             accessibilityState={{ expanded: searchOpen }}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
@@ -384,7 +386,7 @@ export function IntercessionScreen() {
           <Pressable
             onPress={() => setSortOpen(true)}
             accessibilityRole="button"
-            accessibilityLabel="ترتيب الصلوات"
+            accessibilityLabel={S.sortPrayers}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
             <Icon as={ArrowUpDown} size={20} className="text-foreground" />
@@ -395,13 +397,13 @@ export function IntercessionScreen() {
             collapsable={false}
             onPress={() => router.push(ROUTES.intercessionAnswered)}
             accessibilityRole="button"
-            accessibilityLabel="الصلوات المستجابة"
+            accessibilityLabel={S.answeredPrayers}
             className="min-h-[44px] min-w-[44px] flex-row items-center justify-center gap-1 rounded-xl px-2"
           >
             <Icon as={CheckCircle2} size={20} className="text-accent" />
             {answeredCount > 0 ? (
               <Text className="text-sm font-bold text-accent">
-                {toArabicDigits(answeredCount)}
+                {localDigits(answeredCount)}
               </Text>
             ) : null}
           </Pressable>
@@ -411,7 +413,7 @@ export function IntercessionScreen() {
           <Pressable
             onPress={() => router.push(ROUTES.settingsIntercession)}
             accessibilityRole="button"
-            accessibilityLabel="إعدادات تشفع"
+            accessibilityLabel={S.settingsLabel}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
           >
             <Icon as={Settings} size={20} className="text-foreground" />
@@ -441,8 +443,8 @@ export function IntercessionScreen() {
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
-                placeholder="ابحث في الصلوات أو الأسماء..."
-                accessibilityLabel="ابحث في الصلوات أو الأسماء"
+                placeholder={S.searchPlaceholder}
+                accessibilityLabel={S.searchLabel}
                 className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
               />
             </AnimatedCollapse>
@@ -453,11 +455,11 @@ export function IntercessionScreen() {
                 <Pressable
                   onPress={handleOpenCreate}
                   accessibilityRole="button"
-                  accessibilityLabel="أضف صلاة"
+                  accessibilityLabel={S.addPrayer}
                   className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
                 >
                   <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-                    أضف صلاة
+                    {S.addPrayer}
                   </Text>
                   <Icon
                     as={Plus}
@@ -472,16 +474,15 @@ export function IntercessionScreen() {
             {counted.length > 0 ? (
               <View className="flex-row items-center justify-between rounded-2xl border border-border bg-card p-4">
                 <Text className="text-start text-sm font-bold text-foreground">
-                  صلوات النهاردة
+                  {S.todaysPrayers}
                 </Text>
                 {remainingToday === 0 ? (
                   <Text className="text-start text-sm font-bold text-accent">
-                    خلصت كل صلوات النهاردة ✓
+                    {S.allDoneToday}
                   </Text>
                 ) : (
                   <Text className="text-start text-sm font-bold text-foreground">
-                    فاضل {toArabicDigits(remainingToday)} من{' '}
-                    {toArabicDigits(counted.length)}
+                    {S.remainingToday(remainingToday, counted.length)}
                   </Text>
                 )}
               </View>
@@ -502,7 +503,7 @@ export function IntercessionScreen() {
                   maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                   className="text-center text-xl font-bold text-foreground"
                 >
-                  مفيش نتائج مطابقة
+                  {S.noResults}
                 </Text>
                 <Text className="text-center text-base text-muted-foreground">
                   {uiCopy('intercessionSearchEmptyBody', profile.gender)}
@@ -537,7 +538,7 @@ export function IntercessionScreen() {
                         {isPrayedToday ? (
                           <View className="rounded-lg bg-muted px-2 py-1">
                             <Text className="text-sm text-muted-foreground">
-                              اتصلى النهاردة ✓
+                              {S.prayedToday}
                             </Text>
                           </View>
                         ) : null}
@@ -546,7 +547,7 @@ export function IntercessionScreen() {
                       <Pressable
                         onPress={() => setMenuTarget(prayer)}
                         accessibilityRole="button"
-                        accessibilityLabel="خيارات الصلاة"
+                        accessibilityLabel={S.prayerOptions}
                         className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
                       >
                         <Icon
@@ -565,7 +566,7 @@ export function IntercessionScreen() {
                         })
                       }
                       accessibilityRole="button"
-                      accessibilityLabel="تفاصيل الصلاة"
+                      accessibilityLabel={S.prayerDetails}
                       className="min-h-[44px] justify-center"
                     >
                       <Text className="text-start text-base text-foreground">
@@ -575,19 +576,18 @@ export function IntercessionScreen() {
 
                     <View className="flex-row items-center justify-between gap-2">
                       <Text className="flex-1 text-start text-sm text-muted-foreground">
-                        من {sinceFormatted} • اتصلت{' '}
-                        {toArabicDigits(prayer.prayedCount)} مرة
+                        {`${S.since(sinceFormatted)} • ${S.prayedCount(prayer.prayedCount)}`}
                       </Text>
                       <Pressable
                         ref={index === 0 ? tourRefs['intercession-pray'] : undefined}
                         collapsable={false}
                         onPress={() => setPrayNoteTarget(prayer)}
                         accessibilityRole="button"
-                        accessibilityLabel="صليت"
+                        accessibilityLabel={S.prayed}
                         className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-4 py-2"
                       >
                         <Text className="text-sm font-bold text-primary-foreground">
-                          صليت
+                          {S.prayed}
                         </Text>
                       </Pressable>
                     </View>
@@ -602,8 +602,8 @@ export function IntercessionScreen() {
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
-                placeholder="ابحث في الصلوات أو الأسماء..."
-                accessibilityLabel="ابحث في الصلوات أو الأسماء"
+                placeholder={S.searchPlaceholder}
+                accessibilityLabel={S.searchLabel}
                 className="min-h-[44px] rounded-xl border border-input bg-card px-4 text-start text-base text-foreground"
               />
             </AnimatedCollapse>
@@ -612,11 +612,11 @@ export function IntercessionScreen() {
             <Pressable
               onPress={handleOpenCreatePerson}
               accessibilityRole="button"
-              accessibilityLabel="أضف شخص"
+              accessibilityLabel={S.addPerson}
               className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3"
             >
               <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-                أضف شخص
+                {S.addPerson}
               </Text>
               <Icon as={Plus} size={18} className="text-primary-foreground" />
             </Pressable>
@@ -628,13 +628,13 @@ export function IntercessionScreen() {
                   className="text-center text-xl font-bold text-foreground"
                 >
                   {searchOpen && searchQuery.trim()
-                    ? 'مفيش نتائج مطابقة'
-                    : 'مفيش أشخاص لسه'}
+                    ? S.noResults
+                    : S.noPeopleYet}
                 </Text>
                 <Text className="text-center text-base text-muted-foreground">
                   {searchOpen && searchQuery.trim()
                     ? uiCopy('intercessionSearchEmptyBody', profile.gender)
-                    : 'اضغط "أضف شخص" عشان تضيف حد لقائمتك وتقدر تختاره في الصلوات'}
+                    : S.noPeopleBody}
                 </Text>
               </View>
             ) : (
@@ -654,17 +654,17 @@ export function IntercessionScreen() {
                       })
                     }
                     accessibilityRole="button"
-                    accessibilityLabel={`${person.name} — ${toArabicDigits(person.activeCount)} صلوات`}
+                    accessibilityLabel={S.personA11y(person.name, person.activeCount)}
                     className="min-h-[44px] flex-1 justify-center gap-1"
                   >
                     <Text className="text-start text-base font-bold text-foreground">
                       {person.name}
                     </Text>
                     <Text className="text-start text-sm text-muted-foreground">
-                      {toArabicDigits(person.activeCount)} صلوات شغالة
+                      {S.activePrayers(person.activeCount)}
                       {person.lastPrayedAt !== null
-                        ? ` • آخر مرة: ${formatArabicDate(new Date(person.lastPrayedAt))}`
-                        : ' • لسه مفيش تسجيل'}
+                        ? S.lastPrayed(formatLocalDate(new Date(person.lastPrayedAt)))
+                        : S.notPrayedYet}
                     </Text>
                   </Pressable>
 
@@ -672,7 +672,7 @@ export function IntercessionScreen() {
                     <Pressable
                       onPress={() => setPersonMenuTarget(person)}
                       accessibilityRole="button"
-                      accessibilityLabel={`خيارات ${person.name}`}
+                      accessibilityLabel={S.optionsFor(person.name)}
                       className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl"
                     >
                       <Icon

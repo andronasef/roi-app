@@ -15,13 +15,13 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { useCallback, useEffect, useRef } from 'react';
 
 import { onlyWhenFinished } from './models';
+import { MEMORIZE_STRINGS } from './strings';
 
 export const MEMORIZE_VOICES_DIR = 'memorize_voices';
 export const MAX_RECORDING_DURATION_SEC = 120;
 
-/** Arabic guidance when OS microphone permission is denied (06-UI-SPEC.md). */
-export const MIC_PERMISSION_DENIED_COPY =
-  'إذن الميكروفون مقفول — افتحه من إعدادات الموبايل عشان تقدر تسجّل صوتك';
+/** Guidance when OS microphone permission is denied (06-UI-SPEC.md). */
+export const MIC_PERMISSION_DENIED_COPY = MEMORIZE_STRINGS.micPermissionDenied;
 
 /** Low-bitrate AAC mono preset (~480 KB max for a 120s clip) for fast Drive sync. */
 export const MEMORIZE_RECORDING_PRESET: RecordingOptions = {

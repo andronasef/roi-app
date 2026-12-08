@@ -1,6 +1,8 @@
 import { localDateKey, matches, normalizeArabic } from '@roi/shared';
 
+import { currentLanguage } from '../../lib/i18n/language';
 import type { intercessionPeople, prayerEvents, prayers } from '../db/schema';
+import { INTERCESSION_STRINGS as S } from './strings';
 
 export type PersonRow = typeof intercessionPeople.$inferSelect;
 export type PrayerRow = typeof prayers.$inferSelect;
@@ -19,14 +21,15 @@ export interface PrayerSortOption {
 }
 
 export const PRAYER_SORTS: readonly PrayerSortOption[] = [
-  { id: 'random', label: 'عشوائي' },
-  { id: 'neglected', label: 'الأكتر إهمالاً' },
-  { id: 'oldest', label: 'الأقدم إضافة' },
-  { id: 'newest', label: 'الأحدث إضافة' },
-  { id: 'alphabetical', label: 'أبجدي' },
+  { id: 'random', label: S.sortRandom },
+  { id: 'neglected', label: S.sortNeglected },
+  { id: 'oldest', label: S.sortOldest },
+  { id: 'newest', label: S.sortNewest },
+  { id: 'alphabetical', label: S.sortAlphabetical },
 ] as const;
 
-export const DEFAULT_PERSON_LABEL = 'عام';
+/** Group label for prayers without a person (General). Display-only; never stored. */
+export const DEFAULT_PERSON_LABEL = S.defaultPersonLabel;
 
 export interface PrayerWithStats extends PrayerRow {
   prayedCount: number;
@@ -153,7 +156,7 @@ function compareByMode(
     case 'alphabetical': {
       const cmp = normalizeArabic(a.body).localeCompare(
         normalizeArabic(b.body),
-        'ar',
+        currentLanguage(),
       );
       return cmp !== 0 ? cmp : a.createdAt - b.createdAt;
     }
@@ -265,7 +268,7 @@ export function groupPrayersByPerson(
   return Array.from(buckets.values()).sort((a, b) =>
     normalizeArabic(a.personName).localeCompare(
       normalizeArabic(b.personName),
-      'ar',
+      currentLanguage(),
     ),
   );
 }
