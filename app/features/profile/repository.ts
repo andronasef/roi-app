@@ -246,8 +246,11 @@ function normalizeHomeTiles(
     HOME_TOOL_IDS.map((id, index) => [id, index]),
   );
 
-  // Tools added by a newer build go under the saved layout instead of at their default
-  // cell, so they never push the user's tiles around.
+  // Tools added by a newer build arrive HIDDEN: the user's Home never changes on its own.
+  // What's New announces the tool and the Home editor lists it (with a «جديد» badge) so the
+  // user adds it if they want. Its rect sits under the saved layout, so turning it on never
+  // pushes the user's tiles around. (Fresh installs have no saved layout and get
+  // DEFAULT_HOME_TILES, where every tool is visible.)
   let bottom = rows(
     [...byId.values()].filter(
       (t): t is HomeTileConfig & Rect => t.visible && hasGrid(t),
@@ -257,7 +260,7 @@ function normalizeHomeTiles(
     const existing = byId.get(id);
     if (existing) return { ...existing };
     const base = DEFAULT_HOME_TILES.find((t) => t.id === id)!;
-    const tile = { ...base, order: index, x: 0, y: bottom };
+    const tile = { ...base, visible: false, order: index, x: 0, y: bottom };
     bottom += tile.h ?? 1;
     return tile;
   });

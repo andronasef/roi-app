@@ -179,14 +179,12 @@ describe("HomeScreen tools, MMKV flags & ContentRefreshContext", () => {
         "prayToday",
       ]);
 
-      // In Phase 5 (D-13), leyaana, intercession, and gratitude are rendered while memorize stays hidden
+      // memorize stays hidden as saved; tools missing from the saved layout arrive hidden too
+      // (a new build never adds tiles to Home on its own).
       expect(toolIds(getVisibleHomeTools(readHomeTiles(db)))).toEqual([
         "gratitude",
         "leyaana",
         "intercession",
-        "dailyBlessing",
-        "dailyName",
-        "prayToday",
       ]);
 
       // When future tools are implemented, visibility and order sort apply deterministically

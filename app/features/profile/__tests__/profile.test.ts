@@ -196,7 +196,7 @@ describe("profile repository & gender-aware personalization", () => {
     }
   });
 
-  it("places newly added home tiles under a saved layout without moving it", () => {
+  it("adds tools from a newer build hidden, under the saved layout, without moving it", () => {
     const { sqlite, db } = openMigratedMemoryDb();
     try {
       const ids = [
@@ -235,7 +235,8 @@ describe("profile repository & gender-aware personalization", () => {
       // Stacked below the old layout (rows 0..11), none overlapping: 4x2, 4x2, 4x3.
       const rect = (id: string) => {
         const t = read.find((r) => r.id === id)!;
-        expect(t.visible).toBe(true);
+        // Hidden: the user adds it from the Home editor if they want it.
+        expect(t.visible).toBe(false);
         return [t.x, t.y, t.w, t.h];
       };
       expect(rect("dailyBlessing")).toEqual([0, 12, 4, 2]);

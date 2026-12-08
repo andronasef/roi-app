@@ -22,6 +22,7 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
   - How-to and examples in `backend/docs/API.md`.
 
 ### Changed
+- **New tools no longer appear on Home by themselves.** After an update, a new tool starts hidden; What's New announces it, and the Home editor (تعديل الأدوات) lists it with a «جديد» badge so you add it if you want. New installs still start with every tool on Home.
 - Public content API: `GET /snapshots/:type?lang=en` and `contentDelta(sinceVersion, lang)` return content in that language. Without `lang` they return Arabic exactly as before, so older app versions keep working.
 
 ### Fixed
