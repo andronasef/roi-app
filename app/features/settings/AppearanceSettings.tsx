@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { LanguagePicker } from '../../components/LanguagePicker';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import {
@@ -13,7 +14,7 @@ import {
 } from '../../constants/appearance';
 import { useAppearance } from '../../hooks/use-appearance';
 import { useThemePreference } from '../../hooks/use-theme-preference';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import { ColorPickerDialog } from './ColorPickerDialog';
 import { SettingsPage } from './SettingsLayout';
 import { THEME_OPTIONS_UI } from './options';
@@ -36,7 +37,7 @@ export function AppearanceSettings() {
 
   return (
     <SettingsPage
-      title={ar.settingsAppearanceSection}
+      title={L.settingsAppearanceSection}
       overlays={
         <ColorPickerDialog
           open={pickerOpen}
@@ -47,13 +48,15 @@ export function AppearanceSettings() {
       }
     >
       <View className="gap-4 rounded-2xl border border-border bg-card p-4">
-        <View className="gap-2">
+        <LanguagePicker />
+
+        <View className="gap-2 border-t border-border pt-4">
           <Text className="text-start text-sm font-bold text-foreground">
-            {ar.themeLabel}
+            {L.themeLabel}
           </Text>
           <View
             accessibilityRole="radiogroup"
-            accessibilityLabel={ar.themeLabel}
+            accessibilityLabel={L.themeLabel}
             className="flex-row gap-2"
           >
             {THEME_OPTIONS_UI.map((option) => {
@@ -86,11 +89,11 @@ export function AppearanceSettings() {
 
         <View className="gap-2 border-t border-border pt-4">
           <Text className="text-start text-sm font-bold text-foreground">
-            {ar.accentLabel}
+            {L.accentLabel}
           </Text>
           <View
             accessibilityRole="radiogroup"
-            accessibilityLabel={ar.accentLabel}
+            accessibilityLabel={L.accentLabel}
             className="flex-row gap-3"
           >
             {ACCENTS.map((a) => {
@@ -118,7 +121,7 @@ export function AppearanceSettings() {
             <Pressable
               onPress={() => setPickerOpen(true)}
               accessibilityRole="radio"
-              accessibilityLabel={ar.accentCustom}
+              accessibilityLabel={L.accentCustom}
               accessibilityState={{ checked: accent === CUSTOM_ACCENT }}
               className={`h-11 w-11 items-center justify-center rounded-full border-2 ${
                 accent === CUSTOM_ACCENT

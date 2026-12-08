@@ -58,7 +58,7 @@ import {
 import { useProfile } from '@/features/profile/context';
 import { uiCopy } from '@/features/profile/ui-copy';
 import { useContentVersion } from '@/features/sync/ContentGate';
-import ar from '@/locales/ar.json';
+import L from '@/locales';
 
 type BrowseKind = 'name_of_god' | 'blessing';
 
@@ -267,7 +267,7 @@ export default function LeyaanaBrowseRoute() {
           className="min-h-[44px] shrink-0 flex-row items-center gap-1 rounded-xl border border-border bg-card px-3 py-2"
         >
           <Text numberOfLines={1} textBreakStrategy="simple" className="text-sm font-bold text-foreground">
-            {ar.addPersonalItem}
+            {L.addPersonalItem}
           </Text>
           <Icon as={Plus} size={16} className="text-foreground" />
         </Pressable>
@@ -332,7 +332,7 @@ export default function LeyaanaBrowseRoute() {
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
               className="text-center text-xl font-bold text-foreground"
             >
-              {ar.emptySearchTitle}
+              {L.emptySearchTitle}
             </Text>
             <Text className="text-center text-base text-muted-foreground">
               {uiCopy('leyaanaEmptySearchBody', profile.gender)}

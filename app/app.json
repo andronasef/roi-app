@@ -23,7 +23,8 @@
         "AppStoreCountry": "eg",
         "CFBundleDevelopmentRegion": "ar",
         "CFBundleLocalizations": [
-          "ar"
+          "ar",
+          "en"
         ],
         "ITSAppUsesNonExemptEncryption": false
       },
@@ -101,13 +102,7 @@
           }
         }
       ],
-      [
-        "expo-localization",
-        {
-          "supportsRTL": true,
-          "forcesRTL": true
-        }
-      ],
+      "expo-localization",
       [
         "expo-font",
         {

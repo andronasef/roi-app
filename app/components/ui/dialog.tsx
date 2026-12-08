@@ -1,7 +1,7 @@
 import { Icon } from '@/components/ui/icon';
 import { NativeOnlyAnimatedView } from '@/components/ui/native-only-animated-view';
 import { cn } from '@/lib/utils';
-import ar from '@/locales/ar.json';
+import L from '@/locales';
 import * as DialogPrimitive from '@rn-primitives/dialog';
 import { X } from 'lucide-react-native';
 import * as React from 'react';
@@ -134,7 +134,7 @@ function DialogContent({
           {items.filter(isFooter)}
           <DialogPrimitive.Close
             accessibilityRole="button"
-            accessibilityLabel={ar.close}
+            accessibilityLabel={L.close}
             className={cn(
               'absolute end-4 top-4 rounded active:opacity-70',
               Platform.select({
@@ -146,7 +146,7 @@ function DialogContent({
               as={X}
               className={cn('text-muted-foreground web:pointer-events-none size-5 shrink-0')}
             />
-            <Text className="sr-only">{ar.close}</Text>
+            <Text className="sr-only">{L.close}</Text>
           </DialogPrimitive.Close>
         </DialogPrimitive.Content>
       </DialogOverlay>

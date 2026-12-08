@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 
 import { ThemedSwitch } from '../../components/ThemedSwitch';
 import { Text } from '../../components/ui/text';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import { db, deviceClock } from '../db/client';
 import {
   ArabicTimePickerModal,
@@ -84,7 +84,7 @@ export function IntercessionSettings() {
       <SettingsGroup>
         <SettingsRow
           icon={ArrowDownUp}
-          label={ar.settingsIntercessionSort}
+          label={L.settingsIntercessionSort}
           value={PRAYER_SORTS.find((o) => o.id === defaultSort)?.label}
           onPress={() => setSortOpen(true)}
         />

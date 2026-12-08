@@ -26,7 +26,7 @@ import { SharePromptHost } from '@/features/share-prompt/SharePromptHost';
 import { ContentGate } from '@/features/sync/ContentGate';
 import { registerDailyDriveSyncTask } from '@/features/sync/background-sync';
 import { runDriveSync } from '@/features/sync/drive-sync';
-import ar from '@/locales/ar.json';
+import L from '@/locales';
 import { getDriveInitialSyncDone, getThemePreference } from '@/services/storage';
 import {
   getTelemetryConsent,
@@ -130,7 +130,7 @@ export default function RootLayout() {
         >
           {statusBar}
           <Text className="text-center text-base text-foreground">
-            {ar.migrationError}
+            {L.migrationError}
           </Text>
         </SafeAreaView>
       </View>

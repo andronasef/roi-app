@@ -41,7 +41,7 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import { db, deviceClock } from '../db/client';
 import { ToolEmptyState } from '../help/ToolEmptyState';
 import { ToolHelpButton } from '../help/ToolHelpButton';
@@ -99,18 +99,18 @@ import {
 export type LeyaanaTab = 'verses' | 'names' | 'blessings' | 'favorites';
 
 const TABS: readonly { id: LeyaanaTab; label: string }[] = [
-  { id: 'verses', label: ar.tabVerses },
-  { id: 'names', label: ar.tabNamesOfGod },
-  { id: 'blessings', label: ar.tabBlessings },
-  { id: 'favorites', label: ar.tabFavorites },
+  { id: 'verses', label: L.tabVerses },
+  { id: 'names', label: L.tabNamesOfGod },
+  { id: 'blessings', label: L.tabBlessings },
+  { id: 'favorites', label: L.tabFavorites },
 ];
 
 const FAVORITE_FILTERS: readonly { id: ContentKind | 'all'; label: string }[] =
   [
     { id: 'all', label: 'الكل' },
-    { id: 'verse', label: ar.tabVerses },
-    { id: 'name_of_god', label: ar.tabNamesOfGod },
-    { id: 'blessing', label: ar.tabBlessings },
+    { id: 'verse', label: L.tabVerses },
+    { id: 'name_of_god', label: L.tabNamesOfGod },
+    { id: 'blessing', label: L.tabBlessings },
   ];
 
 const KIND_BADGE_LABELS: Record<ContentKind, string> = {
@@ -192,7 +192,7 @@ export function CopiedToast({ visible }: { visible: boolean }) {
       className="absolute self-center rounded-full bg-primary px-6 py-3 shadow-md"
     >
       <Text className="text-sm font-bold text-primary-foreground">
-        {ar.copiedToast}
+        {L.copiedToast}
       </Text>
     </Animated.View>
   );
@@ -617,7 +617,7 @@ export function LeyaanaScreen() {
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="text-start text-xl font-bold text-foreground"
           >
-            {ar.leyaanaTitle}
+            {L.leyaanaTitle}
           </Text>
         </View>
         <View className="shrink-0 flex-row items-center gap-1">
@@ -632,7 +632,7 @@ export function LeyaanaScreen() {
               textBreakStrategy="simple"
               className="text-sm font-bold text-foreground"
             >
-              {ar.addPersonalItem}
+              {L.addPersonalItem}
             </Text>
             <Icon as={Plus} size={16} className="text-foreground" />
           </Pressable>
@@ -669,7 +669,7 @@ export function LeyaanaScreen() {
 
             {snapshot.dailyVerse ? (
               <PeriodVerseCard
-                badgeLabel={ar.dailyVerseBadge}
+                badgeLabel={L.dailyVerseBadge}
                 assignment={snapshot.dailyVerse}
                 renderedText={personalize(
                   {
@@ -709,7 +709,7 @@ export function LeyaanaScreen() {
                 }
               >
                 <PeriodVerseCard
-                  badgeLabel={ar.weeklyVerseBadge}
+                  badgeLabel={L.weeklyVerseBadge}
                   assignment={snapshot.weeklyVerse}
                   renderedText={personalize(
                     {
@@ -748,7 +748,7 @@ export function LeyaanaScreen() {
                 }
               >
                 <PeriodVerseCard
-                  badgeLabel={ar.monthlyVerseBadge}
+                  badgeLabel={L.monthlyVerseBadge}
                   assignment={snapshot.monthlyVerse}
                   renderedText={personalize(
                     {
@@ -783,13 +783,13 @@ export function LeyaanaScreen() {
             <Link href={ROUTES.leyaanaHistory} asChild>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={ar.viewHistory}
+                accessibilityLabel={L.viewHistory}
                 className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-border bg-card p-4"
               >
                 <View className="flex-row items-center gap-3">
                   <Icon as={History} size={20} className="text-accent" />
                   <Text className="text-start text-base font-bold text-foreground">
-                    {ar.viewHistory}
+                    {L.viewHistory}
                   </Text>
                 </View>
                 <Icon
@@ -854,7 +854,7 @@ export function LeyaanaScreen() {
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={ar.browseAllNames}
+                accessibilityLabel={L.browseAllNames}
                 className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-4"
               >
                 <Icon
@@ -863,7 +863,7 @@ export function LeyaanaScreen() {
                   className="text-primary-foreground"
                 />
                 <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-                  {ar.browseAllNames}
+                  {L.browseAllNames}
                 </Text>
               </Pressable>
             </Link>
@@ -923,7 +923,7 @@ export function LeyaanaScreen() {
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={ar.browseAllBlessings}
+                accessibilityLabel={L.browseAllBlessings}
                 className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl bg-primary px-6 py-4"
               >
                 <Icon
@@ -932,7 +932,7 @@ export function LeyaanaScreen() {
                   className="text-primary-foreground"
                 />
                 <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-                  {ar.browseAllBlessings}
+                  {L.browseAllBlessings}
                 </Text>
               </Pressable>
             </Link>

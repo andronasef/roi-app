@@ -18,7 +18,7 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { PRIVACY_POLICY_URL, ROUTES, SUPPORT_URLS } from '../../constants/app';
 import { useThemePreference } from '../../hooks/use-theme-preference';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import { track } from '../../services/telemetry';
 import { db } from '../db/client';
 import { getGoogleAccountStatus } from '../google/auth';
@@ -58,14 +58,14 @@ function readToolSummaries() {
     leyaana.monthlyEnabled,
   ].filter(Boolean).length;
   return {
-    leyaana: leyaanaOn ? LEYAANA_COUNT_LABELS[leyaanaOn] : ar.settingsReminderOff,
+    leyaana: leyaanaOn ? LEYAANA_COUNT_LABELS[leyaanaOn] : L.settingsReminderOff,
     memorize: memorize.reminderEnabled
       ? formatArabicTime12h(memorize.reminderHour, memorize.reminderMinute)
-      : ar.settingsReminderOff,
+      : L.settingsReminderOff,
     sort: PRAYER_SORTS.find((o) => o.id === sort)?.label,
     gratitude: gratitude.enabled
       ? formatArabicTime12h(gratitude.hour, gratitude.minute)
-      : ar.settingsReminderOff,
+      : L.settingsReminderOff,
   };
 }
 
@@ -141,7 +141,7 @@ export function SettingsScreen() {
 
   const accountValue = [
     profile.name.trim(),
-    googleConnected ? ar.settingsGoogleConnected : null,
+    googleConnected ? L.settingsGoogleConnected : null,
   ]
     .filter(Boolean)
     .join(' • ');
@@ -172,7 +172,7 @@ export function SettingsScreen() {
     },
     {
       id: 'whatsapp',
-      label: ar.settingsWhatsapp,
+      label: L.settingsWhatsapp,
       icon: MessageCircle,
       action: { type: 'url', url: SUPPORT_URLS.whatsapp } as const,
       external: true,
@@ -188,7 +188,7 @@ export function SettingsScreen() {
 
   return (
     <SettingsPage
-      title={ar.settingsTitle}
+      title={L.settingsTitle}
       isRoot
       overlays={
         <SharePromptCard
@@ -202,16 +202,16 @@ export function SettingsScreen() {
         />
       }
     >
-      <SettingsGroup title={ar.settingsGeneralSection}>
+      <SettingsGroup title={L.settingsGeneralSection}>
         <SettingsRow
           icon={UserRound}
-          label={ar.settingsAccountSection}
+          label={L.settingsAccountSection}
           value={accountValue || undefined}
           href={ROUTES.settingsAccount}
         />
         <SettingsRow
           icon={Palette}
-          label={ar.settingsAppearanceSection}
+          label={L.settingsAppearanceSection}
           value={[themeLabel, fontLabel]
             .filter(Boolean)
             .join(' • ')}
@@ -225,7 +225,7 @@ export function SettingsScreen() {
         />
       </SettingsGroup>
 
-      <SettingsGroup title={ar.settingsToolsSection}>
+      <SettingsGroup title={L.settingsToolsSection}>
         {(
           [
             ['leyaana', ROUTES.settingsLeyaana, tools.leyaana],
@@ -244,7 +244,7 @@ export function SettingsScreen() {
         ))}
       </SettingsGroup>
 
-      <SettingsGroup title={ar.settingsSupportSection}>
+      <SettingsGroup title={L.settingsSupportSection}>
         <SettingsRow
           icon={History}
           label="سجل التحديثات"

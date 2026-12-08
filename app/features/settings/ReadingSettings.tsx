@@ -14,7 +14,7 @@ import Animated, {
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { FONT_FAMILIES } from '../../constants/theme';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import {
   Scripture,
   ScriptureSizeSlider,
@@ -109,7 +109,7 @@ function FontCarousel() {
     <View className="gap-3">
       {/* RTL: the first child sits on the right, so "previous" comes first. */}
       <View className="flex-row items-center gap-2">
-        {arrow(page - 1, ChevronRight, ar.fontPrev)}
+        {arrow(page - 1, ChevronRight, L.fontPrev)}
         <GestureDetector gesture={pan}>
           <View
             className="flex-1 overflow-hidden"
@@ -117,7 +117,7 @@ function FontCarousel() {
           >
             <Animated.View
               accessibilityRole="radiogroup"
-              accessibilityLabel={ar.fontLabel}
+              accessibilityLabel={L.fontLabel}
               className="flex-row"
               style={[{ width: width * PAGES.length }, trackStyle]}
             >
@@ -164,7 +164,7 @@ function FontCarousel() {
             </Animated.View>
           </View>
         </GestureDetector>
-        {arrow(page + 1, ChevronLeft, ar.fontNext)}
+        {arrow(page + 1, ChevronLeft, L.fontNext)}
       </View>
 
       <View className="flex-row justify-center gap-1.5" aria-hidden>
@@ -191,14 +191,14 @@ export function ReadingSection() {
 
       <View className="gap-2">
         <Text className="text-start text-sm font-bold text-foreground">
-          {ar.fontLabel}
+          {L.fontLabel}
         </Text>
         <FontCarousel />
       </View>
 
       <View className="gap-2 border-t border-border pt-4">
         <Text className="text-start text-sm font-bold text-foreground">
-          {ar.scriptureSizeLabel}
+          {L.scriptureSizeLabel}
         </Text>
         <ScriptureSizeSlider />
       </View>

@@ -36,7 +36,7 @@ import { useProfile } from '@/features/profile/context';
 import { uiCopy } from '@/features/profile/ui-copy';
 import { Scripture } from '@/features/scripture/scripture';
 import { useContentVersion } from '@/features/sync/ContentGate';
-import ar from '@/locales/ar.json';
+import L from '@/locales';
 
 /**
  * السجل route (/leyaana/history):
@@ -118,7 +118,7 @@ export default function LeyaanaHistoryRoute() {
               maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
               className="text-center text-xl font-bold text-foreground"
             >
-              {ar.emptyHistoryTitle}
+              {L.emptyHistoryTitle}
             </Text>
             <Text className="text-center text-base text-muted-foreground">
               {uiCopy('leyaanaEmptyHistoryBody', profile.gender)}
@@ -131,10 +131,10 @@ export default function LeyaanaHistoryRoute() {
           );
           const badge =
             item.periodType === 'daily'
-              ? ar.dailyVerseBadge
+              ? L.dailyVerseBadge
               : item.periodType === 'weekly'
-                ? ar.weeklyVerseBadge
-                : ar.monthlyVerseBadge;
+                ? L.weeklyVerseBadge
+                : L.monthlyVerseBadge;
           const periodRange = formatPeriodBadge(
             item.periodType,
             item.periodKey,

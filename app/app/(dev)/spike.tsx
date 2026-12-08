@@ -28,17 +28,17 @@ import {
   summaryLine,
   type SpikeCheckResult,
 } from '@/features/spike/runner';
-import ar from '@/locales/ar.json';
+import L from '@/locales';
 
 const CHECK_TITLES: Record<string, string> = {
-  spikeRowRtl: ar.spikeRowRtl,
-  spikeRowFonts: ar.spikeRowFonts,
-  spikeRowMmkv: ar.spikeRowMmkv,
-  spikeRowSqlite: ar.spikeRowSqlite,
-  spikeRowReanimated: ar.spikeRowReanimated,
-  spikeRowFsrs: ar.spikeRowFsrs,
-  spikeRowFirebase: ar.spikeRowFirebase,
-  spikeRowWidget: ar.spikeRowWidget,
+  spikeRowRtl: L.spikeRowRtl,
+  spikeRowFonts: L.spikeRowFonts,
+  spikeRowMmkv: L.spikeRowMmkv,
+  spikeRowSqlite: L.spikeRowSqlite,
+  spikeRowReanimated: L.spikeRowReanimated,
+  spikeRowFsrs: L.spikeRowFsrs,
+  spikeRowFirebase: L.spikeRowFirebase,
+  spikeRowWidget: L.spikeRowWidget,
 };
 
 type ManualStatus = 'idle' | 'running' | 'pass' | 'fail';
@@ -129,12 +129,12 @@ export default function SpikeScreen() {
 
   const googleStatusText =
     googleStatus === 'pass'
-      ? ar.spikeStatusPass
+      ? L.spikeStatusPass
       : googleStatus === 'fail'
-        ? ar.spikeStatusFail
+        ? L.spikeStatusFail
         : googleStatus === 'running'
-          ? ar.spikeRunning
-          : ar.spikeStatusPending;
+          ? L.spikeRunning
+          : L.spikeStatusPending;
 
   return (
     <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-background">
@@ -145,7 +145,7 @@ export default function SpikeScreen() {
       {from === 'widget' ? (
         <View className="rounded-2xl border border-accent bg-card px-4 py-3">
           <Text className="text-center text-base font-bold text-foreground">
-            {ar.spikeFromWidgetBanner}
+            {L.spikeFromWidgetBanner}
           </Text>
         </View>
       ) : null}
@@ -154,24 +154,24 @@ export default function SpikeScreen() {
         accessibilityRole="header"
         className="text-center text-2xl font-bold text-foreground"
       >
-        {ar.spikeTitle}
+        {L.spikeTitle}
       </Text>
 
       <View className="flex-row items-center justify-between rounded-2xl border border-border bg-card p-4">
         <Text testID={currentSummaryLine} className="text-base font-bold text-foreground">
           {running
-            ? ar.spikeRunning
-            : `${ar.spikeSummaryLabel}: ${toArabicDigits(passCount)} ${ar.spikePassCountLabel} · ${toArabicDigits(failCount)} ${ar.spikeFailCountLabel}`}
+            ? L.spikeRunning
+            : `${L.spikeSummaryLabel}: ${toArabicDigits(passCount)} ${L.spikePassCountLabel} · ${toArabicDigits(failCount)} ${L.spikeFailCountLabel}`}
         </Text>
         <Pressable
           onPress={() => void handleRerun()}
           accessibilityRole="button"
-          accessibilityLabel={ar.spikeRerun}
+          accessibilityLabel={L.spikeRerun}
           style={{ minHeight: MIN_TOUCH, minWidth: MIN_TOUCH }}
           className="items-center justify-center rounded-xl bg-primary px-4 py-2"
         >
           <Text className="text-sm font-medium text-primary-foreground">
-            {ar.spikeRerun}
+            {L.spikeRerun}
           </Text>
         </Pressable>
       </View>
@@ -194,12 +194,12 @@ export default function SpikeScreen() {
                     isPass ? 'text-accent' : 'text-destructive'
                   }`}
                 >
-                  {isPass ? ar.spikeStatusPass : ar.spikeStatusFail}
+                  {isPass ? L.spikeStatusPass : L.spikeStatusFail}
                 </Text>
               </View>
               {result.id === 'rtl' ? (
                 <Text className="text-xs text-muted-foreground">
-                  {`${ar.spikeLocaleLabel}: ${localeTag}`}
+                  {`${L.spikeLocaleLabel}: ${localeTag}`}
                 </Text>
               ) : null}
               {result.reason ? (
@@ -217,7 +217,7 @@ export default function SpikeScreen() {
           accessibilityRole="header"
           className="text-base font-bold text-foreground"
         >
-          {ar.spikeManualHeading}
+          {L.spikeManualHeading}
         </Text>
 
         <View
@@ -226,33 +226,33 @@ export default function SpikeScreen() {
         >
           <View className="flex-1">
             <Text className="text-sm font-medium text-foreground">
-              {ar.spikeManualConsent}
+              {L.spikeManualConsent}
             </Text>
             <Text className="text-xs text-muted-foreground">
-              {consentEnabled ? ar.spikeManualConsentOn : ar.spikeManualConsentOff}
+              {consentEnabled ? L.spikeManualConsentOn : L.spikeManualConsentOff}
             </Text>
           </View>
           <Switch
             value={consentEnabled}
             onValueChange={(next) => void handleToggleConsent(next)}
             accessibilityRole="switch"
-            accessibilityLabel={ar.spikeManualConsent}
+            accessibilityLabel={L.spikeManualConsent}
           />
         </View>
 
         <Pressable
           onPress={() => void handleSendTestEvent()}
           accessibilityRole="button"
-          accessibilityLabel={ar.spikeManualTestEvent}
+          accessibilityLabel={L.spikeManualTestEvent}
           style={{ minHeight: MIN_TOUCH }}
           className="flex-row items-center justify-between rounded-xl border border-border bg-background px-4 py-2.5"
         >
           <Text className="text-sm font-medium text-foreground">
-            {ar.spikeManualTestEvent}
+            {L.spikeManualTestEvent}
           </Text>
           {eventSent ? (
             <Text className="text-xs font-bold text-accent">
-              {ar.spikeManualEventSent}
+              {L.spikeManualEventSent}
             </Text>
           ) : null}
         </Pressable>
@@ -260,36 +260,36 @@ export default function SpikeScreen() {
         <Pressable
           onPress={triggerSpikeTestCrash}
           accessibilityRole="button"
-          accessibilityLabel={ar.spikeManualTestCrash}
+          accessibilityLabel={L.spikeManualTestCrash}
           style={{ minHeight: MIN_TOUCH }}
           className="items-center justify-center rounded-xl border border-border bg-background px-4 py-2.5"
         >
           <Text className="text-sm font-medium text-foreground">
-            {ar.spikeManualTestCrash}
+            {L.spikeManualTestCrash}
           </Text>
         </Pressable>
 
         <Pressable
           onPress={() => throwSpikeSentinelError()}
           accessibilityRole="button"
-          accessibilityLabel={ar.spikeManualSentinelError}
+          accessibilityLabel={L.spikeManualSentinelError}
           style={{ minHeight: MIN_TOUCH }}
           className="items-center justify-center rounded-xl border border-border bg-background px-4 py-2.5"
         >
           <Text className="text-sm font-medium text-foreground">
-            {ar.spikeManualSentinelError}
+            {L.spikeManualSentinelError}
           </Text>
         </Pressable>
 
         <Pressable
           onPress={() => void handleGoogleSignIn()}
           accessibilityRole="button"
-          accessibilityLabel={ar.spikeManualGoogleSignIn}
+          accessibilityLabel={L.spikeManualGoogleSignIn}
           style={{ minHeight: MIN_TOUCH }}
           className="flex-row items-center justify-between rounded-xl border border-border bg-background px-4 py-2.5"
         >
           <Text className="text-sm font-medium text-foreground">
-            {ar.spikeManualGoogleSignIn}
+            {L.spikeManualGoogleSignIn}
           </Text>
           <Text className="text-xs font-bold text-muted-foreground">
             {googleStatusText}
@@ -301,7 +301,7 @@ export default function SpikeScreen() {
 
         <View className="rounded-xl border border-border bg-background p-3">
           <Text className="text-xs leading-5 text-muted-foreground">
-            {ar.spikeManualWidgetInstructions}
+            {L.spikeManualWidgetInstructions}
           </Text>
         </View>
       </View>

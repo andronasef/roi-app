@@ -25,10 +25,15 @@ import { Text } from '../../components/ui/text';
 import { DEV_TOOLS_ENABLED } from '../../constants/app';
 import { CONTENT_STAGES } from '../../constants/sync';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import { track } from '../../services/telemetry';
 import { db, deviceClock } from '../db/client';
 import { createSyncApiClient } from './api';
+import {
+  markContentLanguageCurrent,
+  needsContentLanguageRefresh,
+  refreshContentLanguage,
+} from './content-language';
 import { runDeltaSyncIfDue } from './delta-sync';
 import { readSyncState, runFirstDownload } from './first-download';
 import { createExpoStagingStore } from './staging';
@@ -49,9 +54,9 @@ export interface DeriveGateModeInput {
 }
 
 const STAGE_LABELS: Record<SnapshotType, string> = {
-  verses: ar.stageVerses,
-  names_of_god: ar.stageNamesOfGod,
-  blessings: ar.stageBlessings,
+  verses: L.stageVerses,
+  names_of_god: L.stageNamesOfGod,
+  blessings: L.stageBlessings,
 };
 
 /** Allow deferred Phase 1 (dev) spike/torture deep links offline when DEV_TOOLS_ENABLED is true (D-13). */
@@ -173,6 +178,7 @@ export function ContentGate({ children }: { children: ReactNode }) {
       } catch {
         // Telemetry failure must never block completion transition.
       }
+      markContentLanguageCurrent();
       setLastContentVersion(result.contentVersion);
       setContentVersionTick((tick) => tick + 1);
       setDownloadStatus('idle');
@@ -247,6 +253,25 @@ export function ContentGate({ children }: { children: ReactNode }) {
       return;
     }
     deltaCheckedThisOnlineRef.current = true;
+    if (needsContentLanguageRefresh()) {
+      // The user changed the app language: re-download the library in the new
+      // language (deltas only carry changed items, so they cannot do this).
+      // Until it finishes, the old-language library stays on screen.
+      void refreshContentLanguage({
+        db,
+        clock: deviceClock,
+        api: createSyncApiClient(),
+        staging: createExpoStagingStore(),
+      })
+        .then((result) => {
+          setLastContentVersion(result.contentVersion);
+          setContentVersionTick((tick) => tick + 1);
+        })
+        .catch(() => {
+          // Retried on the next foreground / reconnect.
+        });
+      return;
+    }
     void runDeltaSyncIfDue({
       db,
       clock: deviceClock,
@@ -338,21 +363,21 @@ export function ContentGate({ children }: { children: ReactNode }) {
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="text-center text-xl font-bold text-foreground"
           >
-            {ar.offlineGateTitle}
+            {L.offlineGateTitle}
           </Text>
           <Text className="text-center text-base text-muted-foreground">
-            {ar.offlineGateBody}
+            {L.offlineGateBody}
           </Text>
           <Pressable
             onPress={() => {
               void handleRetry();
             }}
             accessibilityRole="button"
-            accessibilityLabel={ar.retryButton}
+            accessibilityLabel={L.retryButton}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-primary px-6 py-3"
           >
             <Text className="text-sm font-bold text-primary-foreground">
-              {ar.retryButton}
+              {L.retryButton}
             </Text>
           </Pressable>
         </View>
@@ -374,7 +399,7 @@ export function ContentGate({ children }: { children: ReactNode }) {
           maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
           className="text-center text-xl font-bold text-foreground"
         >
-          {ar.downloadingTitle}
+          {L.downloadingTitle}
         </Text>
         <Text className="text-center text-base text-foreground">
           {stageLabel}
@@ -398,18 +423,18 @@ export function ContentGate({ children }: { children: ReactNode }) {
         {mode === 'paused' ? (
           <>
             <Text className="text-center text-sm text-muted-foreground">
-              {ar.downloadPausedNotice}
+              {L.downloadPausedNotice}
             </Text>
             <Pressable
               onPress={() => {
                 void handleRetry();
               }}
               accessibilityRole="button"
-              accessibilityLabel={ar.retryButton}
+              accessibilityLabel={L.retryButton}
               className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-primary px-6 py-3"
             >
               <Text className="text-sm font-bold text-primary-foreground">
-                {ar.retryButton}
+                {L.retryButton}
               </Text>
             </Pressable>
           </>
@@ -418,18 +443,18 @@ export function ContentGate({ children }: { children: ReactNode }) {
         {mode === 'error' ? (
           <>
             <Text className="text-center text-sm text-destructive">
-              {ar.downloadErrorNotice}
+              {L.downloadErrorNotice}
             </Text>
             <Pressable
               onPress={() => {
                 void handleRetry();
               }}
               accessibilityRole="button"
-              accessibilityLabel={ar.retryButton}
+              accessibilityLabel={L.retryButton}
               className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-primary px-6 py-3"
             >
               <Text className="text-sm font-bold text-primary-foreground">
-                {ar.retryButton}
+                {L.retryButton}
               </Text>
             </Pressable>
           </>

@@ -1,19 +1,19 @@
 import type { ScriptureFontCandidate, ThemePreference } from '../../constants/theme';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 
 export const THEME_OPTIONS_UI: readonly { value: ThemePreference; label: string }[] = [
-  { value: 'system', label: ar.themeSystem },
-  { value: 'light', label: ar.themeLight },
-  { value: 'dark', label: ar.themeDark },
+  { value: 'system', label: L.themeSystem },
+  { value: 'light', label: L.themeLight },
+  { value: 'dark', label: L.themeDark },
 ] as const;
 
 export const FONT_UI: readonly { value: ScriptureFontCandidate; label: string }[] = [
-  { value: 'plex', label: ar.fontPlex },
-  { value: 'amiri', label: ar.fontAmiri },
-  { value: 'scheherazade', label: ar.fontScheherazade },
-  { value: 'notoNaskh', label: ar.fontNotoNaskh },
-  { value: 'cairo', label: ar.fontCairo },
-  { value: 'tajawal', label: ar.fontTajawal },
-  { value: 'almarai', label: ar.fontAlmarai },
-  { value: 'markazi', label: ar.fontMarkazi },
+  { value: 'plex', label: L.fontPlex },
+  { value: 'amiri', label: L.fontAmiri },
+  { value: 'scheherazade', label: L.fontScheherazade },
+  { value: 'notoNaskh', label: L.fontNotoNaskh },
+  { value: 'cairo', label: L.fontCairo },
+  { value: 'tajawal', label: L.fontTajawal },
+  { value: 'almarai', label: L.fontAlmarai },
+  { value: 'markazi', label: L.fontMarkazi },
 ];

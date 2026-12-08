@@ -33,6 +33,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { GoogleLogoIcon } from '@/components/GoogleLogoIcon';
+import { LanguagePicker } from '@/components/LanguagePicker';
 import { SafeAreaView } from '@/components/SafeAreaView';
 
 import {
@@ -366,6 +367,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       {uiCopy('onboarding1Tagline', 'male')}
                     </Text>
                   </View>
+
+                  {/* Language first, so an English speaker can switch before reading on. */}
+                  <LanguagePicker showHint={false} />
 
                   <View className="gap-4">
                     {TOOL_PREVIEWS.map((tool) => (

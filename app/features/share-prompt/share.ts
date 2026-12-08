@@ -1,6 +1,6 @@
 import { Platform, Share } from 'react-native';
 
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import {
   openSupportUrl,
   resolvePlatformStoreUrl,
@@ -28,7 +28,7 @@ export function getStoreLink(
 
 /** The owner's fixed message; only the store link is substituted. */
 export function buildShareText(storeLink: string): string {
-  return ar.shareText.replace('{storeLink}', storeLink);
+  return L.shareText.replace('{storeLink}', storeLink);
 }
 
 export function buildStoryShare(storeLink: string): SharePayload {

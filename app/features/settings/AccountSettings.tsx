@@ -16,7 +16,7 @@ import {
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import {
   getDriveLastSyncAt,
   setDriveInitialSyncDone,
@@ -290,7 +290,7 @@ export function AccountSettings() {
 
   return (
     <SettingsPage
-      title={ar.settingsAccountSection}
+      title={L.settingsAccountSection}
       overlays={
         <>
           {restore.dialog}
@@ -298,7 +298,7 @@ export function AccountSettings() {
             <DialogContent>
               <DialogHeader>
                 <DialogTitle className="text-start">
-                  {ar.settingsConnectGoogle}
+                  {L.settingsConnectGoogle}
                 </DialogTitle>
                 <DialogDescription className="text-start">
                   {uiCopy('onboarding3GoogleDialogBody', profile.gender)}
@@ -345,7 +345,7 @@ export function AccountSettings() {
 
         <View className="gap-2">
           <Text className="text-start text-sm font-bold text-foreground">
-            {ar.settingsNameLabel}
+            {L.settingsNameLabel}
           </Text>
           <TextInput
             value={nameInput}
@@ -357,7 +357,7 @@ export function AccountSettings() {
             placeholderClassName="text-muted-foreground"
             autoCapitalize="words"
             returnKeyType="done"
-            accessibilityLabel={ar.settingsNameLabel}
+            accessibilityLabel={L.settingsNameLabel}
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="min-h-[44px] rounded-xl border border-input bg-background p-4 text-start text-base text-foreground"
           />
@@ -365,17 +365,17 @@ export function AccountSettings() {
 
         <View className="gap-2">
           <Text className="text-start text-sm font-bold text-foreground">
-            {ar.settingsGenderLabel}
+            {L.settingsGenderLabel}
           </Text>
           <View
             accessibilityRole="radiogroup"
-            accessibilityLabel={ar.settingsGenderLabel}
+            accessibilityLabel={L.settingsGenderLabel}
             className="flex-row gap-4"
           >
             {(
               [
-                { value: 'male', label: ar.settingsGenderMale },
-                { value: 'female', label: ar.settingsGenderFemale },
+                { value: 'male', label: L.settingsGenderMale },
+                { value: 'female', label: L.settingsGenderFemale },
               ] as const
             ).map((option) => {
               const isSelected = genderInput === option.value;
@@ -423,11 +423,11 @@ export function AccountSettings() {
         <Pressable
           onPress={handleSaveProfile}
           accessibilityRole="button"
-          accessibilityLabel={ar.settingsSaveChanges}
+          accessibilityLabel={L.settingsSaveChanges}
           className="min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-4"
         >
           <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-primary-foreground">
-            {ar.settingsSaveChanges}
+            {L.settingsSaveChanges}
           </Text>
         </Pressable>
       </View>
@@ -439,7 +439,7 @@ export function AccountSettings() {
               <Icon as={CheckCircle2} size={20} className="text-accent" />
               <View className="flex-1 gap-1">
                 <Text className="text-start text-sm font-bold text-accent">
-                  {ar.settingsGoogleConnected}
+                  {L.settingsGoogleConnected}
                 </Text>
                 {googleStatus.email ? (
                   <Text className="text-start text-sm text-muted-foreground">
@@ -515,13 +515,13 @@ export function AccountSettings() {
               onPress={handleOpenGoogleDialog}
               disabled={isConnectingGoogle}
               accessibilityRole="button"
-              accessibilityLabel={ar.settingsConnectGoogle}
+              accessibilityLabel={L.settingsConnectGoogle}
               accessibilityState={{ disabled: isConnectingGoogle }}
               className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-3"
             >
               {isConnectingGoogle ? <ActivityIndicator size="small" /> : null}
               <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm font-bold text-foreground">
-                {ar.settingsConnectGoogle}
+                {L.settingsConnectGoogle}
               </Text>
             </Pressable>
           </View>

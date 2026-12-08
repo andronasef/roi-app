@@ -11,7 +11,7 @@ import {
 } from '../../components/ui/dialog';
 import { Text } from '../../components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER, MIN_TOUCH } from '../../constants/theme';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import { useProfile } from '../profile/context';
 import { uiCopy, type UiCopyKey } from '../profile/ui-copy';
 import { SHARE_PROMPT_SHEET_DELAY_MS, SHARE_PROMPT_THANKS_MS } from './rule';
@@ -115,7 +115,7 @@ export function SharePromptCard({
         )}
         {phase !== 'thanks' && failed ? (
           <Text accessibilityRole="alert" className="text-start text-sm text-destructive">
-            {ar.shareOpenFailed}
+            {L.shareOpenFailed}
           </Text>
         ) : null}
         {phase !== 'thanks' ? (
@@ -150,7 +150,7 @@ export function SharePromptCard({
                 style={{ minHeight: MIN_TOUCH }}
                 className="items-center justify-center px-4 active:opacity-70"
               >
-                <Text className="text-sm text-muted-foreground">{ar.shareLaterCta}</Text>
+                <Text className="text-sm text-muted-foreground">{L.shareLaterCta}</Text>
               </Pressable>
             ) : null}
           </DialogFooter>

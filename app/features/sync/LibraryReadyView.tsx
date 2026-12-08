@@ -19,12 +19,12 @@ import {
   type LibraryCounts,
 } from '@/features/sync/first-download';
 import { useThemePreference } from '@/hooks/use-theme-preference';
-import ar from '@/locales/ar.json';
+import L from '@/locales';
 
 const THEME_LABELS: Record<ThemePreference, string> = {
-  system: ar.themeSystem,
-  light: ar.themeLight,
-  dark: ar.themeDark,
+  system: L.themeSystem,
+  light: L.themeLight,
+  dark: L.themeDark,
 };
 
 /**
@@ -45,13 +45,13 @@ export function LibraryReadyView() {
   );
 
   const summaryRows = [
-    { key: 'verses', label: ar.countVersesLabel, value: counts.verses },
+    { key: 'verses', label: L.countVersesLabel, value: counts.verses },
     {
       key: 'names_of_god',
-      label: ar.countNamesOfGodLabel,
+      label: L.countNamesOfGodLabel,
       value: counts.namesOfGod,
     },
-    { key: 'blessings', label: ar.countBlessingsLabel, value: counts.blessings },
+    { key: 'blessings', label: L.countBlessingsLabel, value: counts.blessings },
   ] as const;
 
   return (
@@ -66,7 +66,7 @@ export function LibraryReadyView() {
           maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
           className="text-center text-3xl font-bold text-foreground"
         >
-          {ar.appName}
+          {L.appName}
         </Text>
 
         <View className="mt-4 flex-row items-center justify-center gap-2">
@@ -75,12 +75,12 @@ export function LibraryReadyView() {
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="text-center text-xl font-bold text-foreground"
           >
-            {ar.libraryReadyTitle}
+            {L.libraryReadyTitle}
           </Text>
         </View>
 
         <Text className="mt-2 text-center text-base text-muted-foreground">
-          {ar.libraryReadyBody}
+          {L.libraryReadyBody}
         </Text>
 
         <View className="mt-6 w-full gap-2 rounded-2xl border border-border bg-card p-4">
@@ -102,7 +102,7 @@ export function LibraryReadyView() {
 
         <View
           accessibilityRole="radiogroup"
-          accessibilityLabel={ar.themeLabel}
+          accessibilityLabel={L.themeLabel}
           className="mt-6 flex-row items-center gap-2 rounded-2xl border border-border bg-card p-1.5"
         >
           {THEME_OPTIONS.map((option) => {
@@ -138,21 +138,21 @@ export function LibraryReadyView() {
             <Link href={ROUTES.torture} asChild>
               <Pressable
                 accessibilityRole="link"
-                accessibilityLabel={ar.tortureLink}
+                accessibilityLabel={L.tortureLink}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-5 py-2.5"
               >
                 <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm text-foreground">
-                  {ar.tortureLink}
+                  {L.tortureLink}
                 </Text>
               </Pressable>
             </Link>
             <Link href={ROUTES.spike} asChild>
               <Pressable
                 accessibilityRole="link"
-                accessibilityLabel={ar.spikeLink}
+                accessibilityLabel={L.spikeLink}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-5 py-2.5"
               >
-                <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm text-foreground">{ar.spikeLink}</Text>
+                <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm text-foreground">{L.spikeLink}</Text>
               </Pressable>
             </Link>
           </View>

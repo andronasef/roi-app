@@ -1,4 +1,5 @@
 import {
+  type AppLanguage,
   blessingItemSchema,
   contentDeltaResponseSchema,
   createSnapshotEnvelopeSchema,
@@ -15,6 +16,7 @@ import { ClientError, GraphQLClient } from 'graphql-request';
 import { z } from 'zod';
 
 import { API_BASE_URL } from '../../constants/app';
+import { currentLanguage } from '../../lib/i18n/language';
 import { SYNC_REQUEST_TIMEOUT_MS } from '../../constants/sync';
 
 export type VersesSnapshotEnvelope = Extract<
@@ -90,6 +92,15 @@ const CONTENT_DELTA_QUERY = /* GraphQL */ `
     }
   }
 `;
+
+/**
+ * Same query for a non-Arabic language. Arabic keeps the original document so it
+ * still works against a backend that predates the `lang` argument.
+ */
+const CONTENT_DELTA_QUERY_LANG = CONTENT_DELTA_QUERY.replace(
+  'query ContentDelta($sinceVersion: Int!) {\n    contentDelta(sinceVersion: $sinceVersion) {',
+  'query ContentDelta($sinceVersion: Int!, $lang: String) {\n    contentDelta(sinceVersion: $sinceVersion, lang: $lang) {',
+);
 
 const SUBMIT_SUGGESTION_MUTATION = /* GraphQL */ `
   mutation SubmitSuggestion($input: SubmitSuggestionInput!) {
@@ -232,7 +243,11 @@ function createTimeoutSignal(
 export function createSyncApiClient(
   baseUrl = API_BASE_URL,
   fetchImpl: typeof fetch = fetch,
+  /** Content language: snapshots and deltas come back already in this language. */
+  lang: AppLanguage = currentLanguage(),
 ): SyncApiClient {
+  // Arabic keeps the exact pre-multi-language requests (no `lang`).
+  const snapshotQuery = lang === 'ar' ? '' : `?lang=${encodeURIComponent(lang)}`;
   const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
   const graphqlClient = new GraphQLClient(`${normalizedBaseUrl}/graphql`, {
     fetch: fetchImpl,
@@ -249,7 +264,7 @@ export function createSyncApiClient(
       );
       try {
         const response = await fetchImpl(
-          `${normalizedBaseUrl}/snapshots/${type}`,
+          `${normalizedBaseUrl}/snapshots/${type}${snapshotQuery}`,
           {
             method: 'GET',
             signal: requestSignal,
@@ -280,10 +295,10 @@ export function createSyncApiClient(
       try {
         const result = await graphqlClient.request<
           { contentDelta: unknown },
-          { sinceVersion: number }
+          { sinceVersion: number; lang?: string }
         >({
-          document: CONTENT_DELTA_QUERY,
-          variables: { sinceVersion },
+          document: lang === 'ar' ? CONTENT_DELTA_QUERY : CONTENT_DELTA_QUERY_LANG,
+          variables: lang === 'ar' ? { sinceVersion } : { sinceVersion, lang },
           signal: requestSignal,
         });
         return contentDeltaResponseSchema.parse(result.contentDelta);

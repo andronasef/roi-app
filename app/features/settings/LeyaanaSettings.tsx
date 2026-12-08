@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 
 import { ThemedSwitch } from '../../components/ThemedSwitch';
 import { Text } from '../../components/ui/text';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import { db, deviceClock } from '../db/client';
 import {
   ArabicTimePickerModal,
@@ -89,7 +89,7 @@ export function LeyaanaSettings() {
 
   return (
     <SettingsPage
-      title={`إعدادات ${ar.leyaanaTitle}`}
+      title={`إعدادات ${L.leyaanaTitle}`}
       overlays={
         <ArabicTimePickerModal
           open={activeConfig !== null}

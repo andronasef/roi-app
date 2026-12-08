@@ -43,7 +43,7 @@ import {
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import { db, deviceClock } from '../db/client';
 import {
   getGoogleSessionToken,
@@ -320,7 +320,7 @@ export function PersonalItemDialog({
 
   const isEditing = editingItem !== null;
   const titleLabel =
-    kind === 'verse' ? ar.personalItemRefLabel : ar.personalItemTitleLabel;
+    kind === 'verse' ? L.personalItemRefLabel : L.personalItemTitleLabel;
 
   const canSave = hasMeaningfulText(title) && hasMeaningfulText(text);
 
@@ -426,13 +426,13 @@ export function PersonalItemDialog({
               onPress={handleSave}
               disabled={!canSave}
               accessibilityRole="button"
-              accessibilityLabel={ar.saveItem}
+              accessibilityLabel={L.saveItem}
               accessibilityState={{ disabled: !canSave }}
               hitSlop={8}
               className={`min-h-[36px] flex-row items-center gap-1 rounded-xl bg-primary px-3 ${canSave ? '' : 'opacity-40'}`}
             >
               <Text className="text-sm font-bold text-primary-foreground">
-                {ar.homeSave}
+                {L.homeSave}
               </Text>
               <Icon as={Check} size={16} className="text-primary-foreground" />
             </Pressable>
@@ -505,7 +505,7 @@ export function PersonalItemDialog({
 
             <View className="gap-2">
               <Text className="text-start text-sm font-bold text-foreground">
-                {ar.personalItemTextLabel}
+                {L.personalItemTextLabel}
               </Text>
               <TextInput
                 onChangeText={(value) => {
@@ -517,9 +517,9 @@ export function PersonalItemDialog({
                 }}
                 selection={selection}
                 onSelectionChange={(e) => setSelection(e.nativeEvent.selection)}
-                placeholder={ar.personalItemTextLabel}
+                placeholder={L.personalItemTextLabel}
                 placeholderClassName="text-muted-foreground"
-                accessibilityLabel={ar.personalItemTextLabel}
+                accessibilityLabel={L.personalItemTextLabel}
                 multiline
                 textAlignVertical="top"
                 maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
@@ -541,14 +541,14 @@ export function PersonalItemDialog({
             {kind === 'blessing' ? (
               <View className="gap-2">
                 <Text className="text-start text-sm font-bold text-foreground">
-                  {ar.personalItemVerseRefLabel}
+                  {L.personalItemVerseRefLabel}
                 </Text>
                 <TextInput
                   value={verseRef}
                   onChangeText={setVerseRef}
-                  placeholder={ar.personalItemVerseRefLabel}
+                  placeholder={L.personalItemVerseRefLabel}
                   placeholderClassName="text-muted-foreground"
-                  accessibilityLabel={ar.personalItemVerseRefLabel}
+                  accessibilityLabel={L.personalItemVerseRefLabel}
                   maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
                   className={`min-h-[44px] ${inputClass}`}
                 />
@@ -674,7 +674,7 @@ export function SuggestExplainerDialog({
       <DialogContent className="rounded-2xl border border-border bg-background p-6">
         <DialogHeader className="gap-2">
           <DialogTitle className="pe-6 text-start text-xl font-bold leading-snug text-foreground">
-            {ar.suggestToAll}
+            {L.suggestToAll}
           </DialogTitle>
           <DialogDescription className="text-start text-base text-muted-foreground">
             {item ? EXPLAINER_BODY[item.kind as ContentKind] : ''}
@@ -738,7 +738,7 @@ export function SuggestSignInDialog({
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="pe-6 text-start text-xl font-bold leading-snug text-foreground"
           >
-            {ar.suggestToAll}
+            {L.suggestToAll}
           </DialogTitle>
           <DialogDescription className="text-start text-base text-muted-foreground">
             عشان نراجع الاقتراحات ونمنع السبام، محتاجين نسجّل بحساب جوجل الأول —
@@ -837,7 +837,7 @@ export function PersonalItemsSection({
           className="min-h-[44px] shrink-0 flex-row items-center gap-1 rounded-xl border border-border bg-card px-3 py-2"
         >
           <Text numberOfLines={1} textBreakStrategy="simple" className="text-sm font-bold text-foreground">
-            {ar.addPersonalItem}
+            {L.addPersonalItem}
           </Text>
           <Icon as={Plus} size={16} className="text-foreground" />
         </Pressable>
@@ -850,7 +850,7 @@ export function PersonalItemsSection({
             maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
             className="text-center text-xl font-bold text-foreground"
           >
-            {ar.emptyPersonalTitle}
+            {L.emptyPersonalTitle}
           </Text>
           <Text className="text-center text-base text-muted-foreground">
             {uiCopy('leyaanaEmptyPersonalBody', gender)}
@@ -918,13 +918,13 @@ export function PersonalItemsSection({
                     disabled={isSuggesting}
                     onPress={() => onSuggest(item)}
                     accessibilityRole="button"
-                    accessibilityLabel={ar.suggestToAll}
+                    accessibilityLabel={L.suggestToAll}
                     className={`min-h-[44px] flex-row items-center gap-1.5 rounded-xl border border-border bg-background px-3 ${
                       isSuggesting ? 'opacity-70' : ''
                     }`}
                   >
                     <Text className="text-xs font-bold text-foreground">
-                      {ar.suggestToAll}
+                      {L.suggestToAll}
                     </Text>
                     {isSuggesting ? (
                       <ActivityIndicator size="small" />

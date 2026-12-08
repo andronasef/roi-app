@@ -15,7 +15,7 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 
 /** Screen shell shared by the settings list and every settings page. */
 export function SettingsPage({
@@ -40,7 +40,7 @@ export function SettingsPage({
           {isRoot ? (
             <BackButton />
           ) : (
-            <BackButton fallback={ROUTES.settings} label={ar.settingsBack} />
+            <BackButton fallback={ROUTES.settings} label={L.settingsBack} />
           )}
           <Text
             accessibilityRole="header"

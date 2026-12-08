@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 
 import { ThemedSwitch } from '../../components/ThemedSwitch';
 import { Text } from '../../components/ui/text';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import { db, deviceClock } from '../db/client';
 import {
   ArabicTimePickerModal,
@@ -60,21 +60,21 @@ export function GratitudeSettings() {
       <SettingsGroup>
         <SettingsRow
           icon={Bell}
-          label={ar.settingsGratitudeReminder}
+          label={L.settingsGratitudeReminder}
           onPress={() => toggle(!reminder.enabled)}
           trailing={
             <ThemedSwitch
               value={reminder.enabled}
               onValueChange={toggle}
               accessibilityRole="switch"
-              accessibilityLabel={ar.settingsGratitudeReminder}
+              accessibilityLabel={L.settingsGratitudeReminder}
               accessibilityState={{ checked: reminder.enabled }}
             />
           }
         />
         <SettingsRow
           icon={Clock}
-          label={ar.settingsReminderTime}
+          label={L.settingsReminderTime}
           value={formatArabicTime12h(reminder.hour, reminder.minute)}
           onPress={() => setTimeOpen(true)}
         />

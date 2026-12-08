@@ -12,7 +12,7 @@ import {
 } from 'lucide-react-native';
 
 import { ROUTES } from '../../constants/app';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import type { HomeToolId } from '../profile/repository';
 
 export interface HomeItemDef {
@@ -32,22 +32,22 @@ export interface HomeItemDef {
  */
 export const HOME_REGISTRY: Record<HomeToolId, HomeItemDef> = {
   dailyVerse: {
-    title: ar.dailyVerseBadge,
+    title: L.dailyVerseBadge,
     subtitle: 'آية النهاردة',
     icon: Sun,
     route: ROUTES.leyaana,
     kind: 'verse',
   },
   weeklyVerse: {
-    title: ar.weeklyVerseBadge,
+    title: L.weeklyVerseBadge,
     subtitle: 'آية الأسبوع',
     icon: CalendarDays,
     route: ROUTES.leyaana,
     kind: 'verse',
   },
   leyaana: {
-    title: ar.leyaanaTitle,
-    subtitle: ar.leyaanaSubtitle,
+    title: L.leyaanaTitle,
+    subtitle: L.leyaanaSubtitle,
     icon: Sparkles,
     route: ROUTES.leyaana,
     kind: 'tool',

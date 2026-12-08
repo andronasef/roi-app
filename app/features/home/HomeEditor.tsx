@@ -28,7 +28,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import type { VerseAssignmentRow } from '../leyaana/assignments';
 import type { HomePeek, HomePeeks } from './daily';
 import {
@@ -98,7 +98,7 @@ function NewBadge() {
       className="rounded-full bg-accent px-2 py-0.5"
     >
       <Text className="text-xs font-bold text-accent-foreground">
-        {ar.homeNewBadge}
+        {L.homeNewBadge}
       </Text>
     </View>
   );
@@ -268,14 +268,14 @@ export function HomeEditor({
       {newTools.length ? (
         <View className="rounded-2xl border border-accent bg-accent/10 p-3">
           <Text className="text-start text-sm font-bold text-foreground">
-            {`${ar.homeNewToolsNotice} ${newTools
+            {`${L.homeNewToolsNotice} ${newTools
               .map((id) => HOME_REGISTRY[id].title)
               .join('، ')}`}
           </Text>
         </View>
       ) : null}
       <Text className="text-start text-sm text-muted-foreground">
-        {ar.homeEditorHint}
+        {L.homeEditorHint}
       </Text>
 
       <View
@@ -311,11 +311,11 @@ export function HomeEditor({
       <Pressable
         onPress={() => setSheetOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={ar.homeEditorAdd}
+        accessibilityLabel={L.homeEditorAdd}
         className="min-h-[56px] flex-row items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border"
       >
         <Text className="text-base font-bold text-accent">
-          {ar.homeEditorAdd}
+          {L.homeEditorAdd}
         </Text>
         <Icon as={Plus} size={20} className="text-accent" />
       </Pressable>
@@ -330,7 +330,7 @@ export function HomeEditor({
           <Pressable
             className="flex-1 bg-black/40"
             accessibilityRole="button"
-            accessibilityLabel={ar.close}
+            accessibilityLabel={L.close}
             onPress={() => setSheetOpen(false)}
           />
           <SafeAreaView
@@ -342,11 +342,11 @@ export function HomeEditor({
             accessibilityRole="header"
             className="text-start text-lg font-bold text-foreground"
           >
-            {ar.homeEditorAddTitle}
+            {L.homeEditorAddTitle}
           </Text>
           {hidden.length === 0 ? (
             <Text className="py-6 text-center text-base text-muted-foreground">
-              {ar.homeEditorNoHidden}
+              {L.homeEditorNoHidden}
             </Text>
           ) : (
             <ScrollView
@@ -365,7 +365,7 @@ export function HomeEditor({
                     setSheetOpen(false);
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel={`${ar.homeEditorAdd} ${meta.title}${isNew ? `، ${ar.homeNewBadge}` : ''}`}
+                  accessibilityLabel={`${L.homeEditorAdd} ${meta.title}${isNew ? `، ${L.homeNewBadge}` : ''}`}
                   className="min-h-[56px] flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3"
                 >
                   <View className="h-11 w-11 items-center justify-center rounded-xl bg-muted">
@@ -672,16 +672,16 @@ function EditableTile({
         <View
           pointerEvents="none"
           accessible
-          accessibilityLabel={`${meta.title}، ${w}×${h}${isNew ? `، ${ar.homeNewBadge}` : ''}`}
+          accessibilityLabel={`${meta.title}، ${w}×${h}${isNew ? `، ${L.homeNewBadge}` : ''}`}
           accessibilityActions={[
-            { name: 'up', label: ar.homeEditorMoveUp },
-            { name: 'down', label: ar.homeEditorMoveDown },
-            { name: 'start', label: ar.homeEditorMoveStart },
-            { name: 'end', label: ar.homeEditorMoveEnd },
-            { name: 'wider', label: ar.homeEditorWider },
-            { name: 'narrower', label: ar.homeEditorNarrower },
-            { name: 'taller', label: ar.homeEditorTaller },
-            { name: 'shorter', label: ar.homeEditorShorter },
+            { name: 'up', label: L.homeEditorMoveUp },
+            { name: 'down', label: L.homeEditorMoveDown },
+            { name: 'start', label: L.homeEditorMoveStart },
+            { name: 'end', label: L.homeEditorMoveEnd },
+            { name: 'wider', label: L.homeEditorWider },
+            { name: 'narrower', label: L.homeEditorNarrower },
+            { name: 'taller', label: L.homeEditorTaller },
+            { name: 'shorter', label: L.homeEditorShorter },
           ]}
           onAccessibilityAction={(e) => a11y[e.nativeEvent.actionName]?.()}
           className={TILE_CARD}
@@ -704,7 +704,7 @@ function EditableTile({
         <Pressable
           onPress={() => onHide(id)}
           accessibilityRole="button"
-          accessibilityLabel={`${ar.homeEditorHide}: ${meta.title}`}
+          accessibilityLabel={`${L.homeEditorHide}: ${meta.title}`}
           hitSlop={10}
           className="absolute h-7 w-7 items-center justify-center rounded-full border-2 border-background bg-muted-foreground"
           style={{ top: -8, start: -8 }}
@@ -715,7 +715,7 @@ function EditableTile({
         {/* Resize handle: bottom corner under the hide button. */}
         <GestureDetector gesture={resize}>
           <View
-            accessibilityLabel={ar.homeEditorResize}
+            accessibilityLabel={L.homeEditorResize}
             hitSlop={8}
             className="absolute h-8 w-8 items-center justify-center rounded-full border border-border bg-background"
             style={{ bottom: -6, start: -6 }}

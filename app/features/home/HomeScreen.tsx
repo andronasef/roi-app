@@ -32,7 +32,7 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { DEV_TOOLS_ENABLED, ROUTES } from '../../constants/app';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constants/theme';
-import ar from '../../locales/ar.json';
+import L from '../../locales';
 import {
   getHomeIntroDismissed,
   getNewHomeTools,
@@ -298,21 +298,21 @@ export function HomeScreen() {
               <Pressable
                 onPress={() => stopEditing(false)}
                 accessibilityRole="button"
-                accessibilityLabel={ar.cancel}
+                accessibilityLabel={L.cancel}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-3"
               >
                 <Text className="text-sm font-bold text-foreground">
-                  {ar.cancel}
+                  {L.cancel}
                 </Text>
               </Pressable>
               <Pressable
                 onPress={() => stopEditing(true)}
                 accessibilityRole="button"
-                accessibilityLabel={ar.homeSaveOrder}
+                accessibilityLabel={L.homeSaveOrder}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-primary px-4"
               >
                 <Text className="text-sm font-bold text-primary-foreground">
-                  {ar.homeSave}
+                  {L.homeSave}
                 </Text>
               </Pressable>
             </>
@@ -323,10 +323,10 @@ export function HomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={
                   newTools.length
-                    ? `${ar.homeEditAction}، ${ar.homeNewToolsNotice} ${newTools
+                    ? `${L.homeEditAction}، ${L.homeNewToolsNotice} ${newTools
                         .map((id) => HOME_REGISTRY[id].title)
                         .join('، ')}`
-                    : ar.homeEditAction
+                    : L.homeEditAction
                 }
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card"
               >
@@ -445,21 +445,21 @@ export function HomeScreen() {
             <Link href={ROUTES.torture} asChild>
               <Pressable
                 accessibilityRole="link"
-                accessibilityLabel={ar.tortureLink}
+                accessibilityLabel={L.tortureLink}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-5 py-2.5"
               >
                 <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm text-foreground">
-                  {ar.tortureLink}
+                  {L.tortureLink}
                 </Text>
               </Pressable>
             </Link>
             <Link href={ROUTES.spike} asChild>
               <Pressable
                 accessibilityRole="link"
-                accessibilityLabel={ar.spikeLink}
+                accessibilityLabel={L.spikeLink}
                 className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-border bg-card px-5 py-2.5"
               >
-                <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm text-foreground">{ar.spikeLink}</Text>
+                <Text numberOfLines={1} ellipsizeMode="clip" className="text-sm text-foreground">{L.spikeLink}</Text>
               </Pressable>
             </Link>
           </View>
@@ -500,7 +500,7 @@ export function HomeScreen() {
           className="absolute self-center rounded-full bg-primary px-6 py-3 shadow-md"
         >
           <Text className="text-sm font-bold text-primary-foreground">
-            {ar.homeBackExitHint}
+            {L.homeBackExitHint}
           </Text>
         </Animated.View>
       ) : null}

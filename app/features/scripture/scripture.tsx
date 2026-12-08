@@ -23,7 +23,7 @@ import {
   SCRIPTURE_STEP_DEFAULT,
   type ScriptureFontCandidate,
 } from '@/constants/theme';
-import ar from '@/locales/ar.json';
+import L from '@/locales';
 import {
   getScriptureFont,
   getScriptureStep,
@@ -173,7 +173,7 @@ export function ScriptureSizeSlider() {
   const { colors } = useAppearance();
   const accentColor = colors.accent;
   const trackColor = colors.border;
-  const accessibilityValueText = `${toArabicDigits(step + 1)} ${ar.scriptureSizeOutOf}`;
+  const accessibilityValueText = `${toArabicDigits(step + 1)} ${L.scriptureSizeOutOf}`;
 
   return (
     <View
@@ -195,7 +195,7 @@ export function ScriptureSizeSlider() {
           value={step}
           inverted={SCRIPTURE_SLIDER_INVERTED}
           onValueChange={(value) => setStep(Math.round(value))}
-          accessibilityLabel={ar.scriptureSizeLabel}
+          accessibilityLabel={L.scriptureSizeLabel}
           accessibilityValue={{ text: accessibilityValueText }}
           minimumTrackTintColor={accentColor}
           maximumTrackTintColor={trackColor}

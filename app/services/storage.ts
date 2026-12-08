@@ -1,3 +1,4 @@
+import { type AppLanguage, DEFAULT_LANGUAGE, isAppLanguage } from '@roi/shared';
 import { createMMKV } from 'react-native-mmkv';
 
 import {
@@ -56,6 +57,8 @@ export const STORAGE_KEYS = {
   SHARE_PROMPT_LAST_SHOWN_AT: 'pref.share_prompt_last_shown_at',
   PLAYBACK_MODE: 'pref.playback_mode',
   WHATS_NEW_SEEN: 'pref.whats_new_seen',
+  APP_LANGUAGE: 'pref.app_language',
+  CONTENT_LANGUAGE: 'sync.content_language',
 } as const;
 
 function isThemePreference(value: string | undefined): value is ThemePreference {
@@ -297,4 +300,34 @@ export function getWhatsNewSeen(): string | null {
 
 export function setWhatsNewSeen(version: string): void {
   storage.set(STORAGE_KEYS.WHATS_NEW_SEEN, version);
+}
+
+/**
+ * UI + content language chosen by the user (device-local). Arabic when never
+ * set, so existing installs keep their language. Read once at startup by
+ * `lib/i18n/boot.ts`; changing it goes through `changeAppLanguage`, which
+ * restarts the app.
+ */
+export function getAppLanguage(): AppLanguage {
+  const v = storage.getString(STORAGE_KEYS.APP_LANGUAGE);
+  return isAppLanguage(v) ? v : DEFAULT_LANGUAGE;
+}
+
+export function setAppLanguage(lang: AppLanguage): void {
+  storage.set(STORAGE_KEYS.APP_LANGUAGE, lang);
+}
+
+/**
+ * Language of the public content (verses, names, blessings) stored in SQLite.
+ * Arabic when never set (all content downloaded before multi-language was
+ * Arabic). When it differs from the app language, ContentGate re-downloads
+ * the library in the app language.
+ */
+export function getContentLanguage(): AppLanguage {
+  const v = storage.getString(STORAGE_KEYS.CONTENT_LANGUAGE);
+  return isAppLanguage(v) ? v : DEFAULT_LANGUAGE;
+}
+
+export function setContentLanguage(lang: AppLanguage): void {
+  storage.set(STORAGE_KEYS.CONTENT_LANGUAGE, lang);
 }

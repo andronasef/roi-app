@@ -18,7 +18,7 @@ import { SafeAreaView } from '@/components/SafeAreaView';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { MAX_FONT_SIZE_MULTIPLIER } from '@/constants/theme';
-import ar from '@/locales/ar.json';
+import L from '@/locales';
 import { db, deviceClock } from '@/features/db/client';
 import { useProfile } from '@/features/profile/context';
 import { Scripture } from '@/features/scripture/scripture';
@@ -115,7 +115,7 @@ export function AudioPlaylistScreen() {
       // Lock screen shows only the reference and app name, never personal content.
       await playUri(target.recording.uri, {
         title: target.verse.ref ?? undefined,
-        artist: ar.appName,
+        artist: L.appName,
       });
     },
     [playUri, tracks],
