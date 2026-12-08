@@ -282,3 +282,55 @@ describe('sync constants and API client', () => {
     );
   });
 });
+
+describe('createSyncApiClient content language', () => {
+  const emptySnapshot = () =>
+    new Response(
+      JSON.stringify({
+        type: 'verses',
+        contentVersion: 1,
+        generatedAt: 1,
+        items: [],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  const emptyDelta = () =>
+    new Response(
+      JSON.stringify({
+        data: {
+          contentDelta: { contentVersion: 1, verses: [], namesOfGod: [], blessings: [] },
+        },
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+
+  it('Arabic keeps the original requests (no lang)', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(emptySnapshot())
+      .mockResolvedValueOnce(emptyDelta());
+    const client = createSyncApiClient('https://api.roi.example', fetchMock, 'ar');
+    await client.fetchSnapshot('verses');
+    await client.fetchContentDelta(0);
+    expect(fetchMock.mock.calls[0]![0]).toBe('https://api.roi.example/snapshots/verses');
+    const body = JSON.parse(String(fetchMock.mock.calls[1]![1]?.body));
+    expect(body.variables).toEqual({ sinceVersion: 0 });
+    expect(body.query).not.toContain('$lang');
+  });
+
+  it('English asks for English snapshots and deltas', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(emptySnapshot())
+      .mockResolvedValueOnce(emptyDelta());
+    const client = createSyncApiClient('https://api.roi.example', fetchMock, 'en');
+    await client.fetchSnapshot('verses');
+    await client.fetchContentDelta(4);
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      'https://api.roi.example/snapshots/verses?lang=en',
+    );
+    const body = JSON.parse(String(fetchMock.mock.calls[1]![1]?.body));
+    expect(body.variables).toEqual({ sinceVersion: 4, lang: 'en' });
+    expect(body.query).toContain('contentDelta(sinceVersion: $sinceVersion, lang: $lang)');
+  });
+});

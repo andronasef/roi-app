@@ -34,10 +34,18 @@
 7. **What's New Entries**
    - Every slide in `app/features/whats-new/releases.ts` needs a `where` tap path (e.g. `'الإعدادات › المظهر والقراءة'`) so users know where the change lives.
 
+8. **Every User-Facing String in Both Languages (Arabic + English)**
+   - Never hard-code Arabic (or English) UI text in a component. Put it in a `pick({ ar, en })` dictionary (`app/lib/i18n/language.ts`), usually a `strings.ts` next to the feature, or in `app/locales/ar.json` + `en.json` (same keys) for shared strings. TypeScript forces `en` to match `ar`.
+   - Display numbers with `localDigits()` and dates with `formatLocalDate()`, not `toArabicDigits` / `formatArabicDate`.
+   - iOS widget layouts can't import: their text comes through the snapshot props (`features/widgets/snapshot.ts`).
+   - Public content (verses, names of God, blessings) is not translated in the app: the backend serves it in the user's language (`?lang=` / `contentDelta(lang:)`), edited per language in the dashboard or through the API key (`backend/docs/API.md`).
+   - Adding a language later: add its code to `SUPPORTED_LANGUAGES` (`shared/src/languages.ts`), then an entry in every `pick` dictionary and a `locales/<code>.json`.
+
 ## Gotchas (learned the hard way)
 
 - **Android dev build target:** `npx expo run:android --device <AVD name>` (e.g. `Pixel_9`), not the adb serial (`emulator-5554` is rejected). With `--no-bundler`, run `adb reverse tcp:8081 tcp:8081` so the app reaches Metro.
 - **Local Expo modules** live in `app/modules/<name>/` (autolinked via `expo-module.config.json`). Their `android/build/` is gitignored; never commit it. Import native helpers from `'expo'` (`requireOptionalNativeModule`), not `expo-modules-core` (not resolvable from app code).
+- **Layout direction (RTL/LTR) follows the app language**, set in `app/lib/i18n/boot.ts` (first import in `app/index.ts`) with `I18nManager.forceRTL` + one restart when it differs. Don't re-add `forcesRTL`/`supportsRTL` to the `expo-localization` plugin: native would re-force RTL on every launch and English would never be LTR. Changing language goes through `changeAppLanguage` (restarts the app), so strings are plain module-level values.
 - **Dark mode on cold start:** RN/NativeWind/AppCompat night mode is per-process only. The native splash follows the per-app mode set by `setAppNightMode` (`app/modules/app-night-mode`, Android 12+, no-op on iOS). Any new theme-switching path must call it too.
 - **Android share sheet result is unreliable**: a dismissed chooser can report success. Never treat `Share.share` on Android as proof the user shared (`features/share-prompt/share.ts`).
 - **Text inside resizable Home tiles**: reuse `useFitLines()` in `features/home/HomeTile.tsx` (measures box + line height, clamps `numberOfLines`) instead of fixed line counts. Minimum tile sizes are in `minTileSize` (`features/profile/repository.ts`).
