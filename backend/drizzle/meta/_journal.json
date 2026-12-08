@@ -22,6 +22,13 @@
       "when": 1795629819518,
       "tag": "0002_easy_stellaris",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796740093502,
+      "tag": "0003_content_translations_api_keys",
+      "breakpoints": true
     }
   ]
 }

@@ -42,6 +42,7 @@ describe('backend SQLite Drizzle schema and WAL client', () => {
         .all() as { name: string }[];
 
       expect(tables.map((t) => t.name)).toEqual([
+        'admin_api_keys',
         'audit_log',
         'blessings',
         'content_meta',
@@ -60,6 +61,12 @@ describe('backend SQLite Drizzle schema and WAL client', () => {
       expect(indexNames.has('blessings_version_idx')).toBe(true);
       expect(indexNames.has('suggestions_sub_created_idx')).toBe(true);
       expect(indexNames.has('suggestions_status_created_idx')).toBe(true);
+      expect(indexNames.has('admin_api_keys_hash_idx')).toBe(true);
+
+      for (const table of ['verses', 'names_of_god', 'blessings']) {
+        const cols = handle.sqlite.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+        expect(cols.map((c) => c.name)).toContain('translations_json');
+      }
 
       const metaRows = handle.db.select().from(contentMeta).all();
       expect(metaRows).toHaveLength(1);

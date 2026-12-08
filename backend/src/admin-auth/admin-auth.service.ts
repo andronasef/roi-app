@@ -30,7 +30,10 @@ export interface AdminCookieOptions {
 
 export interface AdminUser {
   readonly sub: string;
+  /** Allowlisted admin email, or `api-key:<name>` for API-key calls (the audit-log actor). */
   readonly email: string;
+  /** How the request authenticated; API keys cannot manage API keys. */
+  readonly authMethod?: 'session' | 'api_key';
 }
 
 export interface AdminRequest {
@@ -184,6 +187,7 @@ export class AdminAuthService {
     return {
       sub: decoded.sub,
       email,
+      authMethod: 'session',
     };
   }
 

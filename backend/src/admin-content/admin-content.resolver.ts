@@ -21,13 +21,24 @@ import { AdminAuthGuard } from '../admin-auth/admin-auth.guard';
 import type { AdminRequest } from '../admin-auth/admin-auth.service';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import {
-  BlessingDto,
-  NameOfGodDto,
-  VerseDto,
-} from '../content/content.resolver';
+  parseTranslationLanguage,
+  type TranslationFieldsInput,
+  validateTranslationFields,
+} from '../content/translations';
+import {
+  AdminBlessingDto as BlessingDto,
+  AdminNameOfGodDto as NameOfGodDto,
+  AdminVerseDto as VerseDto,
+  ContentTranslationInput,
+  ContentTranslationItemInput,
+  MissingTranslationsPageDto,
+  TranslatedItemDto,
+  UpsertTranslationsResultDto,
+} from './admin-content.dto';
 import {
   AdminContentService,
   type ContentStatusFilter,
+  type TranslationUpsertItem,
 } from './admin-content.service';
 
 const EMPTY_TEXT_ERROR = 'النص لا يمكن أن يكون فارغاً';
@@ -46,6 +57,55 @@ const coercedOptionalVerseRefSchema = z.preprocess(
 );
 
 const idSchema = z.string().trim().min(1).max(64);
+
+/** Structural shape of translation fields; the content rules run in `validateTranslationFields`. */
+const rawTranslationField = z.string().max(6000).nullable().optional();
+const rawTranslationShape = {
+  title: rawTranslationField,
+  text: rawTranslationField,
+  textFemale: rawTranslationField,
+  ref: rawTranslationField,
+  verseRef: rawTranslationField,
+};
+const translationInputSchema = z.object(rawTranslationShape).nullable().optional();
+
+export const MAX_TRANSLATION_BATCH = 200;
+const translationItemsSchema = z
+  .array(z.object({ kind: contentKindSchema, id: idSchema, ...rawTranslationShape }))
+  .min(1, 'items must not be empty')
+  .max(MAX_TRANSLATION_BATCH, `at most ${MAX_TRANSLATION_BATCH} items per call`);
+
+const optionalKindSchema = contentKindSchema
+  .nullable()
+  .optional()
+  .transform((value) => value ?? null);
+const missingLimitSchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(500)
+  .nullable()
+  .optional()
+  .transform((value) => value ?? 100);
+const offsetSchema = z
+  .number()
+  .int()
+  .min(0)
+  .max(100_000)
+  .nullable()
+  .optional()
+  .transform((value) => value ?? 0);
+
+/** Keep only the translation keys the caller actually sent (absent = keep when merging). */
+function pickTranslationFields(input: Record<string, unknown>): TranslationFieldsInput {
+  const out: TranslationFieldsInput = {};
+  for (const key of ['title', 'text', 'textFemale', 'ref', 'verseRef'] as const) {
+    if (key in input && input[key] !== undefined) {
+      out[key] = input[key] as string | null;
+    }
+  }
+  return out;
+}
 
 const contentStatusFilterSchema = z
   .enum(['active', 'deleted', 'all'])
@@ -250,6 +310,107 @@ export class AdminContentResolver {
     @Context() ctx: { req: AdminRequest },
   ): BlessingDto {
     return this.adminContentService.updateBlessing(requireActorEmail(ctx), id, input, expectedVersion);
+  }
+
+  @Mutation(() => TranslatedItemDto, {
+    description:
+      'Replace one item\'s translation in `lang` (null or all-empty clears it). Bumps the item version.',
+  })
+  setContentTranslation(
+    @Args('kind', { type: () => String }, new ZodValidationPipe(contentKindSchema))
+    kind: ContentKind,
+    @Args('id', { type: () => ID }, new ZodValidationPipe(idSchema))
+    id: string,
+    @Args('lang', { type: () => String })
+    lang: string,
+    @Args(
+      'translation',
+      { type: () => ContentTranslationInput, nullable: true },
+      new ZodValidationPipe(translationInputSchema),
+    )
+    translation: ContentTranslationInput | null | undefined,
+    @Args('expectedVersion', { type: () => Int, nullable: true })
+    expectedVersion: number | null | undefined,
+    @Context() ctx: { req: AdminRequest },
+  ): TranslatedItemDto {
+    const targetLang = parseTranslationLanguage(lang);
+    const fields = translation
+      ? pickTranslationFields(translation as unknown as Record<string, unknown>)
+      : null;
+    return this.adminContentService.setContentTranslation(
+      requireActorEmail(ctx),
+      kind,
+      id,
+      targetLang,
+      fields,
+      expectedVersion,
+    );
+  }
+
+  @Mutation(() => UpsertTranslationsResultDto, {
+    description:
+      'Bulk upsert translations in one transaction (max 200 items). Omitted fields keep the stored value; null/empty clears.',
+  })
+  upsertContentTranslations(
+    @Args('lang', { type: () => String })
+    lang: string,
+    @Args(
+      'items',
+      { type: () => [ContentTranslationItemInput] },
+      new ZodValidationPipe(translationItemsSchema),
+    )
+    items: (ContentTranslationItemInput & { kind: ContentKind })[],
+    @Context() ctx: { req: AdminRequest },
+  ): UpsertTranslationsResultDto {
+    const targetLang = parseTranslationLanguage(lang);
+    const validated: TranslationUpsertItem[] = items.map((item, index) => ({
+      kind: item.kind,
+      id: item.id,
+      fields: validateTranslationFields(
+        item.kind,
+        pickTranslationFields(item as unknown as Record<string, unknown>),
+        `items[${index}].`,
+      ),
+    }));
+    return this.adminContentService.upsertContentTranslations(
+      requireActorEmail(ctx),
+      targetLang,
+      validated,
+    );
+  }
+
+  @Query(() => MissingTranslationsPageDto, {
+    description:
+      'Active items lacking a translation in `lang` (optionally one kind), with their Arabic source.',
+  })
+  adminMissingTranslations(
+    @Args('lang', { type: () => String })
+    lang: string,
+    @Args(
+      'kind',
+      { type: () => String, nullable: true },
+      new ZodValidationPipe(optionalKindSchema),
+    )
+    kind: ContentKind | null,
+    @Args(
+      'limit',
+      { type: () => Int, nullable: true, defaultValue: 100 },
+      new ZodValidationPipe(missingLimitSchema),
+    )
+    limit: number,
+    @Args(
+      'offset',
+      { type: () => Int, nullable: true, defaultValue: 0 },
+      new ZodValidationPipe(offsetSchema),
+    )
+    offset: number,
+  ): MissingTranslationsPageDto {
+    return this.adminContentService.listMissingTranslations(
+      parseTranslationLanguage(lang),
+      kind,
+      limit,
+      offset,
+    );
   }
 
   @Mutation(() => Boolean)

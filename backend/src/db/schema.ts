@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 /** Standard syncable row columns (epoch-ms UTC timestamps matching mobile SQLite). */
 export const syncCols = () => ({
@@ -14,6 +14,11 @@ const plainContentCols = () => ({
   version: integer('version').notNull(),
   sortOrder: integer('sort_order'),
   tagsJson: text('tags_json'),
+  /**
+   * Per-language translations of this row (Arabic stays in the base columns), e.g.
+   * `{"en":{"text":"…","ref":"John 3:16"}}`. Parsed with `parseContentTranslations` from `@roi/shared`.
+   */
+  translationsJson: text('translations_json'),
 });
 
 /** Verses alone carry the optional male/female variant. */
@@ -104,4 +109,26 @@ export const auditLog = sqliteTable(
     createdAt: integer('created_at').notNull(),
   },
   (t) => [index('audit_log_created_idx').on(t.createdAt)],
+);
+
+/**
+ * Programmatic dashboard access keys. Only the SHA-256 of the key is stored; the plaintext
+ * (`roi_…`) is shown once at creation. `key_prefix` is the first characters, for display and lookup.
+ */
+export const adminApiKeys = sqliteTable(
+  'admin_api_keys',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    keyHash: text('key_hash').notNull(),
+    keyPrefix: text('key_prefix').notNull(),
+    createdByEmail: text('created_by_email').notNull(),
+    createdAt: integer('created_at').notNull(),
+    lastUsedAt: integer('last_used_at'),
+    revokedAt: integer('revoked_at'),
+  },
+  (t) => [
+    uniqueIndex('admin_api_keys_hash_idx').on(t.keyHash),
+    index('admin_api_keys_prefix_idx').on(t.keyPrefix),
+  ],
 );

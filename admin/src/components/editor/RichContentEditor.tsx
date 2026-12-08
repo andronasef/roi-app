@@ -19,6 +19,9 @@ export interface RichContentEditorProps {
   mode: EditorContentMode;
   ariaLabel?: string;
   className?: string;
+  /** Text direction/language of the content (default Arabic RTL; translations pass e.g. 'ltr'/'en'). */
+  dir?: 'rtl' | 'ltr';
+  lang?: string;
 }
 
 function ToolbarButton({
@@ -90,8 +93,16 @@ function Toolbar({ editor, mode }: { editor: Editor; mode: EditorContentMode }) 
   );
 }
 
-/** Tiptap editor locked to dir="rtl"; `mode` picks plain verse text vs the 6-construct Markdown subset. */
-export function RichContentEditor({ value, onChange, mode, ariaLabel, className }: RichContentEditorProps) {
+/** Tiptap editor (dir="rtl" unless `dir` says otherwise); `mode` picks plain verse text vs the 6-construct Markdown subset. */
+export function RichContentEditor({
+  value,
+  onChange,
+  mode,
+  ariaLabel,
+  className,
+  dir = 'rtl',
+  lang = 'ar',
+}: RichContentEditorProps) {
   const rich = mode === 'rich';
   const editor = useEditor(
     {
@@ -117,8 +128,8 @@ export function RichContentEditor({ value, onChange, mode, ariaLabel, className 
       shouldRerenderOnTransaction: true, // toolbar active states
       editorProps: {
         attributes: {
-          dir: 'rtl',
-          lang: 'ar',
+          dir,
+          lang,
           role: 'textbox',
           'aria-multiline': 'true',
           ...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
@@ -141,7 +152,7 @@ export function RichContentEditor({ value, onChange, mode, ariaLabel, className 
       },
       onUpdate: ({ editor: e }) => onChange(serializeDocToContent(e.getJSON(), mode)),
     },
-    [mode],
+    [mode, dir, lang],
   );
 
   // Sync external value changes, skipping our own echoes (prevents loops and caret/space loss).

@@ -1,6 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  type AppLanguage,
+  blessingItemSchema,
+  DEFAULT_LANGUAGE,
+  nameOfGodItemSchema,
+  verseItemSchema,
   contentDeltaResponseSchema,
   uuidv7,
   type BlessingItem,
@@ -13,7 +18,12 @@ import { asc, eq, gt } from 'drizzle-orm';
 import { CONTENT_META_SINGLETON_ID, type BackendDatabase } from '../db/client';
 import { DRIZZLE_DB, SQLITE_DB } from '../db/drizzle.module';
 import { auditLog, blessings, contentMeta, namesOfGod, verses } from '../db/schema';
-import { parseTagsJson } from './snapshot-builder';
+import {
+  blessingRowToItem,
+  localizePublicItem,
+  nameOfGodRowToItem,
+  verseRowToItem,
+} from './snapshot-builder';
 import { SnapshotService } from './snapshot.service';
 
 export interface ApplyContentMutationContext {
@@ -54,9 +64,10 @@ export class ContentService {
 
   /**
    * Return all changed, added, and soft-deleted (`deletedAt != null`) items
-   * with `version > sinceVersion`, ordered monotonically by `(version, id)`.
+   * with `version > sinceVersion`, ordered monotonically by `(version, id)`,
+   * in `lang` (Arabic by default; per-field fallback to Arabic for missing translations).
    */
-  getContentDelta(sinceVersion: number): ContentDeltaResponse {
+  getContentDelta(sinceVersion: number, lang: AppLanguage = DEFAULT_LANGUAGE): ContentDeltaResponse {
     const contentVersion = this.getCurrentVersion();
 
     const changedVerses: VerseItem[] = this.db
@@ -65,18 +76,9 @@ export class ContentService {
       .where(gt(verses.version, sinceVersion))
       .orderBy(asc(verses.version), asc(verses.id))
       .all()
-      .map((row) => ({
-        id: row.id,
-        ref: row.ref,
-        text: row.text,
-        textFemale: row.textFemale,
-        version: row.version,
-        sortOrder: row.sortOrder,
-        tags: parseTagsJson(row.tagsJson),
-        createdAt: row.createdAt,
-        updatedAt: row.updatedAt,
-        deletedAt: row.deletedAt,
-      }));
+      .map((row) =>
+        localizePublicItem(verseRowToItem(row), row.translationsJson, lang, verseItemSchema),
+      );
 
     const changedNames: NameOfGodItem[] = this.db
       .select()
@@ -84,17 +86,9 @@ export class ContentService {
       .where(gt(namesOfGod.version, sinceVersion))
       .orderBy(asc(namesOfGod.version), asc(namesOfGod.id))
       .all()
-      .map((row) => ({
-        id: row.id,
-        title: row.title,
-        text: row.text,
-        version: row.version,
-        sortOrder: row.sortOrder,
-        tags: parseTagsJson(row.tagsJson),
-        createdAt: row.createdAt,
-        updatedAt: row.updatedAt,
-        deletedAt: row.deletedAt,
-      }));
+      .map((row) =>
+        localizePublicItem(nameOfGodRowToItem(row), row.translationsJson, lang, nameOfGodItemSchema),
+      );
 
     const changedBlessings: BlessingItem[] = this.db
       .select()
@@ -102,18 +96,9 @@ export class ContentService {
       .where(gt(blessings.version, sinceVersion))
       .orderBy(asc(blessings.version), asc(blessings.id))
       .all()
-      .map((row) => ({
-        id: row.id,
-        title: row.title,
-        verseRef: row.verseRef,
-        text: row.text,
-        version: row.version,
-        sortOrder: row.sortOrder,
-        tags: parseTagsJson(row.tagsJson),
-        createdAt: row.createdAt,
-        updatedAt: row.updatedAt,
-        deletedAt: row.deletedAt,
-      }));
+      .map((row) =>
+        localizePublicItem(blessingRowToItem(row), row.translationsJson, lang, blessingItemSchema),
+      );
 
     return contentDeltaResponseSchema.parse({
       contentVersion,

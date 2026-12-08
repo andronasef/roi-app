@@ -183,6 +183,8 @@ export function runSeed(options: RunSeedOptions): SeedResult {
       version: nextVersion,
       sortOrder: item.sortOrder ?? null,
       tagsJson: serializeTags(item.tags),
+      // Seed files carry Arabic only: keep translations made in the dashboard (the upsert never sets this column).
+      translationsJson: existing?.translationsJson ?? null,
       createdAt: existing?.createdAt ?? nowMs,
       updatedAt: nowMs,
       deletedAt: item.deletedAt ?? null,
@@ -200,6 +202,8 @@ export function runSeed(options: RunSeedOptions): SeedResult {
       version: nextVersion,
       sortOrder: item.sortOrder ?? null,
       tagsJson: serializeTags(item.tags),
+      // Seed files carry Arabic only: keep translations made in the dashboard (the upsert never sets this column).
+      translationsJson: existing?.translationsJson ?? null,
       createdAt: existing?.createdAt ?? nowMs,
       updatedAt: nowMs,
       deletedAt: item.deletedAt ?? null,
@@ -218,6 +222,8 @@ export function runSeed(options: RunSeedOptions): SeedResult {
       version: nextVersion,
       sortOrder: item.sortOrder ?? null,
       tagsJson: serializeTags(item.tags),
+      // Seed files carry Arabic only: keep translations made in the dashboard (the upsert never sets this column).
+      translationsJson: existing?.translationsJson ?? null,
       createdAt: existing?.createdAt ?? nowMs,
       updatedAt: nowMs,
       deletedAt: item.deletedAt ?? null,

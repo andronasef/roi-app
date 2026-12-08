@@ -11,11 +11,12 @@ const ALL = 'all';
 const ACTIONS = [
   'create_verse', 'update_verse', 'create_name_of_god', 'update_name_of_god', 'create_blessing',
   'update_blessing', 'soft_delete', 'restore', 'accept_suggestion', 'reject_suggestion',
+  'set_translation', 'clear_translation', 'upsert_translations', 'create_api_key', 'revoke_api_key',
 ];
-const ENTITY_TYPES = ['verse', 'name_of_god', 'blessing', 'suggestion'];
+const ENTITY_TYPES = ['verse', 'name_of_god', 'blessing', 'suggestion', 'translations', 'api_key'];
 
 const actionVariant = (action: string) =>
-  action === 'soft_delete' || action === 'reject_suggestion'
+  action === 'soft_delete' || action === 'reject_suggestion' || action === 'revoke_api_key' || action === 'clear_translation'
     ? 'warning'
     : action.startsWith('create') || action === 'accept_suggestion'
       ? 'accent'

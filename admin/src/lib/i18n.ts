@@ -25,6 +25,7 @@ const AR_COPY = {
     auditLog: 'سجل التعديلات',
     contentVersion: 'إصدار المحتوى',
     signOut: 'تسجيل الخروج',
+    apiKeys: 'مفاتيح API',
     switchLanguage: 'English',
   },
   cta: {
@@ -73,6 +74,8 @@ const AR_COPY = {
     networkFailure:
       'تعذر الاتصال بالخادم حالياً — تأكد من الشبكة واضغط إعادة المحاولة دون إغلاق الصفحة.',
     emptyText: 'النص لا يمكن أن يكون فارغاً',
+    noLinksOrHtml: 'الروابط والصور وأكواد HTML غير مسموح بها في النص',
+    tooLong: 'النص أطول من المسموح (٢٠٠ حرف كحد أقصى)',
     requiredField: 'هذا الحقل مطلوب',
     googleNotConfigured: 'معرّف عميل جوجل غير مهيأ على الخادم.',
   },
@@ -187,6 +190,63 @@ const AR_COPY = {
     suggestionAccepted: 'تم اعتماد الاقتراح ونشره',
     suggestionRejected: 'تم رفض الاقتراح',
   },
+  translations: {
+    /** Language names as adjectives, used inside the templates below (`%s`). */
+    languageNames: { en: 'الإنجليزية' },
+    heading: 'الترجمة %s',
+    hint: 'اترك أي حقل فارغاً ليظهر النص العربي مكانه في التطبيق. احتفظ بـ {الاسم} كما هو.',
+    saveFirst: 'احفظ العنصر بالعربية أولاً، ثم أضف ترجماته.',
+    refLabel: 'المرجع (%s)',
+    titleLabel: 'العنوان (%s)',
+    verseRefLabel: 'الآية الداعمة (%s، اختياري)',
+    textLabel: 'النص (%s)',
+    femaleTextLabel: 'صيغة الأنثى (%s، اختياري)',
+    save: 'حفظ الترجمة %s',
+    clear: 'حذف الترجمة %s',
+    missingBadge: 'الترجمة %s ناقصة',
+    partialBadge: 'الترجمة %s غير مكتملة',
+    missingFilter: 'بدون ترجمة %s فقط',
+    clearConfirm: {
+      title: 'حذف الترجمة',
+      body: 'سيظهر النص العربي لهذا العنصر لمستخدمي هذه اللغة في التحديث القادم.',
+      confirm: 'تأكيد حذف الترجمة',
+      cancel: 'إبقاء الترجمة',
+    },
+  },
+  apiKeys: {
+    title: 'مفاتيح API',
+    intro:
+      'استخدم مفتاح API لتعديل المحتوى من سكربت (مثل رفع الترجمات). المفتاح يقدر يقرأ ويعدّل كل المحتوى والترجمات ويراجع الاقتراحات، لكنه لا يقدر يدير المفاتيح.',
+    docsHint: 'طريقة الاستخدام موثّقة في backend/docs/API.md.',
+    nameLabel: 'اسم المفتاح',
+    namePlaceholder: 'مثال: سكربت الترجمة',
+    create: 'إنشاء مفتاح',
+    createdTitle: 'تم إنشاء المفتاح',
+    onceWarning: 'انسخ المفتاح الآن — لن تراه مرة أخرى. لو ضاع منك، ألغِه وأنشئ مفتاحاً جديداً.',
+    copy: 'نسخ المفتاح',
+    copied: 'تم نسخ المفتاح',
+    done: 'تم، نسخته',
+    name: 'الاسم',
+    prefix: 'بداية المفتاح',
+    createdBy: 'أنشأه',
+    createdAt: 'تاريخ الإنشاء',
+    lastUsed: 'آخر استخدام',
+    status: 'الحالة',
+    never: 'لم يُستخدم',
+    active: 'فعّال',
+    revoked: 'ملغى',
+    revoke: 'إلغاء المفتاح',
+    revokeConfirm: {
+      title: 'إلغاء المفتاح',
+      body: 'سيتوقف أي سكربت يستخدم هذا المفتاح فوراً. لا يمكن التراجع عن الإلغاء.',
+      confirm: 'تأكيد الإلغاء',
+      cancel: 'إبقاء المفتاح',
+    },
+    emptyHeading: 'لا توجد مفاتيح بعد',
+    emptyBody: 'أنشئ مفتاحاً لتعديل المحتوى من سكربت.',
+    toastCreated: 'تم إنشاء المفتاح',
+    toastRevoked: 'تم إلغاء المفتاح',
+  },
 } as const;
 
 type DeepWiden<T> = T extends string
@@ -206,6 +266,7 @@ const EN_COPY: AdminCopy = {
     auditLog: 'Audit Log',
     contentVersion: 'Content Version',
     signOut: 'Sign Out',
+    apiKeys: 'API Keys',
     switchLanguage: 'العربية',
   },
   cta: {
@@ -254,6 +315,8 @@ const EN_COPY: AdminCopy = {
     networkFailure:
       'Could not reach the backend server — check your connection and select Retry Request without leaving this page.',
     emptyText: 'Text cannot be empty',
+    noLinksOrHtml: 'Links, images and HTML are not allowed in the text',
+    tooLong: 'Too long (200 characters at most)',
     requiredField: 'This field is required',
     googleNotConfigured: 'Google OAuth Client ID is not configured on the server.',
   },
@@ -368,12 +431,92 @@ const EN_COPY: AdminCopy = {
     suggestionAccepted: 'Suggestion accepted & published',
     suggestionRejected: 'Suggestion rejected',
   },
+  translations: {
+    languageNames: { en: 'English' },
+    heading: '%s translation',
+    hint: 'Leave a field empty to show the Arabic text in its place in the app. Keep {الاسم} as is.',
+    saveFirst: 'Save the Arabic item first, then add its translations.',
+    refLabel: 'Reference (%s)',
+    titleLabel: 'Title (%s)',
+    verseRefLabel: 'Supporting verse (%s, optional)',
+    textLabel: 'Text (%s)',
+    femaleTextLabel: 'Female form (%s, optional)',
+    save: 'Save %s translation',
+    clear: 'Clear %s translation',
+    missingBadge: 'Missing %s',
+    partialBadge: '%s incomplete',
+    missingFilter: 'Missing %s only',
+    clearConfirm: {
+      title: 'Clear translation',
+      body: 'Users of this language will see the Arabic text for this item after their next sync.',
+      confirm: 'Confirm Clear Translation',
+      cancel: 'Keep Translation',
+    },
+  },
+  apiKeys: {
+    title: 'API Keys',
+    intro:
+      'Use an API key to edit content from a script (for example, to upload translations). A key can read and edit all content and translations and moderate suggestions, but cannot manage keys.',
+    docsHint: 'Usage is documented in backend/docs/API.md.',
+    nameLabel: 'Key name',
+    namePlaceholder: 'e.g. translation script',
+    create: 'Create Key',
+    createdTitle: 'API key created',
+    onceWarning: "Copy this key now — you won't see it again. If you lose it, revoke it and create a new one.",
+    copy: 'Copy Key',
+    copied: 'Key copied',
+    done: "Done, I've copied it",
+    name: 'Name',
+    prefix: 'Prefix',
+    createdBy: 'Created by',
+    createdAt: 'Created',
+    lastUsed: 'Last used',
+    status: 'Status',
+    never: 'Never',
+    active: 'Active',
+    revoked: 'Revoked',
+    revoke: 'Revoke Key',
+    revokeConfirm: {
+      title: 'Revoke API key',
+      body: 'Any script using this key stops working immediately. This cannot be undone.',
+      confirm: 'Confirm Revoke',
+      cancel: 'Keep Key',
+    },
+    emptyHeading: 'No API keys yet',
+    emptyBody: 'Create a key to edit content from a script.',
+    toastCreated: 'API key created',
+    toastRevoked: 'API key revoked',
+  },
 };
 
 export const ADMIN_DICTIONARY: Record<AdminLang, AdminCopy> = {
   ar: AR_COPY,
   en: EN_COPY,
 };
+
+/** Fill the `%s` placeholder of a dictionary template. */
+export function fmt(template: string, value: string): string {
+  return template.replace('%s', value);
+}
+
+/**
+ * Validation messages that arrive in Arabic (shared zod schemas, backend errors) → the current
+ * UI language. Unknown messages are returned unchanged.
+ */
+export function localizeValidationMessage(message: string, t: AdminCopy): string {
+  const known: [string, string][] = [
+    [AR_COPY.errors.emptyText, t.errors.emptyText],
+    ['الرمز الوحيد المسموح به داخل الأقواس هو {الاسم}', t.errors.braceRuleAdm06],
+    [AR_COPY.errors.noLinksOrHtml, t.errors.noLinksOrHtml],
+  ];
+  let out = message;
+  for (const [arabic, localized] of known) {
+    if (out.includes(arabic) && arabic !== localized) {
+      out = out.replace(arabic, localized);
+    }
+  }
+  return out;
+}
 
 /** Format numeric counts and version numbers using Arabic-Indic digits in 'ar' and ASCII in 'en'. */
 export function formatNumber(value: number, lang: AdminLang): string {

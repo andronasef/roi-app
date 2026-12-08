@@ -20,7 +20,7 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/toaster';
 import { LivePreviewCard } from '@/components/editor/LivePreviewCard';
 import { RichContentEditor } from '@/components/editor/RichContentEditor';
-import { useI18n } from '@/lib/i18n';
+import { localizeValidationMessage, useI18n } from '@/lib/i18n';
 import {
   createContentFormSchema,
   hasOneSidedNameToken,
@@ -50,6 +50,8 @@ export interface ItemEditorPageProps {
   onBack?: () => void;
   /** Blocks Save, e.g. when the suggestion was already moderated or a sibling mutation is in flight. */
   submitDisabled?: boolean;
+  /** Slot below the Arabic form, e.g. the per-language translation editors. */
+  footer?: ReactNode;
 }
 
 export function ItemEditorPage({
@@ -60,6 +62,7 @@ export function ItemEditorPage({
   header,
   onBack,
   submitDisabled,
+  footer,
 }: ItemEditorPageProps) {
   const { t } = useI18n();
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -105,7 +108,7 @@ export function ItemEditorPage({
       toast.success(t.toast.saved);
     } catch (error) {
       // Form + editor state stay mounted so the admin can retry (or re-auth) without losing work.
-      toast.error(error instanceof Error ? error.message : t.errors.networkFailure);
+      toast.error(error instanceof Error ? localizeValidationMessage(error.message, t) : t.errors.networkFailure);
     }
   });
 
@@ -114,7 +117,7 @@ export function ItemEditorPage({
   const error = (msg?: string) =>
     msg ? (
       <p role="alert" className="text-sm font-bold text-destructive">
-        {msg}
+        {localizeValidationMessage(msg, t)}
       </p>
     ) : null;
 
@@ -202,6 +205,8 @@ export function ItemEditorPage({
           className="self-start xl:sticky xl:top-6"
         />
       </div>
+
+      {footer}
 
       <AlertDialog open={confirmLeave} onOpenChange={setConfirmLeave}>
         <AlertDialogContent>

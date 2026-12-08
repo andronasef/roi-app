@@ -61,6 +61,7 @@ export function AdminShell() {
     { to: '/blessings', label: t.nav.blessings },
     { to: '/suggestions', label: t.nav.suggestions, count: pending.data?.adminSuggestions.length ?? 0 },
     { to: '/audit-log', label: t.nav.auditLog },
+    { to: '/api-keys', label: t.nav.apiKeys },
   ];
 
   return (

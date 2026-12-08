@@ -1,7 +1,8 @@
 import { gunzipSync } from 'node:zlib';
-import { BadRequestException, Controller, Get, Param, Req, Res } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Param, Query, Req, Res } from '@nestjs/common';
 import { snapshotTypeSchema } from '@roi/shared';
 import { SnapshotService } from './snapshot.service';
+import { resolveRequestLanguage } from './translations';
 
 interface SnapshotRequest {
   acceptsEncodings: (encoding: string) => string | false;
@@ -17,9 +18,14 @@ interface SnapshotResponse {
 export class SnapshotController {
   constructor(private readonly snapshotService: SnapshotService) {}
 
+  /**
+   * `GET /snapshots/:type[?lang=en]`. Without `lang` (or with an unknown one) this serves the
+   * Arabic file exactly as before; with a supported `lang` the same envelope with items localized.
+   */
   @Get(':type')
   getSnapshot(
     @Param('type') rawType: string,
+    @Query('lang') rawLang: unknown,
     @Req() req: SnapshotRequest,
     @Res() res: SnapshotResponse,
   ): void {
@@ -30,13 +36,15 @@ export class SnapshotController {
       );
     }
 
-    const artifact = this.snapshotService.getSnapshot(parsedType.data);
+    const lang = resolveRequestLanguage(rawLang);
+    const artifact = this.snapshotService.getSnapshot(parsedType.data, lang);
 
     res.setHeader('ETag', artifact.etag);
     res.setHeader('Cache-Control', 'public, max-age=60');
     res.setHeader('Vary', 'Accept-Encoding');
     res.setHeader('X-Content-Version', String(artifact.contentVersion));
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Language', lang);
 
     if (req.acceptsEncodings('gzip')) {
       res.setHeader('Content-Encoding', 'gzip');
