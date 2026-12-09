@@ -52,6 +52,13 @@ export interface LanguageMeta {
    * language's readers expect; see https://api.biblesupersearch.com/api/bibles.
    */
   bibleModule: string;
+  /**
+   * Whether every personalized verse needs its own female form (`textFemale`). Arabic
+   * addresses "you" by gender, so yes. English rarely differs: a missing `textFemale`
+   * is not reported as untranslated (the app then shows `text` to everyone); set it
+   * only for the verses whose wording changes (he/she, man/woman).
+   */
+  femaleTextRequired: boolean;
 }
 
 export const LANGUAGE_META: Record<AppLanguage, LanguageMeta> = {
@@ -67,6 +74,7 @@ export const LANGUAGE_META: Record<AppLanguage, LanguageMeta> = {
       'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
     ],
     bibleModule: 'svd',
+    femaleTextRequired: true,
   },
   en: {
     nativeName: 'English',
@@ -80,6 +88,7 @@ export const LANGUAGE_META: Record<AppLanguage, LanguageMeta> = {
       'July', 'August', 'September', 'October', 'November', 'December',
     ],
     bibleModule: 'kjv',
+    femaleTextRequired: false,
   },
 };
 

@@ -6,6 +6,7 @@ import {
   type ContentTranslations,
   DEFAULT_LANGUAGE,
   isAppLanguage,
+  LANGUAGE_META,
   personalizedTextSchema,
   TRANSLATION_LANGUAGES,
 } from '@roi/shared';
@@ -176,13 +177,18 @@ export interface ArabicSourceFields {
 /**
  * Fields that have Arabic content but no translation in `lang`. An item is "missing" for a
  * language when this list is non-empty (`text` missing means it is not translated at all).
+ * `textFemale` is optional in languages without `femaleTextRequired` (see `LANGUAGE_META`).
  */
 export function missingTranslationFields(
   kind: ContentKind,
   source: ArabicSourceFields,
   translation: ContentTranslation | null | undefined,
+  lang: TranslationLanguage,
 ): TranslationField[] {
   return TRANSLATABLE_FIELDS_BY_KIND[kind].filter((field) => {
+    if (field === 'textFemale' && !LANGUAGE_META[lang].femaleTextRequired) {
+      return false;
+    }
     const arabic = source[field];
     if (typeof arabic !== 'string' || arabic.trim().length === 0) {
       return false;

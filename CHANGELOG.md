@@ -4,6 +4,9 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 
 ## [Unreleased]
 
+### Changed
+- **Translations:** English verses no longer count a missing female form (`textFemale`) as untranslated (dashboard status and `adminMissingTranslations`); set it only where the English wording differs. Per-language flag `LANGUAGE_META.femaleTextRequired`.
+
 ## [1.1.0] - 2026-12-09
 
 ### Added

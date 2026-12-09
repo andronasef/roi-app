@@ -300,15 +300,15 @@ describe('content translations, localized snapshots/deltas and API keys', () => 
       const listed = (await admin(ADMIN_VERSES)).data!.adminVerses[0];
       expect(listed.translations).toEqual([{ lang: 'en', text: 'For God so loved you', ref: 'John 3:16', textFemale: null }]);
 
-      // Missing: verse textFemale (Arabic has one), name (all), blessing (all).
+      // Missing: name (all), blessing (all). The verse is complete: English doesn't require
+      // textFemale (LANGUAGE_META.en.femaleTextRequired = false) even though Arabic has one.
       const missing = (await admin(MISSING, { lang: 'en' })).data!.adminMissingTranslations;
-      expect(missing.total).toBe(3);
+      expect(missing.total).toBe(2);
       expect(missing.items.map((i: { kind: string; missingFields: string[] }) => [i.kind, i.missingFields])).toEqual([
-        ['verse', ['textFemale']],
         ['name_of_god', ['title', 'text']],
         ['blessing', ['title', 'text', 'verseRef']],
       ]);
-      expect(missing.items[1]).toMatchObject({ id: name.id, title: 'الراعي', text: 'الرب راعيّ', translation: null });
+      expect(missing.items[0]).toMatchObject({ id: name.id, title: 'الراعي', text: 'الرب راعيّ', translation: null });
       const onlyBlessings = (await admin(MISSING, { lang: 'en', kind: 'blessing' })).data!.adminMissingTranslations;
       expect(onlyBlessings.items.map((i: { id: string }) => i.id)).toEqual([blessing.id]);
       await expectError({ lang: 'ar' }, /TRANSLATION_LANGUAGE_IS_BASE/, MISSING);

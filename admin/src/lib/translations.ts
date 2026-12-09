@@ -48,7 +48,10 @@ export function missingTranslationFields(
   arabic: TranslationFields,
   translation: ContentTranslationEntry | undefined,
 ): TranslationField[] {
-  return TRANSLATABLE_FIELDS[kind].filter((f) => filled(arabic[f]) && !filled(translation?.[f]));
+  const femaleOptional = translation && !LANGUAGE_META[translation.lang as AppLanguage]?.femaleTextRequired;
+  return TRANSLATABLE_FIELDS[kind].filter(
+    (f) => !(f === 'textFemale' && femaleOptional) && filled(arabic[f]) && !filled(translation?.[f]),
+  );
 }
 
 /** 'missing' = no translated text at all, 'partial' = some fields missing, 'complete' otherwise. */

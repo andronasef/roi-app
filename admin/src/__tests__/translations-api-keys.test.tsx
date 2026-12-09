@@ -34,6 +34,8 @@ describe('translation helpers', () => {
     expect(translationStatus('verse', { ref: 'x', text: 'y' }, undefined)).toBe('missing');
     expect(translationStatus('verse', { ref: 'x', text: 'y' }, { lang: 'en', text: 'Y' })).toBe('partial');
     expect(translationStatus('verse', { ref: 'x', text: 'y' }, { lang: 'en', text: 'Y', ref: 'X' })).toBe('complete');
+    // English doesn't require a female form even when Arabic has one.
+    expect(translationStatus('verse', { ref: 'x', text: 'y', textFemale: 'z' }, { lang: 'en', text: 'Y', ref: 'X' })).toBe('complete');
     expect(translationStatus('blessing', { title: 't', text: 'y', verseRef: null }, { lang: 'en', title: 'T', text: 'Y' })).toBe(
       'complete',
     );

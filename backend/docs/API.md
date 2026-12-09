@@ -52,6 +52,11 @@ images, raw HTML, URLs or emails; at most 5000 characters. `title`/`ref`/`verseR
 200 characters. Names of God and blessings use a small Markdown subset (bold, italic, `##`/`###`
 headings, bullet lists, block quotes). `textFemale` (verses) is the female form of `text`.
 
+`textFemale` in a translation: languages where "you" doesn't change with gender (English,
+`femaleTextRequired: false` in `shared/src/languages.ts`) only need it when the wording
+differs (he/she, man/woman); leave it out otherwise and the app shows `text` to everyone. It is
+then not listed in `missingFields`. A missing female form never falls back to Arabic.
+
 Any change (Arabic or translation) bumps the item's `version` and the global content version,
 is audited, and reaches phones on their next sync. A translated field missing for a language
 falls back to Arabic on the phone.

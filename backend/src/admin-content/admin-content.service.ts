@@ -758,7 +758,7 @@ export class AdminContentService {
       const rows = CONTENT_TRANSLATION_ACCESSORS[k].listActive(this.db).sort(compareContentOrder);
       for (const row of rows) {
         const translation = parseContentTranslations(row.translationsJson)[lang];
-        const missingFields = missingTranslationFields(k, row, translation);
+        const missingFields = missingTranslationFields(k, row, translation, lang);
         if (missingFields.length === 0) {
           continue;
         }
