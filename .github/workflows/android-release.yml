@@ -1,0 +1,117 @@
+name: Android Release
+
+# Tag push (vX.Y.Z) = build + publish to Google Play production.
+# Manual run = build only (AAB kept as an artifact), unless "publish" is ticked.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Upload to Google Play production
+        type: boolean
+        default: false
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: version
+        run: |
+          VERSION=$(node -p "require('./app/app.json').expo.version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF_TYPE}" = tag ] && [ "${GITHUB_REF_NAME}" != "v$VERSION" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match app.json version $VERSION"; exit 1
+          fi
+          if [ "$PUBLISH" = true ]; then
+            NOTES="release-notes/$VERSION/ar.txt"
+            [ -f "$NOTES" ] || { echo "::error::Missing $NOTES"; exit 1; }
+            [ "$(wc -m < "$NOTES")" -le 500 ] || { echo "::error::$NOTES is over Play's 500 characters"; exit 1; }
+            mkdir -p "$RUNNER_TEMP/whatsnew"
+            cp "$NOTES" "$RUNNER_TEMP/whatsnew/whatsnew-ar"
+          fi
+
+      # R8 + C++ need the room; keep swap on.
+      - uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          android: false
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: bun install --frozen-lockfile
+
+      - name: Write app env, signing and Firebase files
+        working-directory: app
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          APP_ENV: ${{ secrets.APP_ENV_LOCAL }}
+        run: |
+          printf '%s\n' "$APP_ENV" > .env.local
+          echo "$KEYSTORE" | base64 -d > key.jks
+          printf 'RELEASE_STORE_PASSWORD=%s\nRELEASE_KEY_ALIAS=%s\nRELEASE_KEY_PASSWORD=%s\n' \
+            "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > .signing.env
+          echo "$GOOGLE_SERVICES" | base64 -d > google-services.json
+
+      - name: Expo prebuild
+        working-directory: app
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build release AAB
+        working-directory: app/android
+        env:
+          NODE_ENV: production
+        run: ./gradlew bundleRelease --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: roi-${{ steps.version.outputs.version }}-aab
+          path: app/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+      - name: Write Play service account
+        if: env.PUBLISH == 'true'
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: printf '%s' "$PLAY_JSON" > "$RUNNER_TEMP/play.json"
+
+      - name: Upload to Google Play (production)
+        if: env.PUBLISH == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJson: ${{ runner.temp }}/play.json
+          packageName: com.increasinglabs.roi
+          releaseFiles: app/android/app/build/outputs/bundle/release/app-release.aab
+          releaseName: ${{ steps.version.outputs.version }}
+          track: production
+          status: completed
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew

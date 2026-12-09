@@ -6,6 +6,7 @@ const {
   withAppBuildGradle,
   withGradleProperties,
   withStringsXml,
+  withXcodeProject,
 } = require('expo/config-plugins');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -171,7 +172,36 @@ function withAndroidThemeColors(config) {
   });
 }
 
+// iOS Release (archive) signing: manual, Apple Distribution + the App Store profiles
+// (the team has no registered devices, so automatic signing can't archive). Lives here
+// so prebuild (local or CI) applies it instead of hand-editing the pbxproj.
+// Registered before the app.json plugins, so it runs after expo-widgets adds its target.
+const IOS_TEAM_ID = 'N4Z388PVQT';
+const IOS_RELEASE_PROFILES = {
+  'com.increasinglabs.roi': 'Roi AppStore 1.0.0',
+  'com.increasinglabs.roi.ExpoWidgetsTarget': 'Roi Widget AppStore 1.0.0',
+};
+
+function withIosReleaseSigning(config) {
+  return withXcodeProject(config, (c) => {
+    const configs = c.modResults.pbxXCBuildConfigurationSection();
+    for (const entry of Object.values(configs)) {
+      if (typeof entry !== 'object' || entry.name !== 'Release') continue;
+      const settings = entry.buildSettings;
+      const bundleId = String(settings.PRODUCT_BUNDLE_IDENTIFIER ?? '').replace(/"/g, '');
+      const profile = IOS_RELEASE_PROFILES[bundleId];
+      if (!profile) continue;
+      settings.CODE_SIGN_STYLE = 'Manual';
+      settings.DEVELOPMENT_TEAM = IOS_TEAM_ID;
+      settings['"CODE_SIGN_IDENTITY[sdk=iphoneos*]"'] = '"Apple Distribution"';
+      settings.PROVISIONING_PROFILE_SPECIFIER = `"${profile}"`;
+    }
+    return c;
+  });
+}
+
 module.exports = ({ config }) => {
+  config = withIosReleaseSigning(config);
   config = withAndroidThemeColors(config);
   config = withAndroidDevVariant(config);
   config = withGradleHeap(config);

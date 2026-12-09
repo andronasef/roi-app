@@ -4,7 +4,11 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 
 ## [Unreleased]
 
+### Added
+- **Release CI** (`.github/workflows/`): pushing a `v*` tag builds the signed Android AAB and publishes it to Google Play production, and builds the iOS IPA, uploads it and submits it for App Store review. Release notes come from `release-notes/<version>/ar.txt`. A manual run builds only and keeps the AAB/IPA as artifacts. `ci.yml` runs typecheck + tests on every push/PR.
+
 ### Changed
+- **iOS release signing** is applied by `app/app.config.js` (`withIosReleaseSigning`), so it survives `prebuild --clean`.
 - **Translations:** English verses no longer count a missing female form (`textFemale`) as untranslated (dashboard status and `adminMissingTranslations`); set it only where the English wording differs. Per-language flag `LANGUAGE_META.femaleTextRequired`.
 
 ## [1.1.0] - 2026-12-09
