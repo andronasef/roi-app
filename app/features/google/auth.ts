@@ -123,6 +123,8 @@ export async function signInWithGoogleDriveScope(): Promise<GoogleSignInResult> 
         return { status: 'error', reason: 'play_services' };
       }
     }
+    // Code + message only (no account data): the only trace of why sign-in failed.
+    console.warn('[google-signin] failed', isErrorWithCode(error) ? error.code : '', String(error));
     return { status: 'error', reason: 'failed' };
   }
 }
