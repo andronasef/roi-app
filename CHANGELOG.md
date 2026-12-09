@@ -52,6 +52,7 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 - Public content API: `GET /snapshots/:type?lang=en` and `contentDelta(sinceVersion, lang)` return content in that language. Without `lang` they return Arabic exactly as before, so older app versions keep working.
 
 ### Fixed
+- **Splash screen:** opening the app showed an empty page (dark in dark mode) while it loaded. It now shows the shepherd logo until the app is ready.
 - «ابحث في الكتاب المقدس» in the add-personal-item dialog (ليا أنا) did nothing: on Android the search opened behind the dialog. It now opens on top of it.
 - **Widgets open the exact item they show**, not the tool's main screen:
   - حفظ الآيات: the verse on the widget opens its practice screen.

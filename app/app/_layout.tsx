@@ -3,6 +3,7 @@ import '../global.css';
 import { PortalHost } from '@rn-primitives/portal';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack, ThemeProvider, DarkTheme, DefaultTheme } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { colorScheme, vars } from 'nativewind';
@@ -37,6 +38,8 @@ import {
   setTelemetryConsent,
 } from '@/services/telemetry';
 
+// Keep the native splash up until the database is ready, instead of an empty page.
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 installGlobalErrorScrubber();
 void setTelemetryConsent(getTelemetryConsent()).catch(() => {});
 // Apply the saved light/dark/system choice before the first render (not in an effect).
@@ -142,6 +145,12 @@ export default function RootLayout() {
     },
   };
   const statusBar = <StatusBar style={isDark ? 'light' : 'dark'} />;
+
+  useEffect(() => {
+    if (success || error) {
+      void SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [success, error]);
 
   useEffect(() => {
     if (error) {

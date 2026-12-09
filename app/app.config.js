@@ -167,7 +167,6 @@ function withAndroidThemeColors(config) {
       });
     };
     setItem('AppTheme', 'Theme.AppCompat.DayNight.NoActionBar', 'android:windowBackground', '@color/window_background');
-    setItem('Theme.App.SplashScreen', 'AppTheme', 'android:windowSplashScreenBackground', '@color/splashscreen_background');
     return c;
   });
 }
