@@ -4,13 +4,6 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 
 ## [Unreleased]
 
-### Fixed
-- **Backend deploy:** the Docker build no longer fails on the app's dependency patches; the mobile app is left out of the backend/admin install entirely.
-- **Reading plan:** «فاضل … من الأيام اللي فاتت» no longer counts today's chapters as missed; "ahead" counts only chapters of later days.
-- **Drive sync:** backups now carry schema version 2, so an older 1.0.x app stops instead of merging and re-uploading the backup without reading plans (version 1 backups still load).
-- **Dashboard API keys:** a key stops working once the admin who created it is removed from `ADMIN_EMAILS`.
-- Intercession sorting uses the locale tag, and the Home editor's tile size label uses local digits.
-
 ## [1.1.0] - 2026-12-09
 
 ### Added
@@ -61,6 +54,11 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 - Public content API: `GET /snapshots/:type?lang=en` and `contentDelta(sinceVersion, lang)` return content in that language. Without `lang` they return Arabic exactly as before, so older app versions keep working.
 
 ### Fixed
+- **Backend deploy:** the Docker build no longer fails on the app's dependency patches; the mobile app is left out of the backend/admin install entirely.
+- **Reading plan:** «فاضل … من الأيام اللي فاتت» no longer counts today's chapters as missed; "ahead" counts only chapters of later days.
+- **Drive sync:** backups now carry schema version 2, so an older 1.0.x app stops instead of merging and re-uploading the backup without reading plans (version 1 backups still load).
+- **Dashboard API keys:** a key stops working once the admin who created it is removed from `ADMIN_EMAILS`.
+- Intercession sorting uses the locale tag, and the Home editor's tile size label uses local digits.
 - iOS microphone and Face ID permission prompts follow the phone language (they were Arabic only).
 - **Splash screen:** opening the app showed an empty page (dark in dark mode) while it loaded. It now shows the shepherd logo until the app is ready.
 - «ابحث في الكتاب المقدس» in the add-personal-item dialog (ليا أنا) did nothing: on Android the search opened behind the dialog. It now opens on top of it.
