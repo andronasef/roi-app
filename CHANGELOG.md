@@ -4,17 +4,6 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 
 ## [Unreleased]
 
-### Added
-- **Release CI** (`.github/workflows/`): pushing a `v*` tag builds the signed Android AAB and publishes it to Google Play production, and builds the iOS IPA, uploads it and submits it for App Store review. Release notes come from `release-notes/<version>/ar.txt`. A manual run builds only and keeps the AAB/IPA as artifacts. `ci.yml` runs typecheck + tests on every push/PR.
-
-### Changed
-- **iOS release signing** is applied by `app/app.config.js` (`withIosReleaseSigning`), so it survives `prebuild --clean`.
-- **Translations:** English verses no longer count a missing female form (`textFemale`) as untranslated (dashboard status and `adminMissingTranslations`); set it only where the English wording differs. Per-language flag `LANGUAGE_META.femaleTextRequired`.
-
-### Fixed
-- **Android widget header (RTL):** the item badge and the ↗ arrow sat in the middle of the header; they now sit at the far edge (left in Arabic, right in English) on all 5 widgets.
-- **Production GraphQL input types:** the esbuild bundle renamed decorated classes (`SubmitSuggestionInput2`, `ContentTranslationInput2`…), so requests with typed variables (app suggestions, accepting suggestions, editing translations in the dashboard, bulk translation upsert) failed with "Unknown type". The build now keeps class names (`keepNames`) and checks it.
-
 ## [1.1.0] - 2026-12-09
 
 ### Added
@@ -51,6 +40,7 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
   - New API Keys page: create a key (shown once), see when it was last used, revoke it.
   - With a key, scripts can list items, list missing translations, and save translations in bulk (up to 200 per call) or edit items.
   - How-to and examples in `backend/docs/API.md`.
+- **Release CI** (`.github/workflows/`): pushing a `v*` tag builds the signed Android AAB and publishes it to Google Play production, and builds the iOS IPA, uploads it and submits it for App Store review. Release notes come from `release-notes/<version>/ar.txt`. A manual run builds only and keeps the AAB/IPA as artifacts. `ci.yml` runs typecheck + tests on every push/PR.
 
 ### Changed
 - **Tips are always on:** the «اعرض نصايح» switch is gone, and a saved "off" no longer hides tips.
@@ -63,6 +53,8 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 - On tool screens, the «فعّل التذكير» reminder card stays hidden while that screen's first-run tour is showing, and appears after the tour ends.
 - **New tools no longer appear on Home by themselves.** After an update, a new tool starts hidden; What's New announces it, and the Home editor (تعديل الأدوات) lists it with a «جديد» badge so you add it if you want. New installs still start with every tool on Home.
 - Public content API: `GET /snapshots/:type?lang=en` and `contentDelta(sinceVersion, lang)` return content in that language. Without `lang` they return Arabic exactly as before, so older app versions keep working.
+- **iOS release signing** is applied by `app/app.config.js` (`withIosReleaseSigning`), so it survives `prebuild --clean`.
+- **Translations:** English verses no longer count a missing female form (`textFemale`) as untranslated (dashboard status and `adminMissingTranslations`); set it only where the English wording differs. Per-language flag `LANGUAGE_META.femaleTextRequired`.
 
 ### Fixed
 - **Backend deploy:** the Docker build no longer fails on the app's dependency patches; the mobile app is left out of the backend/admin install entirely.
@@ -78,6 +70,8 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
   - ليا أنا: the verse, name or blessing on the widget opens its tab; the weekly or monthly verse scrolls to its card.
   - تشفع: each prayer row opens that prayer (Android, and medium/large widgets on iOS; the small iOS widget opens the list).
   - On large iOS widgets, the extra cards open their own items too.
+- **Android widget header (RTL):** the item badge and the ↗ arrow sat in the middle of the header; they now sit at the far edge (left in Arabic, right in English) on all 5 widgets.
+- **Production GraphQL input types:** the esbuild bundle renamed decorated classes (`SubmitSuggestionInput2`, `ContentTranslationInput2`…), so requests with typed variables (app suggestions, accepting suggestions, editing translations in the dashboard, bulk translation upsert) failed with "Unknown type". The build now keeps class names (`keepNames`) and checks it.
 
 ### Removed
 - iOS local-network usage description left over from the dev launcher.
