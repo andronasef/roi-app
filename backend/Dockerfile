@@ -3,31 +3,33 @@
 FROM node:24-slim AS bun-node
 COPY --from=oven/bun:1-debian /usr/local/bin/bun /usr/local/bin/bun
 
-FROM bun-node AS builder
+# Drop the Expo app (and its patches) from the workspace once, for every stage below.
+# bun.lock is pruned to match (no versions change, only app entries drop), so app-only
+# dependency changes produce identical output and the install layers stay cached.
+FROM bun-node AS manifests
 WORKDIR /app
-COPY package.json bunfig.toml bun.lock tsconfig.json ./
+COPY package.json bunfig.toml bun.lock ./
 COPY shared/package.json ./shared/
 COPY backend/package.json ./backend/
 COPY admin/package.json ./admin/
-# The Expo app isn't built here: stub it so its React Native deps are never installed,
-# then prune the lockfile to match (no versions change, only app entries drop).
-RUN mkdir -p app && echo '{"name":"@roi/app","private":true}' > app/package.json \
- && bun install --lockfile-only && bun install --frozen-lockfile
+RUN node -e 'const f=require("fs"),p=JSON.parse(f.readFileSync("package.json"));p.workspaces=p.workspaces.filter(w=>w!=="app");delete p.patchedDependencies;f.writeFileSync("package.json",JSON.stringify(p))' \
+ && bun install --lockfile-only
+
+FROM bun-node AS builder
+WORKDIR /app
+COPY --from=manifests /app ./
+RUN bun install --frozen-lockfile
+COPY tsconfig.json ./
 COPY shared ./shared
 COPY backend ./backend
 COPY admin ./admin
 RUN bun run --cwd backend build && bun run --cwd admin build
 
+# Runtime only needs backend deps (admin ships as static dist).
 FROM bun-node AS prod-deps
 WORKDIR /app
-COPY package.json bunfig.toml bun.lock ./
-COPY shared/package.json ./shared/
-COPY backend/package.json ./backend/
-# Runtime only needs backend deps: stub admin (shipped as static dist) and app.
-RUN mkdir -p admin app \
- && echo '{"name":"@roi/admin","private":true}' > admin/package.json \
- && echo '{"name":"@roi/app","private":true}' > app/package.json \
- && bun install --lockfile-only && bun install --production --frozen-lockfile
+COPY --from=manifests /app ./
+RUN bun install --production --frozen-lockfile --filter @roi/backend
 
 FROM node:24-slim AS runner
 WORKDIR /app/backend

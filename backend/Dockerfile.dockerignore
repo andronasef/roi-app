@@ -6,8 +6,7 @@ backend/.build-tsc
 backend/data
 *.sqlite*
 .env*
-app/*
-!app/package.json
+app
 admin/*
 !admin/package.json
 !admin/index.html

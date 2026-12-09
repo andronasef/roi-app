@@ -145,6 +145,7 @@ Recent decisions affecting current work:
 |---|-------------|------|--------|-----------|
 | 261208-qg0 | Widgets page + pin buttons, always-on tips, device language on first launch, fuller reading plan copy, dev tools popup screen | 2026-12-08 | 09c6026 | [261208-qg0-widgets-page-pin-buttons-always-on-tips-](./quick/261208-qg0-widgets-page-pin-buttons-always-on-tips-/) |
 | 261208-fnt | Latin fonts for English UI (gsd-fast) | 2026-12-08 | - | - |
+| 261209-dkr | Fix backend Docker build, leave the app out of its install (gsd-fast) | 2026-12-09 | - | - |
 
 ## Deferred Items
 
