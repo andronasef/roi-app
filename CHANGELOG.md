@@ -12,6 +12,7 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 - **Translations:** English verses no longer count a missing female form (`textFemale`) as untranslated (dashboard status and `adminMissingTranslations`); set it only where the English wording differs. Per-language flag `LANGUAGE_META.femaleTextRequired`.
 
 ### Fixed
+- **Android widget header (RTL):** the item badge and the ↗ arrow sat in the middle of the header; they now sit at the far edge (left in Arabic, right in English) on all 5 widgets.
 - **Production GraphQL input types:** the esbuild bundle renamed decorated classes (`SubmitSuggestionInput2`, `ContentTranslationInput2`…), so requests with typed variables (app suggestions, accepting suggestions, editing translations in the dashboard, bulk translation upsert) failed with "Unknown type". The build now keeps class names (`keepNames`) and checks it.
 
 ## [1.1.0] - 2026-12-09

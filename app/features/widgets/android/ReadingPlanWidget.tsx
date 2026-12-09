@@ -109,13 +109,20 @@ export function ReadingPlanWidget({
           width: 'match_parent',
           flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'space-between',
           marginBottom: m.compact ? 4 : 8,
         }}
       >
         {/* Widgets don't mirror rows: order the children for the language. */}
         {rtl ? null : titleText}
-        <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {/* Fills the space beside the title and pins badge + arrow to the far edge. */}
+        <FlexWidget
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: rtl ? 'flex-start' : 'flex-end',
+          }}
+        >
           {rtl ? arrow : null}
           {m.compact ? null : badge}
           {rtl ? null : arrow}
