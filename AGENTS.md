@@ -52,7 +52,7 @@ TypeScript is the checklist: once the code is in `SUPPORTED_LANGUAGES`, every pl
    - `app/locales/<code>.json` (copy `en.json`, same keys) and its entry in `app/locales/index.ts`;
    - reading-plan book names (`features/reading-plan/books.ts`);
    - the dashboard dictionary (`admin/src/lib/i18n.ts`, `ADMIN_DICTIONARY`).
-3. `app/app.json`: add the code to `ios.infoPlist.CFBundleLocalizations` (needs a native rebuild).
+3. `app/app.json`: add the code to `ios.infoPlist.CFBundleLocalizations` and `locales` (iOS permission prompts, `app/locales/native/<code>.json`); needs a native rebuild.
 4. Content: nothing to change in code. The backend serves `?lang=<code>` from each item's translations; add the translations in the dashboard or through the API key (`backend/docs/API.md`, `adminMissingTranslations` lists what is left). Until then that language falls back to Arabic per field.
 5. `npx vitest run` (the i18n guard included) and test the layout direction on a device.
 

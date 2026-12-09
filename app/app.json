@@ -3,7 +3,7 @@
     "name": "روعي",
     "slug": "roi",
     "scheme": "roi",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "platforms": [
       "ios",
@@ -14,7 +14,7 @@
     "ios": {
       "bundleIdentifier": "com.increasinglabs.roi",
       "appleTeamId": "N4Z388PVQT",
-      "buildNumber": "2",
+      "buildNumber": "3",
       "appStoreUrl": "https://apps.apple.com/app/id6839772282",
       "googleServicesFile": "./GoogleService-Info.plist",
       "supportsTablet": false,
@@ -52,7 +52,7 @@
     },
     "android": {
       "package": "com.increasinglabs.roi",
-      "versionCode": 2,
+      "versionCode": 3,
       "playStoreUrl": "https://play.google.com/store/apps/details?id=com.increasinglabs.roi",
       "googleServicesFile": "./google-services.json",
       "allowBackup": false,
@@ -71,6 +71,7 @@
       ],
       "predictiveBackGestureEnabled": false
     },
+    "locales": { "ar": "./locales/native/ar.json", "en": "./locales/native/en.json" },
     "plugins": [
       ["expo-splash-screen", { "image": "./assets/images/splash-icon.png", "imageWidth": 200, "backgroundColor": "#FFF7F0", "dark": { "image": "./assets/images/splash-icon.png", "backgroundColor": "#16120D" } }],
       "expo-router",

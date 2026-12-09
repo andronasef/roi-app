@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSMicrophoneUsageDescription": "يحتاج روعي إذن الميكروفون لتسجيل تسميعك للآيات",
+    "NSFaceIDUsageDescription": "يستخدم روعي بصمة الوجه لحماية بياناتك وخصوصيتك"
+  }
+}

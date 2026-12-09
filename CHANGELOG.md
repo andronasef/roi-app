@@ -4,6 +4,8 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-09
+
 ### Added
 - **Latin fonts for English:** the English UI no longer uses the Latin letters inside the Arabic fonts. Each font choice has a Latin counterpart (Plex Sans Arabic → IBM Plex Sans, Amiri → Lora, Scheherazade → EB Garamond, Noto Naskh → Noto Serif, Cairo → Inter, Tajawal → Poppins, Almarai → Nunito, Markazi → Merriweather), also on Android widgets. The font set follows the language's script (`LANGUAGE_META.script`).
 - **«قصة روعي»** (Settings › الدعم): why Ro'i exists, in the owner's own words (Arabic follows the reader's gender; English too).
@@ -52,6 +54,7 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 - Public content API: `GET /snapshots/:type?lang=en` and `contentDelta(sinceVersion, lang)` return content in that language. Without `lang` they return Arabic exactly as before, so older app versions keep working.
 
 ### Fixed
+- iOS microphone and Face ID permission prompts follow the phone language (they were Arabic only).
 - **Splash screen:** opening the app showed an empty page (dark in dark mode) while it loaded. It now shows the shepherd logo until the app is ready.
 - «ابحث في الكتاب المقدس» in the add-personal-item dialog (ليا أنا) did nothing: on Android the search opened behind the dialog. It now opens on top of it.
 - **Widgets open the exact item they show**, not the tool's main screen:
