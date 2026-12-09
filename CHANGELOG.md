@@ -4,6 +4,12 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 
 ## [Unreleased]
 
+### Fixed
+- **Reading plan:** «فاضل … من الأيام اللي فاتت» no longer counts today's chapters as missed; "ahead" counts only chapters of later days.
+- **Drive sync:** backups now carry schema version 2, so an older 1.0.x app stops instead of merging and re-uploading the backup without reading plans (version 1 backups still load).
+- **Dashboard API keys:** a key stops working once the admin who created it is removed from `ADMIN_EMAILS`.
+- Intercession sorting uses the locale tag, and the Home editor's tile size label uses local digits.
+
 ## [1.1.0] - 2026-12-09
 
 ### Added

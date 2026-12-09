@@ -29,6 +29,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import L from '../../locales';
+import { localDigits } from '../../lib/i18n/language';
 import type { VerseAssignmentRow } from '../leyaana/assignments';
 import type { HomePeek, HomePeeks } from './daily';
 import {
@@ -673,7 +674,7 @@ function EditableTile({
         <View
           pointerEvents="none"
           accessible
-          accessibilityLabel={`${meta.title}${S.listSep}${w}×${h}${isNew ? `${S.listSep}${L.homeNewBadge}` : ''}`}
+          accessibilityLabel={`${meta.title}${S.listSep}${localDigits(w)}×${localDigits(h)}${isNew ? `${S.listSep}${L.homeNewBadge}` : ''}`}
           accessibilityActions={[
             { name: 'up', label: L.homeEditorMoveUp },
             { name: 'down', label: L.homeEditorMoveDown },

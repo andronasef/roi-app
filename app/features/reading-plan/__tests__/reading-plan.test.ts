@@ -125,8 +125,9 @@ describe('reading plan repository', () => {
     expect(keys(x.info.today)).toEqual([`${JONAH}:3`]);
     expect(keys(x.info.missed)).toEqual([`${JONAH}:1`, `${JONAH}:2`]);
     expect(keys(x.info.tomorrow)).toEqual([`${JONAH}:4`]);
-    expect(x.info.behind).toBe(3);
-    expect(statusLine(x.info)).toBe('فاضل ٣ إصحاح من الأيام اللي فاتت');
+    // Only the 2 earlier-day chapters, not today's.
+    expect(x.info.behind).toBe(2);
+    expect(statusLine(x.info)).toBe('فاضل ٢ إصحاح من الأيام اللي فاتت');
     expect(describeToday(x.info, x.readKeys).kind).toBe('today');
 
     setChaptersRead(db, clock, id, [{ b: JONAH, c: 1 }, { b: JONAH, c: 3 }], true);

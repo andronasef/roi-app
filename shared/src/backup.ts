@@ -2,7 +2,12 @@ import { z } from 'zod';
 import { mergeRecords } from './merge';
 import { syncRowSchema } from './schemas';
 
-export const BACKUP_SCHEMA_VERSION = 1 as const;
+/**
+ * 2 = adds reading plans. Bumped so a 1.0.x app (which strips unknown tables and
+ * would re-upload the merged file without them) refuses the newer backup instead
+ * of erasing reading plans. Version 1 files are still read.
+ */
+export const BACKUP_SCHEMA_VERSION = 2 as const;
 
 /** Safe portable `.m4a` filename pattern (no path separators or traversal). */
 export const SAFE_RECORDING_FILENAME_RE = /^[a-zA-Z0-9_-]+\.m4a$/;
@@ -120,7 +125,7 @@ export type BackupReadingPlanRow = z.infer<typeof backupReadingPlanRowSchema>;
 export type BackupReadingMarkRow = z.infer<typeof backupReadingMarkRowSchema>;
 
 export const backupSnapshotV1Schema = z.object({
-  version: z.literal(BACKUP_SCHEMA_VERSION),
+  version: z.union([z.literal(1), z.literal(BACKUP_SCHEMA_VERSION)]),
   exportedAt: epochMsSchema,
   tables: z.object({
     settings: z.array(backupSettingRowSchema),

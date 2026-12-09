@@ -3,9 +3,11 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { snapshotEnvelopeSchema } from '@roi/shared';
+import type Database from 'better-sqlite3';
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createAdminTestApp, extractCookieHeader } from './admin-test-helpers';
+import { SQLITE_DB } from '../db/drizzle.module';
 
 type Server = Parameters<typeof request>[0];
 
@@ -452,6 +454,15 @@ describe('content translations, localized snapshots/deltas and API keys', () => 
       // A non-roi Bearer token (e.g. a Google ID token) is not treated as a key: falls back to session rules.
       const otherBearer = await withKey({ Authorization: 'Bearer eyJhbGciOi.fake.token' })(VERSION);
       expect(otherBearer.errors?.[0]?.message).toBe('CSRF_HEADER_REQUIRED');
+
+      // Creator removed from ADMIN_EMAILS -> the key stops working.
+      const sqlite = app.get<Database.Database>(SQLITE_DB);
+      const setOwner = sqlite.prepare('UPDATE admin_api_keys SET created_by_email = ? WHERE id = ?');
+      setOwner.run('gone@example.com', created.apiKey.id);
+      const removedOwner = await viaHeader(VERSION);
+      expect(removedOwner.errors?.[0]?.extensions?.code).toBe('UNAUTHENTICATED');
+      expect(removedOwner.errors?.[0]?.message).toBe('API_KEY_OWNER_NOT_ALLOWLISTED');
+      setOwner.run('admin1@example.com', created.apiKey.id);
 
       // Revoke -> rejected afterwards.
       const revoked = (await admin(REVOKE_KEY, { id: created.apiKey.id })).data!.revokeApiKey;

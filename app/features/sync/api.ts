@@ -3,6 +3,7 @@ import {
   blessingItemSchema,
   contentDeltaResponseSchema,
   createSnapshotEnvelopeSchema,
+  DEFAULT_LANGUAGE,
   hasMeaningfulText,
   nameOfGodItemSchema,
   submitSuggestionInputSchema,
@@ -248,7 +249,7 @@ export function createSyncApiClient(
   lang: AppLanguage = currentLanguage(),
 ): SyncApiClient {
   // Arabic keeps the exact pre-multi-language requests (no `lang`).
-  const snapshotQuery = lang === 'ar' ? '' : `?lang=${encodeURIComponent(lang)}`;
+  const snapshotQuery = lang === DEFAULT_LANGUAGE ? '' : `?lang=${encodeURIComponent(lang)}`;
   const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
   const graphqlClient = new GraphQLClient(`${normalizedBaseUrl}/graphql`, {
     fetch: fetchImpl,
@@ -298,8 +299,8 @@ export function createSyncApiClient(
           { contentDelta: unknown },
           { sinceVersion: number; lang?: string }
         >({
-          document: lang === 'ar' ? CONTENT_DELTA_QUERY : CONTENT_DELTA_QUERY_LANG,
-          variables: lang === 'ar' ? { sinceVersion } : { sinceVersion, lang },
+          document: lang === DEFAULT_LANGUAGE ? CONTENT_DELTA_QUERY : CONTENT_DELTA_QUERY_LANG,
+          variables: lang === DEFAULT_LANGUAGE ? { sinceVersion } : { sinceVersion, lang },
           signal: requestSignal,
         });
         return contentDeltaResponseSchema.parse(result.contentDelta);

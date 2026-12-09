@@ -212,8 +212,11 @@ describe('backupSnapshotV1Schema', () => {
   });
 
   it('rejects malformed version, missing sync columns, or unsafe recording filenames', () => {
-    const badVersion = { ...makeEmptySnapshot(), version: 2 };
+    // A newer, unknown version is refused (never merged and re-uploaded without its tables).
+    const badVersion = { ...makeEmptySnapshot(), version: 3 };
     expect(backupSnapshotV1Schema.safeParse(badVersion).success).toBe(false);
+    // Version 1 files (before reading plans) still load.
+    expect(backupSnapshotV1Schema.safeParse({ ...makeEmptySnapshot(), version: 1 }).success).toBe(true);
 
     const missingSyncCol = makeEmptySnapshot();
     (missingSyncCol.tables.prayers as unknown[]).push({

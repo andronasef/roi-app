@@ -1,6 +1,6 @@
 import { localDateKey, matches, normalizeArabic } from '@roi/shared';
 
-import { currentLanguage } from '../../lib/i18n/language';
+import { localeTag } from '../../lib/i18n/language';
 import type { intercessionPeople, prayerEvents, prayers } from '../db/schema';
 import { INTERCESSION_STRINGS as S } from './strings';
 
@@ -156,7 +156,7 @@ function compareByMode(
     case 'alphabetical': {
       const cmp = normalizeArabic(a.body).localeCompare(
         normalizeArabic(b.body),
-        currentLanguage(),
+        localeTag(),
       );
       return cmp !== 0 ? cmp : a.createdAt - b.createdAt;
     }
@@ -268,7 +268,7 @@ export function groupPrayersByPerson(
   return Array.from(buckets.values()).sort((a, b) =>
     normalizeArabic(a.personName).localeCompare(
       normalizeArabic(b.personName),
-      currentLanguage(),
+      localeTag(),
     ),
   );
 }

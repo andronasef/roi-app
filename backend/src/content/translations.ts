@@ -38,7 +38,7 @@ export function resolveRequestLanguage(raw: unknown): AppLanguage {
 
 /** Validate a translation target language: must be supported and not the Arabic base. */
 export function parseTranslationLanguage(raw: unknown): TranslationLanguage {
-  if (raw === 'ar') {
+  if (raw === DEFAULT_LANGUAGE) {
     throw new BadRequestException(
       'TRANSLATION_LANGUAGE_IS_BASE: Arabic is edited through the item fields, not translations',
     );

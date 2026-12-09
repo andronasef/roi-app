@@ -44,8 +44,8 @@ export interface PlanInfo {
   /** Tomorrow's chapters, or null when tomorrow is outside the plan. */
   tomorrow: ChapterRef[] | null;
   /**
-   * Chapters due by the end of today minus chapters read: > 0 = that many from
-   * earlier days, < 0 = ahead. Shown gently (no guilt).
+   * > 0 = unread chapters from earlier days; < 0 = chapters of later days already
+   * read (only when nothing is missed). Today's chapters don't count. Shown gently.
    */
   behind: number;
 }
@@ -73,7 +73,17 @@ export function planInfo(
         : di < 0
           ? 'soon'
           : 'active';
-  const due = schedule.slice(0, Math.max(0, Math.min(di + 1, days))).flat().length;
+  const pastDays = Math.max(0, Math.min(di, days));
+  const missed = schedule
+    .slice(0, pastDays)
+    .flat()
+    .filter((x) => !readKeys.has(chapterKey(x)));
+  // Today's own chapters never count either way: only earlier days put you behind,
+  // and only later days' chapters put you ahead.
+  const readAhead = schedule
+    .slice(Math.max(0, di + 1))
+    .flat()
+    .filter((x) => readKeys.has(chapterKey(x))).length;
   return {
     schedule,
     total: flat.length,
@@ -83,12 +93,9 @@ export function planInfo(
     state,
     progress: flat.length ? read / flat.length : 0,
     today: di >= 0 && di < days ? schedule[di]! : null,
-    missed: schedule
-      .slice(0, Math.max(0, Math.min(di, days)))
-      .flat()
-      .filter((x) => !readKeys.has(chapterKey(x))),
+    missed,
     tomorrow: di >= 0 && di + 1 < days ? schedule[di + 1]! : null,
-    behind: due - read,
+    behind: missed.length > 0 ? missed.length : -readAhead,
   };
 }
 

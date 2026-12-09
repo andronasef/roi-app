@@ -74,6 +74,11 @@ export class AdminAuthService {
     );
   }
 
+  /** Whether `email` is in `ADMIN_EMAILS` now (API keys stop working once their creator is removed). */
+  isAllowlisted(email: string): boolean {
+    return this.allowlist.has(email.trim().toLowerCase());
+  }
+
   getPublicGoogleClientId(): string {
     return this.env.ADMIN_GOOGLE_CLIENT_ID ?? this.env.GOOGLE_CLIENT_IDS[0] ?? '';
   }

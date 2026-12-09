@@ -6,7 +6,7 @@ import { desc, eq } from 'drizzle-orm';
 import { CONTENT_META_SINGLETON_ID, type BackendDatabase } from '../db/client';
 import { DRIZZLE_DB, SQLITE_DB } from '../db/drizzle.module';
 import { adminApiKeys, auditLog, contentMeta } from '../db/schema';
-import type { AdminUser } from './admin-auth.service';
+import { AdminAuthService, type AdminUser } from './admin-auth.service';
 
 /** Plaintext keys look like `roi_<43+ base64url chars>` (32 random bytes). */
 export const API_KEY_PREFIX = 'roi_';
@@ -48,6 +48,7 @@ export class AdminApiKeysService {
   constructor(
     @Inject(DRIZZLE_DB) private readonly db: BackendDatabase,
     @Inject(SQLITE_DB) private readonly sqlite: Database.Database,
+    private readonly adminAuthService: AdminAuthService,
   ) {}
 
   list(): ApiKeyRow[] {
@@ -118,6 +119,9 @@ export class AdminApiKeysService {
     }
     if (match.revokedAt !== null) {
       throw new UnauthorizedException('API_KEY_REVOKED');
+    }
+    if (!this.adminAuthService.isAllowlisted(match.createdByEmail)) {
+      throw new UnauthorizedException('API_KEY_OWNER_NOT_ALLOWLISTED');
     }
 
     if (match.lastUsedAt === null || nowMs - match.lastUsedAt >= LAST_USED_WRITE_INTERVAL_MS) {
