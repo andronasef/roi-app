@@ -11,6 +11,9 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 - **iOS release signing** is applied by `app/app.config.js` (`withIosReleaseSigning`), so it survives `prebuild --clean`.
 - **Translations:** English verses no longer count a missing female form (`textFemale`) as untranslated (dashboard status and `adminMissingTranslations`); set it only where the English wording differs. Per-language flag `LANGUAGE_META.femaleTextRequired`.
 
+### Fixed
+- **Production GraphQL input types:** the esbuild bundle renamed decorated classes (`SubmitSuggestionInput2`, `ContentTranslationInput2`…), so requests with typed variables (app suggestions, accepting suggestions, editing translations in the dashboard, bulk translation upsert) failed with "Unknown type". The build now keeps class names (`keepNames`) and checks it.
+
 ## [1.1.0] - 2026-12-09
 
 ### Added

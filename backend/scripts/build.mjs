@@ -54,6 +54,9 @@ try {
     outExtension: { '.js': '.cjs' },
     packages: 'external',
     sourcemap: true,
+    // Nest names GraphQL types after the class; without this esbuild renames decorated
+    // classes (SubmitSuggestionInput2) and clients' typed variables stop matching.
+    keepNames: true,
     alias: {
       '@roi/shared': sharedEntry,
     },
@@ -65,6 +68,11 @@ try {
   if (!mainBundle.includes('design:paramtypes')) {
     throw new Error(
       'Build verification failed: dist/main.cjs is missing NestJS design:paramtypes decorator metadata.',
+    );
+  }
+  if (!mainBundle.includes('__name(this, "SubmitSuggestionInput")')) {
+    throw new Error(
+      'Build verification failed: class names are not kept, so GraphQL type names would get esbuild suffixes.',
     );
   }
 } finally {
