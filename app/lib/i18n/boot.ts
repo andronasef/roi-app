@@ -1,8 +1,8 @@
 import { isRtlLanguage } from '@roi/shared';
-import { reloadAppAsync } from 'expo';
 import { getLocales } from 'expo-localization';
 import { I18nManager } from 'react-native';
 
+import { restartApp } from '../../modules/app-restart';
 import {
   getOnboardingCompleted,
   getSavedAppLanguage,
@@ -46,7 +46,7 @@ I18nManager.swapLeftAndRightInRTL(true);
 
 if (I18nManager.isRTL !== wantRtl) {
   // Still behind the native splash: the user does not see this restart.
-  void reloadAppAsync('layout direction changed').catch(() => {
+  void restartApp('layout direction changed').catch(() => {
     // Headless (Android widget task) or unsupported: keep going; the next
     // normal launch picks up the persisted direction.
   });

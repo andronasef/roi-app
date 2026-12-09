@@ -57,6 +57,7 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 - **Translations:** English verses no longer count a missing female form (`textFemale`) as untranslated (dashboard status and `adminMissingTranslations`); set it only where the English wording differs. Per-language flag `LANGUAGE_META.femaleTextRequired`.
 
 ### Fixed
+- **Android language switch (RTL ↔ LTR):** changing the language now cold-restarts the app process (new local module `modules/app-restart`) instead of a JS-only reload. Before, the native views kept the old direction, so push transitions ran the wrong way until the app was killed, and onboarding showed a black screen for a few seconds during the reload.
 - **Backend deploy:** the Docker build no longer fails on the app's dependency patches; the mobile app is left out of the backend/admin install entirely.
 - **Reading plan:** «فاضل … من الأيام اللي فاتت» no longer counts today's chapters as missed; "ahead" counts only chapters of later days.
 - **Drive sync:** backups now carry schema version 2, so an older 1.0.x app stops instead of merging and re-uploading the backup without reading plans (version 1 backups still load).
