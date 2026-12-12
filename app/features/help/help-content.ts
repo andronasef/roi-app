@@ -572,7 +572,7 @@ const EN_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
       {
         targetKey: 'memorize-add',
         title: 'Add a verse to memorize',
-        body: "Pick one from Ro'i's library or type any verse you'd like to learn, and record it in your own voice if you want.",
+        body: "Pick one from Roi's library or type any verse you'd like to learn, and record it in your own voice if you want.",
       },
       {
         targetKey: 'memorize-review',
@@ -588,7 +588,7 @@ const EN_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
     emptyState: {
       heading: 'Start memorizing verses',
       body: both(
-        "Pick a verse from Ro'i's library or add your own so you can review it daily, without pressure.",
+        "Pick a verse from Roi's library or add your own so you can review it daily, without pressure.",
       ),
       cta: 'Add your first verse',
     },
@@ -598,7 +598,7 @@ const EN_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
         chipLabel: 'How review works',
         question: 'What is spaced repetition?',
         answer:
-          "When you review a verse and find it easy, Ro'i spaces out its next review automatically. If it's still hard, it comes back to you soon.",
+          "When you review a verse and find it easy, Roi spaces out its next review automatically. If it's still hard, it comes back to you soon.",
       },
       {
         id: 'memorize-audio',
@@ -631,7 +631,7 @@ const EN_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
       {
         targetKey: 'intercession-pray',
         title: 'Pray and mark it',
-        body: "Tap “Prayed” when you pray for a request, and Ro'i will put first the prayers you haven't prayed for in a while.",
+        body: "Tap “Prayed” when you pray for a request, and Roi will put first the prayers you haven't prayed for in a while.",
       },
       {
         targetKey: 'intercession-answered',
@@ -642,7 +642,7 @@ const EN_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
     emptyState: {
       heading: 'Your prayer list is empty for now',
       body: both(
-        "Add the people and things you pray for here, and Ro'i will remind you of the prayers you haven't prayed for in a while.",
+        "Add the people and things you pray for here, and Roi will remind you of the prayers you haven't prayed for in a while.",
       ),
       cta: 'Add your first prayer',
     },
@@ -728,7 +728,7 @@ const EN_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
     title: 'Reading Plan',
     route: ROUTES.readingPlan,
     purpose: both(
-      "Choose what to read: the whole Bible, the Old or New Testament, or specific books, plus the number of days and a start date. Ro'i spreads the chapters evenly across the days, and each day's reading is ready: tap each chapter when you finish it, or mark them all at once. If you miss a day, what's left waits quietly with no guilt. You can edit or stop the plan anytime, and turn on a daily reminder in the Reading Plan settings.",
+      "Choose what to read: the whole Bible, the Old or New Testament, or specific books, plus the number of days and a start date. Roi spreads the chapters evenly across the days, and each day's reading is ready: tap each chapter when you finish it, or mark them all at once. If you miss a day, what's left waits quietly with no guilt. You can edit or stop the plan anytime, and turn on a daily reminder in the Reading Plan settings.",
     ),
     steps: [
       {
@@ -750,7 +750,7 @@ const EN_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
     emptyState: {
       heading: 'No reading plan yet',
       body: both(
-        "Choose what to read and over how long, and Ro'i splits the chapters and prepares each day's reading, with no counting on your part. Miss a day, and what's left waits quietly, no guilt.",
+        "Choose what to read and over how long, and Roi splits the chapters and prepares each day's reading, with no counting on your part. Miss a day, and what's left waits quietly, no guilt.",
       ),
       cta: 'Start a new attempt',
     },
@@ -778,7 +778,7 @@ const EN_HELP_CONTENT: Record<ToolId, ToolHelpContent> = {
       {
         id: 'reading-split',
         chipLabel: 'How chapters are split',
-        question: "How does Ro'i split the chapters across the days?",
+        question: "How does Roi split the chapters across the days?",
         answer:
           'Evenly across the days you chose, by verse count, so every day is close in length to the others.',
       },

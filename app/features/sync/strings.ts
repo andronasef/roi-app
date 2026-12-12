@@ -35,7 +35,7 @@ export const S = pick({
     restoreAndMerge: 'Restore and merge data',
     cancel: 'Cancel',
     invalidZip:
-      "This file isn't a valid Ro'i backup — make sure you picked a .zip file exported from the app.",
+      "This file isn't a valid Roi backup — make sure you picked a .zip file exported from the app.",
     suggestionMissingFields: 'A title and text are needed to send the suggestion',
   },
 });

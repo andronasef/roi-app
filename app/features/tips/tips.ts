@@ -117,9 +117,9 @@ const COPY = pick<Record<TipId, TipCopy>>({
   },
   en: {
     widget: {
-      title: "Ro'i on your home screen",
+      title: "Roi on your home screen",
       body: same(
-        "Add a Ro'i widget to your phone's home screen to see your verse and prayers without opening the app.",
+        "Add a Roi widget to your phone's home screen to see your verse and prayers without opening the app.",
       ),
     },
     'home-arrange': {
@@ -153,16 +153,16 @@ const COPY = pick<Record<TipId, TipCopy>>({
       body: same('In For Me, tap the star to save verses, names and blessings to your favorites.'),
     },
     appearance: {
-      title: "Make Ro'i yours",
+      title: "Make Roi yours",
       body: same('Change the app colour, font and text size in Settings › Appearance & reading.'),
     },
     'app-lock': {
       title: 'Lock the app',
-      body: same("Lock Ro'i with your fingerprint, face or phone lock, so your prayers stay yours."),
+      body: same("Lock Roi with your fingerprint, face or phone lock, so your prayers stay yours."),
     },
     'reading-plan': {
       title: 'A reading plan that fits you',
-      body: same("In Reading Plan, pick the books and the number of days, and Ro'i splits the reading for you."),
+      body: same("In Reading Plan, pick the books and the number of days, and Roi splits the reading for you."),
     },
   },
 });

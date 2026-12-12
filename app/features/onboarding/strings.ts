@@ -45,7 +45,7 @@ export const S = pick({
     gratitudeExample: '«أشكرك يا رب على سلامة البيت واليوم الهادي»',
   },
   en: {
-    appName: "Ro'i",
+    appName: "Roi",
     stepOf: (step, total) => `Step ${step} of ${total}`,
     backToStep: (step) => `Back to step ${step}`,
     startJourney: 'Start the journey',

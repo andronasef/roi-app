@@ -1,0 +1,2 @@
+• Roi now speaks English: switch the language in Settings › Appearance & reading.
+• English fixes: the Memorize screen and the accent colour names now show in English.

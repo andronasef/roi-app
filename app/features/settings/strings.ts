@@ -69,7 +69,7 @@ export const S = pick({
     lockOn: 'On',
     lockOff: 'Off',
     changelog: "What's New",
-    story: "Ro'i's Story",
+    story: "Roi's Story",
     addWidgets: () => 'Add widgets to Home screen',
     devTools: 'Developer tools',
     leyaanaSettingsTitle: (toolTitle) => `${toolTitle} settings`,

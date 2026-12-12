@@ -73,7 +73,7 @@ export function widgetStrings() {
       intercessionEmpty: 'Add a prayer in Intercession to see it here',
       gratitudeWritten: 'Written today ✓',
       gratitudeToday: 'Today',
-      gratitudeEmpty: "Write today's thank-you line in Ro'i",
+      gratitudeEmpty: "Write today's thank-you line in Roi",
       readingPlanTitle: 'Reading Plan',
       readingPlanToday: (n: number) => `${localDigits(n)} ${n === 1 ? 'chapter' : 'chapters'} today`,
       readingPlanTodayDone: 'Done today ✓',
@@ -83,7 +83,7 @@ export function widgetStrings() {
       readingPlanDone: 'Finished 🎉',
       readingPlanDoneLine: "You've finished this whole attempt. Glory to God!",
       readingPlanLeft: (line: string) => `Left: ${line}`,
-      readingPlanEmpty: "Start a reading plan in Ro'i",
+      readingPlanEmpty: "Start a reading plan in Roi",
     },
   });
 }

@@ -28,7 +28,7 @@ const S = pick({
     update: 'حدّث',
   },
   en: {
-    title: "A new version of Ro'i is here",
+    title: "A new version of Roi is here",
     body: 'Update the app to get the latest additions and fixes.',
     later: 'Later',
     update: 'Update',

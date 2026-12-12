@@ -1,6 +1,6 @@
 {
   "ios": {
-    "NSMicrophoneUsageDescription": "Ro'i needs the microphone to record you reciting your verses.",
-    "NSFaceIDUsageDescription": "Ro'i uses Face ID to protect your data and privacy."
+    "NSMicrophoneUsageDescription": "Roi needs the microphone to record you reciting your verses.",
+    "NSFaceIDUsageDescription": "Roi uses Face ID to protect your data and privacy."
   }
 }

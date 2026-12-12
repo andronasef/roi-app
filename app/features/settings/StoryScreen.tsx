@@ -7,7 +7,7 @@ import type { Gender } from '../profile/repository';
 import { SettingsPage } from './SettingsLayout';
 
 /**
- * «قصة روعي» (Settings › الدعم): the owner's own words on why Ro'i exists.
+ * «قصة روعي» (Settings › الدعم): the owner's own words on why Roi exists.
  * Kept close to how he wrote it; only spelling was tidied. The Arabic speaks to
  * the reader, so it follows their gender; English needs one version.
  */
@@ -34,12 +34,12 @@ const STORY = pick({
     },
   },
   en: {
-    title: "Ro'i's Story",
+    title: "Roi's Story",
     paragraphs: () => [
       "I might ramble a bit, but you're the one who wanted to hear the story 😄",
       'It started with a preacher named Sandy Jacob. She shared that above every verse in the Bible she longs to see come true in her life, she writes her name.',
       "That idea captured me: you'll never live God's promises until you take them over your own life, in your own name. So I started building an app called \"For Me\", with a verse every day in your name. Later I added the (Hebrew) names of God and the spiritual blessings of every believer.",
-      "After I built it, it stalled and I didn't touch it, until recently I thought of making Ro'i: not just one tool, but a set of tools any believer can use, growing more and more every day!",
+      "After I built it, it stalled and I didn't touch it, until recently I thought of making Roi: not just one tool, but a set of tools any believer can use, growing more and more every day!",
       "The app may be small, and not many people know it, but I hope, and believe, that impact isn't measured in numbers. Even if just one person benefits from it, I'll keep building it and growing it.",
       'I hope you enjoy using it, and I pray it helps and blesses more and more people.',
       'Thank you for listening 🤍',

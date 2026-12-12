@@ -182,7 +182,7 @@ export const MEMORIZE_STRINGS = pick({
 
     // AddVerseDialog
     tabCustom: 'My own verse',
-    tabLibrary: "From Ro'i's library",
+    tabLibrary: "From Roi's library",
     emptyVerseError: 'Write the verse text and the reference first so we can save it',
     addVerseError: "Couldn't add the verse — please try again",
     saveVerseError: "Couldn't save the verse — please try again",

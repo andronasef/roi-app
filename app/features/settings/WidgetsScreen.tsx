@@ -96,8 +96,8 @@ const S = pick({
     howToTitle: () => 'How to add the widget',
     howTo: () =>
       Platform.OS === 'ios'
-        ? "Touch and hold an empty spot on your Home Screen until the icons jiggle, then tap Edit > Add Widget (or the + button). Search for \"Ro'i\", pick the widget and its size, then tap Add Widget."
-        : "Touch and hold an empty spot on your home screen, tap Widgets, find \"Ro'i\", then drag the widget where you like.",
+        ? "Touch and hold an empty spot on your Home Screen until the icons jiggle, then tap Edit > Add Widget (or the + button). Search for \"Roi\", pick the widget and its size, then tap Add Widget."
+        : "Touch and hold an empty spot on your home screen, tap Widgets, find \"Roi\", then drag the widget where you like.",
     ok: 'OK',
   },
 });

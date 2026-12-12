@@ -7,7 +7,7 @@ import {
   getOnboardingCompleted,
   getSavedAppLanguage,
   setAppLanguage,
-} from '../../services/storage';
+} from '../../services/storage-core';
 import { firstLaunchLanguage, setCurrentLanguage } from './language';
 
 /**

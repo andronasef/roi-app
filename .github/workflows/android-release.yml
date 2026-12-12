@@ -39,6 +39,11 @@ jobs:
             [ "$(wc -m < "$NOTES")" -le 500 ] || { echo "::error::$NOTES is over Play's 500 characters"; exit 1; }
             mkdir -p "$RUNNER_TEMP/whatsnew"
             cp "$NOTES" "$RUNNER_TEMP/whatsnew/whatsnew-ar"
+            EN_NOTES="release-notes/$VERSION/en.txt"
+            if [ -f "$EN_NOTES" ]; then
+              [ "$(wc -m < "$EN_NOTES")" -le 500 ] || { echo "::error::$EN_NOTES is over Play's 500 characters"; exit 1; }
+              cp "$EN_NOTES" "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+            fi
           fi
 
       # R8 + C++ need the room; keep swap on.

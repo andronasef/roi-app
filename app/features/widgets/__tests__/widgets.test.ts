@@ -314,7 +314,7 @@ describe('buildWidgetSnapshots', () => {
       expect(snapshots.intercession.badgeLabel).toBe('3 today');
       expect(snapshots.gratitude.title).toBe('Gratitude Journal');
       expect(snapshots.gratitude.statusLabel).toBe('Today');
-      expect(snapshots.gratitude.emptyText).toMatch(/Ro'i$/);
+      expect(snapshots.gratitude.emptyText).toMatch(/Roi$/);
 
       const all = JSON.stringify(snapshots);
       expect(all).not.toMatch(/[؀-ۿ]/);

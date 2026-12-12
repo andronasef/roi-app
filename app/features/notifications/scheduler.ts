@@ -28,9 +28,9 @@ export const REMINDER_COPY = pick({
     readingPlanBody: 'وقت هادي لقراية النهارده من خطتك',
   },
   en: {
-    title: "Ro'i",
+    title: "Roi",
     gratitudeBody: 'A quiet moment before you sleep. Would you like to write a line of thanks today?',
-    memorizeBody: "A quiet moment to review your verses in Ro'i",
+    memorizeBody: "A quiet moment to review your verses in Roi",
     intercessionBody: 'A quiet moment of prayer. Remember the people you pray for',
     leyaanaBody: 'Your new verse is waiting for you in For Me',
     readingPlanBody: "A quiet moment for today's reading from your plan",

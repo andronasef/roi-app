@@ -4,6 +4,15 @@ All notable changes to روعي (Ro'i). Versions match `app/app.json` `expo.vers
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-12
+
+### Changed
+- Release workflows also send `release-notes/<version>/en.txt`, when present, as the en-US "What's New" (App Store and Google Play).
+- English app name is **Roi** everywhere in the UI (was "Ro'i").
+
+### Fixed
+- English UI: the Memorize screen's title, stats and buttons, and the accent colour names, showed in Arabic. `lib/i18n/boot.ts` now reads its prefs from `services/storage-core.ts`, which loads no UI strings before the language is set (guarded by a test).
+
 ## [1.1.0] - 2026-12-09
 
 ### Added

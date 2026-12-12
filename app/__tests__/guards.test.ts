@@ -321,3 +321,15 @@ describe('theme colour guards', () => {
     }
   });
 });
+
+describe('boot-time imports', () => {
+  // boot.ts sets the language; anything it loads that calls pick() at module
+  // level builds its strings first and stays Arabic (Memorize did in English).
+  it('boot.ts and storage-core.ts import no UI modules', () => {
+    for (const file of ['lib/i18n/boot.ts', 'services/storage-core.ts']) {
+      const src = fs.readFileSync(path.join(APP_ROOT, file), 'utf8');
+      const specs = [...src.matchAll(/from '([^']+)'/g)].map((m) => m[1]);
+      expect(specs.filter((s) => /features\/|constants\/|services\/storage'/.test(s)), file).toEqual([]);
+    }
+  });
+});

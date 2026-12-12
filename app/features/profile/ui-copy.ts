@@ -266,12 +266,12 @@ const UI_COPY_EN: Record<UiCopyKey, GenderedCopy> = {
   onboarding1Tagline: same("Your Word, your identity, and your prayer in one place"),
   onboarding1Cta: same("Start the journey"),
   onboarding2Heading: same("What should we call you?"),
-  onboarding2Subtext: same("So the verses and words inside Ro'i are written to you, by name"),
+  onboarding2Subtext: same("So the verses and words inside Roi are written to you, by name"),
   onboarding2NamePlaceholder: same("Type your name here"),
   onboarding2Cta: same("Save my name and continue"),
-  onboarding2MissingError: same("Type your name and choose Male or Female so Ro'i can speak to you your way"),
+  onboarding2MissingError: same("Type your name and choose Male or Female so Roi can speak to you your way"),
   onboarding3HeadingPrefix: same("Welcome, "),
-  onboarding3Helper: same("Here's a quick look at your day in Ro'i"),
+  onboarding3Helper: same("Here's a quick look at your day in Roi"),
   onboarding3GoogleDialogBody: same(
     "A Google account lets you send suggestions for everyone, and saves a backup of your prayers, verses, gratitude lines, and recordings in the app's hidden folder on your own Google Drive — without us seeing any of your data",
   ),
@@ -279,8 +279,8 @@ const UI_COPY_EN: Record<UiCopyKey, GenderedCopy> = {
     "Couldn't connect your Google account right now — you can continue without signing in and connect it later from Settings",
   ),
   homeGreetingPrefix: same("Welcome, "),
-  homeGreetingNeutral: same("Welcome to Ro'i"),
-  homeSubtitle: same("Ro'i remembers your day for you"),
+  homeGreetingNeutral: same("Welcome to Roi"),
+  homeSubtitle: same("Roi remembers your day for you"),
   homeIntroHeading: same("Welcome to your tools"),
   homeIntroBody: same(
     "These are simple tools that help you grow in your relationship with God, day by day.\n\nOpen any tool and explore it at your own pace. If you'd like to rearrange your tools, resize them, or hide the ones you don't need, tap the edit icon at the top.\n\nIf you ever need help, reach us from «Help & contact» in Settings.",
@@ -308,7 +308,7 @@ const UI_COPY_EN: Record<UiCopyKey, GenderedCopy> = {
   leyaanaSuggestSubmitError: same(
     "We couldn't send the suggestion right now — check your internet and tap Suggest for everyone again",
   ),
-  settingsEditPrompt: same("Edit your name or gender so Ro'i speaks to you the right way"),
+  settingsEditPrompt: same("Edit your name or gender so Roi speaks to you the right way"),
   settingsGoogleConnectHint: same(
     "Connect your Google account to send suggestions for everyone and set up your backup",
   ),
@@ -317,7 +317,7 @@ const UI_COPY_EN: Record<UiCopyKey, GenderedCopy> = {
   settingsHelpCta: same("Ask for help"),
   settingsFeedbackCta: same("Report a problem or request a feature"),
   intercessionEmptyBody: same(
-    "Add your first prayer or someone you're praying for with the Add prayer button above, so Ro'i can remember with you",
+    "Add your first prayer or someone you're praying for with the Add prayer button above, so Roi can remember with you",
   ),
   intercessionSearchEmptyBody: same("Try another word or clear the search to see all prayers"),
   answeredEmptyBody: same(
@@ -337,7 +337,7 @@ const UI_COPY_EN: Record<UiCopyKey, GenderedCopy> = {
     "You can turn on a gentle daily notification that reminds you at the time you choose, without any noise.",
   ),
   memorizeEmptyBody: same(
-    "Pick a verse from Ro'i's library or add your own with the Add verse button above to start memorizing",
+    "Pick a verse from Roi's library or add your own with the Add verse button above to start memorizing",
   ),
   memorizeSearchEmptyBody: same(
     "Try another word or choose the All filter to see all your verses",
@@ -359,7 +359,7 @@ const UI_COPY_EN: Record<UiCopyKey, GenderedCopy> = {
     "Couldn't reach Google Drive right now — your data is safe on your phone, and you can try syncing again when you're back online.",
   ),
   zipInvalidError: same(
-    "This file isn't a valid Ro'i backup — make sure you picked a .zip file exported from the app.",
+    "This file isn't a valid Roi backup — make sure you picked a .zip file exported from the app.",
   ),
   shareTitle: same("Don't let the blessing stop with you"),
   shareBody: same(

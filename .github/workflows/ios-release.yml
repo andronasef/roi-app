@@ -40,6 +40,11 @@ jobs:
             mkdir -p "$RUNNER_TEMP/metadata/version/$VERSION"
             node -e 'const fs=require("fs");fs.writeFileSync(process.argv[2],JSON.stringify({whatsNew:fs.readFileSync(process.argv[1],"utf8").trim()}))' \
               "$NOTES" "$RUNNER_TEMP/metadata/version/$VERSION/ar-SA.json"
+            EN_NOTES="release-notes/$VERSION/en.txt"
+            if [ -f "$EN_NOTES" ]; then
+              node -e 'const fs=require("fs");fs.writeFileSync(process.argv[2],JSON.stringify({whatsNew:fs.readFileSync(process.argv[1],"utf8").trim()}))' \
+                "$EN_NOTES" "$RUNNER_TEMP/metadata/version/$VERSION/en-US.json"
+            fi
           fi
 
       - uses: maxim-lobanov/setup-xcode@v1

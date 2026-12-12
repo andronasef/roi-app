@@ -132,7 +132,7 @@ function StepPagePanel({
 
 /**
  * 3-screen RTL Onboarding flow (HOME-01, HOME-02, PERS-01, D-01..D-03):
- * 1. What Ro'i is + 4 core tools
+ * 1. What Roi is + 4 core tools
  * 2. Required name + gender (ولد / بنت) persisted to SQLite settings
  * 3. Compact feature examples (including a short personalized verse) + skippable Google Sign-In
  */

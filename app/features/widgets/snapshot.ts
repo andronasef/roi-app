@@ -468,7 +468,7 @@ export function buildReadingPlanWidgetTimeline(
 }
 
 /**
- * Build direct-content widget snapshots for all 5 Ro'i home-screen widgets (D-10).
+ * Build direct-content widget snapshots for all 5 Roi home-screen widgets (D-10).
  */
 export async function buildWidgetSnapshots(
   db: SyncDatabase,

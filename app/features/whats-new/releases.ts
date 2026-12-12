@@ -56,7 +56,7 @@ export const RELEASES: readonly Release[] = [
           },
           en: {
             title: 'Reading Plan',
-            body: "A plan for the whole Bible, the Old or New Testament, or specific books, over the number of days and start date that suit you. Ro'i spreads the chapters evenly across the days, and each day's reading is ready: mark each chapter, or all at once. Miss a day and what's left waits quietly, no guilt. Edit or stop the plan anytime, and a daily reminder is in its settings.",
+            body: "A plan for the whole Bible, the Old or New Testament, or specific books, over the number of days and start date that suit you. Roi spreads the chapters evenly across the days, and each day's reading is ready: mark each chapter, or all at once. Miss a day and what's left waits quietly, no guilt. Edit or stop the plan anytime, and a daily reminder is in its settings.",
             where: 'Home › Pencil button (Edit) › Add',
           },
         }),
